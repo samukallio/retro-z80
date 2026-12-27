@@ -9644,7 +9644,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "3.3k"
 			(at 283.21 100.33 90)
 			(effects
 				(font
@@ -10524,7 +10524,7 @@
 				(justify right)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "680"
 			(at 299.72 124.46 0)
 			(effects
 				(font
@@ -11033,7 +11033,7 @@
 				)
 			)
 		)
-		(property "Value" "1k"
+		(property "Value" "0"
 			(at 295.91 113.03 90)
 			(effects
 				(font
@@ -11232,7 +11232,7 @@
 				)
 			)
 		)
-		(property "Value" "3.3k"
+		(property "Value" "0"
 			(at 295.91 100.33 90)
 			(effects
 				(font
@@ -12638,7 +12638,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "1.5k"
 			(at 283.21 113.03 90)
 			(effects
 				(font

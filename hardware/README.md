@@ -94,7 +94,7 @@ The `/SYNC` signal from the video timing logic, and the pixel data from the VRAM
 
 ### Design
 
-The design consists of a 74HC166 parallel-load shift register, a resistive voltage divider and adder, and an output amplifier. Every 8 clock cycles, 8 bits (corresponding to 8 pixels) from VRAM are loaded into the shift register, and shifted out one bit at a time. The `/SYNC` signal, and the serial output of the shift register, are fed into a resistive voltage divider and adder network that generates the correct PAL output voltages: 0V for sync, 0.3V for black, and 1V for white. This signal is fed to an output amplifier with an output impedance of roughly 75&Omega;.
+The design consists of a 74HC166 parallel-load shift register, a resistive voltage divider and adder, and an output amplifier. Every 8 clock cycles, 8 bits (corresponding to 8 pixels) from VRAM are loaded into the shift register, and shifted out one bit at a time. The `/SYNC` signal, and the serial output of the shift register, are fed into a resistive voltage divider and adder network that generates twice the PAL output voltages: roughly 0V for sync, 0.6V for black, and 2V for white. This signal is fed to an output amplifier with an output impedance of roughly 75&Omega;. Together with the 75&Omega; input impedance of the TV, this halves the signal to the correct PAL levels: 0V for sync, 0.3V for black, and 1V for white. `R5` and `R6` are normally jumpers (0&Omega;), and can be replaced with resistors to fine-tune the black and white levels.
 
 ### Pixel shift register
 

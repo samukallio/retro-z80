@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.8)
 
 project(emulator)
 
+option(SDL2_DISABLE_SDL2MAIN "" true)
 option(SDL_SHARED "" false)
 option(SDL_STATIC "" true)
 add_subdirectory(sdl2)

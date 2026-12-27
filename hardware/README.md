@@ -12,7 +12,7 @@ The logic functions performed by the PLDs are expressed in a programming languag
 
 ## Base System
 
-The base system is a basic Z80 design with ROM, RAM, and two 8-bit registers mapped to I/O ports.
+The base system is a basic Z80 design with ROM, RAM, and three 8-bit registers mapped to I/O ports.
 
 ### ROM, RAM, and memory address decoding
 
@@ -20,9 +20,20 @@ A 74HC138 3-to-8 line decoder is used to decode address lines A13, A14 and A15, 
 
 The address decoder is enabled by `/MREQ` and disabled by `/RFSH`. The `/RFSH` signal is used to refresh dynamic memories, which the system does not have. Typically, it would be fine to ignore this signal altogether, since it has no effect on SRAM and EEPROM chips. However, the VRAM circuitry is affected just by being selected, and I wanted to ensure that the `/VRAM` signal would never be asserted unless a genuine memory access was being made. Since the refresh address consists only of the low 7 address lines, this would probably never happen anyway, but I decided leave it in for the prototype design regardless.
 
-### Input ports and I/O address decoding
+### I/O ports and I/O address decoding
 
-The system has two 74HC574 octal D flip-flops (DFFs) acting as controller input ports. These are mapped to I/O ports `8*N` and `8*N+1` by feeding address lines A0, A1 and A2 to another 74HC138 3-to-8 line decoder. This decoder controls the output enable (`/OE`) pins of the DFFs. The decoder is enabled when the CPU asserts both the `/IORQ` and `/RD` lines. There are currently no other I/O ports, and no I/O ports that can be output to.
+The system has three 8-bit I/O registers: two 74HC574 octal D flip-flops (DFFs) acting as controller input ports, and a 74HC377 octal DFF acting as an output port. The register is selected by the type of access and address lines A0 and A1:
+
+| Port | Read | Write |
+| --- | --- | --- |
+| `4*N` | Controller input port 1 | Output port |
+| `4*N+1` | Controller input port 2 | Unused |
+| `4*N+2` | Unused | Unused |
+| `4*N+3` | Unused | Unused |
+
+The decoding is done by another 74HC138 3-to-8 line decoder, which is enabled by `/IORQ` and takes A0, A1 and `/RD` as its select inputs. The first four outputs select the registers for reading, and control the output enable (`/OE`) pins of the input port DFFs, which are clocked continuously by the system clock.
+
+The last four outputs select the registers for writing, and control the clock enable (`/CE`) pin of the output port DFF. The DFF is clocked directly by `/WR`, so that the data bus is latched at the end of the write cycle. The CPU only holds the data for a short time after `/WR` goes high, so generating the clock with the decoder would add too much delay. Note that the write select outputs can also go low when no write is taking place (for example, during an interrupt acknowledge cycle), so they must not be used as clock signals. The state of the output port is undefined after power-up until the first write.
 
 ### Interrupts
 

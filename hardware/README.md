@@ -38,10 +38,11 @@ The video generator produces a constant stream of frames, one after another. Fro
 
 ### Design
 
-The design consists of a 74HC4040 12-stage ripple counter and an ATF22V10C programmable logic (PLD). The ripple counter generates the full 9 bits of the horizontal raster position as well as the low 3 bits of the scanline counter. The PLD generates the top 6 bits of the scanline counter, as well as three active-low timing signals that are derived from the position counter:
-* `/SYNC`: PAL composite sync signal that achieves non-interlaced operation.
-* `/BLANK`: Active during the vertical blank period (lines 256 to 311). This is effectively the top bit of the scanline counter, but inverted.
-* `/VIDEO`: A "video output enable" signal that is active during the visible portion of a visible scanline (256 clock cycles).
+The design consists of a 74HC4040 12-stage ripple counter and an ATF22V10C programmable logic (PLD). The ripple counter generates the full 9 bits of the horizontal raster position as well as the low 3 bits of the scanline counter. The PLD generates the top 6 bits of the scanline counter, as well as four timing signals that are derived from the position counter:
+* `/SYNC`: PAL composite sync signal that achieves non-interlaced operation. Active low.
+* `/BLANK`: Active during the vertical blank period (lines 256 to 311). This is effectively the top bit of the scanline counter, but inverted. Active low.
+* `/SCAN`: A "VRAM scan" signal that is active during the visible portion of a visible scanline (256 clock cycles). Active low.
+* `PIXEN`: A "pixel shift register enable" signal that is active when the pixel shift register should output a value (272 clock cycles). Active high.
 
 These timing signals are produced as registered outputs of the PLD. Using registered (rather than combinatorial) outputs is necessary, because the ripple counter output is unstable while the clock signal is propagating through it. A combinatorial sync pulse output might produce spurious sync pulses during this unstable period. As a result of using registers, the timing signals (derived from the counter value) lag behind the current counter value. It is useful to think of the current counter state as denoting the upcoming raster position, rather than the current one.
 
@@ -81,9 +82,9 @@ The arbitration logic makes it safe for the CPU to access the VRAM even when the
 
 ### VRAM scan logic
 
-The PLD receives the `/VIDEO` signal from the video timing circuit. This signal is active for exactly 256 clock cycles on each visible scanline (of which there are 256 per frame). While this signal is active, the VRAM control logic reads out the contents of the VRAM to output pixels to the monitor.
+The PLD receives the `/SCAN` signal from the video timing circuit. This signal is active for exactly 256 clock cycles on each visible scanline (of which there are 256 per frame). While this signal is active, the VRAM control logic reads out the contents of the VRAM to output pixels to the monitor.
 
-Each byte in VRAM corresponds to a row of 8 pixels. When `/VIDEO` is active, the VRAM control logic drives `/VRAMOE` low every 8 clock cycles to read the next 8 pixels from VRAM. After this, the VRAM address counter is incremented. To keep count of these 8 clock cycles, the PLD receives bits 0 to 2 from the ripple counter of the video timing generator. The ripple propagation delay for these lower bits is low enough to fit within the 125ns clock cycle.
+Each byte in VRAM corresponds to a row of 8 pixels. When `/SCAN` is active, the VRAM control logic drives `/VRAMOE` low every 8 clock cycles to read the next 8 pixels from VRAM. After this, the VRAM address counter is incremented. To keep count of these 8 clock cycles, the PLD receives bits 0 to 2 from the ripple counter of the video timing generator. The ripple propagation delay for these lower bits is low enough to fit within the 125ns clock cycle.
 
 Note that the VRAM address counter is never reset. Instead, the VRAM address counter ends up exactly where it started from after scanning out a single frame. It is possible for the CPU to control the starting VRAM address of the frame by (for example) performing a dummy read from a VRAM location during the vertical blanking period. This enables a crude form of hardware-accelerated scrolling.
 
@@ -93,12 +94,14 @@ The `/SYNC` signal from the video timing logic, and the pixel data from the VRAM
 
 ### Design
 
-The design consists of a 74HC166 parallel-load shift register, a 74HC27 three triple-input NOR gates (for glue logic), a resistive voltage divider and adder, and an output amplifier. Every 8 clock cycles, 8 bits (corresponding to 8 pixels) from VRAM are loaded into the shift register, and shifted out one bit at a time. The `/SYNC` signal, and the serial output of the shift register, are fed into a resistive voltage divider and adder network that generates the correct PAL output voltages: 0V for sync, 0.3V for black, and 1V for white. This signal is fed to an output amplifier with an output impedance of roughly 75&Omega;.
+The design consists of a 74HC166 parallel-load shift register, a resistive voltage divider and adder, and an output amplifier. Every 8 clock cycles, 8 bits (corresponding to 8 pixels) from VRAM are loaded into the shift register, and shifted out one bit at a time. The `/SYNC` signal, and the serial output of the shift register, are fed into a resistive voltage divider and adder network that generates the correct PAL output voltages: 0V for sync, 0.3V for black, and 1V for white. This signal is fed to an output amplifier with an output impedance of roughly 75&Omega;.
 
 ### Pixel shift register
 
-The shift register runs off the video clock. It is loaded every time the VRAM outputs a byte while `/VIDEO` is active. When `/VIDEO` is not active, the register will shift low bits from the serial inputs to produce a low output. This is important, because in order to produce a correct sync pulse level, the output of the shift register must be low when `/SYNC` is asserted. It is not sufficient to simply load the shift register whenever the VRAM outputs a byte, since then it might be loaded when the CPU reads from VRAM during the vertical blank period, causing the shift register output to disrupt the synchronization pulses.
+The shift register runs off the video clock. Its active-low load enable input is connected directly to `/VRAMOE`, so it is loaded every time the VRAM outputs a byte. The load function of the 74HC166 is synchronous: during scanout, `/VRAMOE` goes active for one clock cycle at a time, and the register loads the VRAM data on the rising clock edge that ends that cycle. On the other clock edges, the register shifts out the next pixel.
 
-The active-low load enable input of the shift register is generated using the 74HC27 as glue logic, combining `/VRAMOE` and `/VIDEO` so that it is active only when both signals are active. The load function of the 74HC166 is synchronous: during scanout, `/VRAMOE` goes active for one clock cycle at a time, and the register loads the VRAM data on the rising clock edge that ends that cycle. On the other clock edges, the register shifts out the next pixel.
+The `PIXEN` signal is connected to the active-low clear input of the shift register. When `PIXEN` is low, the register is held cleared, producing a low output. This is important, because in order to produce a correct sync pulse level, the output of the shift register must be low when `/SYNC` is asserted. Without `PIXEN`, the register would also be loaded when the CPU reads from VRAM during the vertical blank period, causing the shift register output to disrupt the synchronization pulses.
+
+The pixels lag behind `/SCAN` by two clock cycles: one for the PLD to activate `/VRAMOE`, and another for the shift register to load the data. Clearing the register at the end of `/SCAN` would therefore cut off the last two pixels of each line. To avoid this, `PIXEN` stays active for 16 clock cycles longer than `/SCAN`, which is the smallest step that the video timing PLD can produce.
 
 The leftmost pixel of each group of 8 is stored in bit 0 of the VRAM byte. Since the shift register outputs its D7 input first, the VRAM data bus is connected in reverse order, with bit 0 going to D7 and bit 7 going to D0.

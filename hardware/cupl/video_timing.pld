@@ -22,8 +22,8 @@ pin 19 = V6;
 pin 18 = V7;
 pin 17 = !V8;
 pin 16 = !SYNC;
-pin 15 = !VIDEO;
-pin 14 = !BURST;
+pin 15 = !SCAN;
+pin 14 = PIXEN;
 
 field H = [H8..H4];
 field V = [V8..V0];
@@ -53,11 +53,13 @@ SYNC.D = V:[000..10F] & HSYNC
 	# V:[118..137] & HSYNC 
 	;
 
-VIDEO.D
+/* VRAM scan enable. */
+SCAN.D
 	= V:[000..0FF] & H:[0A0..19F]
 	;
 
-BURST.D
-	= V:[000..10F] & H:[040..04F]
-	# V:[118..137] & H:[040..04F]
+/* Pixel shift register enable.  The pixels lag SCAN by two clock cycles, so
+   this extends 16 cycles past the end of SCAN to not cut off the last ones. */
+PIXEN.D
+	= V:[000..0FF] & H:[0A0..1AF]
 	;

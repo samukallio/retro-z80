@@ -17,7 +17,7 @@ pin 9  = A2;
 pin 10 = A3;
 pin 11 = A4;
 
-pin 15 = !VIDEO;
+pin 15 = !SCAN;
 
 field H = [H2..H0];
 
@@ -33,12 +33,12 @@ pin 16 = !DATAOE;
 pin 14 = VA5_T;
 
 /** VRAM control signals **/
-VRAMOE.D = VRAM & RD # !VRAM & VIDEO & H:0;
+VRAMOE.D = VRAM & RD # !VRAM & SCAN & H:0;
 VRAMWE.D = VRAM & WR;
 DATAOE.D = VRAM & (WR # RD);
 
 /** VRAM address counter **/
-VA0_T = !VRAM & VIDEO & H:1;
+VA0_T = !VRAM & SCAN & H:1;
 VA0.D = VRAM & A0 # !VRAM & (VA0 $ VA0_T);
 VA1_T = VA0_T & VA0;
 VA1.D = VRAM & A1 # !VRAM & (VA1 $ VA1_T);

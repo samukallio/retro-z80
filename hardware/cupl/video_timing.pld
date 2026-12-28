@@ -32,7 +32,7 @@ field V = [V8..V0];
 H4567  = H:[0F0..0FF] # H:[1F0..1FF];
 
 /* Top 6 bits of line counter. */
-CLEAR  = RESET # V:137 & H4567 & H8;
+CLEAR  = RESET # (V:137 & H4567 & H8);
 V3.D   = !CLEAR & (V3 $ [H4567, H8, V0..V2]:&);
 V4.D   = !CLEAR & (V4 $ [H4567, H8, V0..V3]:&);
 V5.D   = !CLEAR & (V5 $ [H4567, H8, V0..V4]:&);

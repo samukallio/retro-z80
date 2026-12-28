@@ -3,7 +3,7 @@ device p22v10;
 
 /* Input */
 pin 1  = CLK;
-pin 2  = !VRAM;
+pin 2  = !VRAMSEL;
 pin 3  = !WR;
 pin 4  = !RD;
 
@@ -33,19 +33,23 @@ pin 16 = !DATAOE;
 pin 14 = VA5_T;
 
 /** VRAM control signals **/
-VRAMOE.D = VRAM & RD # !VRAM & SCAN & H:0;
-VRAMWE.D = VRAM & WR;
-DATAOE.D = VRAM & (WR # RD);
+VRAMOE.D = (VRAMSEL & RD) # (!VRAMSEL & SCAN & H:0);
+DATAOE.D = VRAMSEL;
+
+/* This is not registered, so that the write ends together with WR, while the
+   CPU is still holding the data.  DATAOE keeps the write from starting before
+   the address has been loaded. */
+VRAMWE   = VRAMSEL & WR & DATAOE;
 
 /** VRAM address counter **/
-VA0_T = !VRAM & SCAN & H:1;
-VA0.D = VRAM & A0 # !VRAM & (VA0 $ VA0_T);
+VA0_T = !VRAMSEL & SCAN & H:1;
+VA0.D = (VRAMSEL & A0) # (!VRAMSEL & (VA0 $ VA0_T));
 VA1_T = VA0_T & VA0;
-VA1.D = VRAM & A1 # !VRAM & (VA1 $ VA1_T);
+VA1.D = (VRAMSEL & A1) # (!VRAMSEL & (VA1 $ VA1_T));
 VA2_T = VA1_T & VA1;
-VA2.D = VRAM & A2 # !VRAM & (VA2 $ VA2_T);
+VA2.D = (VRAMSEL & A2) # (!VRAMSEL & (VA2 $ VA2_T));
 VA3_T = VA2_T & VA2;
-VA3.D = VRAM & A3 # !VRAM & (VA3 $ VA3_T);
+VA3.D = (VRAMSEL & A3) # (!VRAMSEL & (VA3 $ VA3_T));
 VA4_T = VA3_T & VA3;
-VA4.D = VRAM & A4 # !VRAM & (VA4 $ VA4_T);
+VA4.D = (VRAMSEL & A4) # (!VRAMSEL & (VA4 $ VA4_T));
 VA5_T = VA4_T & VA4;

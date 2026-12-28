@@ -39,7 +39,7 @@ DATAOE.D = VRAMSEL;
 /* This is not registered, so that the write ends together with WR, while the
    CPU is still holding the data.  DATAOE keeps the write from starting before
    the address has been loaded. */
-VRAMWE   = VRAMSEL & WR & DATAOE;
+VRAMWE   = DATAOE & WR;
 
 /** VRAM address counter **/
 VA0_T = !VRAMSEL & SCAN & H:1;

@@ -4,40 +4,110 @@
   <img src="https://github.com/samukallio/retro-z80/blob/main/media/block-diagram.png?raw=true">
 </p>
 
-This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HCxx series chips for simple glue logic, and ATF22V10C-15PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
+This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HC and 74AHC series chips for simple glue logic, and ATF22V10C-10PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
 
-For schematics, see the KiCad project under `kicad/` or the SVG renders `z80.svg` and `z80-video.svg`. The KiCad project also contains a PCB design, but it is still a work-in-progress and has not been routed yet. I would at least like to add a simple variable-frequency audio tone generator before finalizing the PCB.
+For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a PCB design, but it is still a work-in-progress: it has not been routed yet, and most of the peripheral circuitry is still missing from it.
 
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
 ## Base System
 
-The base system is a basic Z80 design with ROM, RAM, and three 8-bit registers mapped to I/O ports.
+The base system is a basic Z80 design with ROM, RAM, and address decoding for memory and I/O.
 
 ### ROM, RAM, and memory address decoding
 
-A 74HC138 3-to-8 line decoder is used to decode address lines A13, A14 and A15, splitting the 64K address space into 8x8K segments. The first segment ($0000-$1FFF) is mapped to an 8K EEPROM (AT28C64B) and the second segment ($2000-$3FFF) is mapped to an 8K SRAM (AS6C6264). The third segment ($4000-$5FFF) is mapped to VRAM (or rather, the VRAM control circuitry, which arbitrates access to VRAM). The remaining segments ($6000-$FFFF) are unmapped.
+The system has an 8K EEPROM (AT28C64B), a 32K SRAM (AS6C62256), and 8K of VRAM. An ATF22V10C programmable logic (PLD) decodes address lines A13, A14 and A15 to select between them (see `cupl/address_decoder.pld`). The same PLD also generates wait states, and the read and write signals for the I/O devices.
 
-The address decoder is enabled by `/MREQ` and disabled by `/RFSH`. The `/RFSH` signal is used to refresh dynamic memories, which the system does not have. Typically, it would be fine to ignore this signal altogether, since it has no effect on SRAM and EEPROM chips. However, the VRAM circuitry is affected just by being selected, and I wanted to ensure that the `/VRAM` signal would never be asserted unless a genuine memory access was being made. Since the refresh address consists only of the low 7 address lines, this would probably never happen anyway, but I decided leave it in for the prototype design regardless.
+| Address | Read | Write | Select signal |
+| --- | --- | --- | --- |
+| `$0000-$1FFF` | ROM after a reset, RAM once the ROM is disabled | RAM | `/ROMSEL`, `/RAMSEL` |
+| `$2000-$7FFF` | RAM | RAM | `/RAMSEL` |
+| `$8000-$BFFF` | Unused | Unused | `/EXTSEL` |
+| `$C000-$DFFF` | VRAM | VRAM | `/VRAMSEL` |
+| `$E000-$FFFF` | VRAM (mirror) | VRAM (mirror) | `/VRAMSEL` |
 
-### I/O ports and I/O address decoding
+Accesses to VRAM go through the VRAM control circuitry, which arbitrates access to VRAM. The VRAM appears twice, so an address that runs past the end of the VRAM wraps around to its beginning. The unused 16K segment is reserved for future expansion.
 
-The system has three 8-bit I/O registers: two 74HC574 octal D flip-flops (DFFs) acting as controller input ports, and a 74HC377 octal DFF acting as an output port. The register is selected by the type of access and address lines A0 and A1:
+The memory select signals are enabled by `/MREQ` and disabled by `/RFSH`. The `/RFSH` signal is used to refresh dynamic memories, which the system does not have. Typically, it would be fine to ignore this signal altogether, since it has no effect on SRAM and EEPROM chips. However, the VRAM circuitry is affected just by being selected, and I wanted to ensure that the `/VRAMSEL` signal would never be asserted unless a genuine memory access was being made.
 
-| Port | Read | Write |
-| --- | --- | --- |
-| `4*N` | Controller input port 1 | Output port |
-| `4*N+1` | Controller input port 2 | Unused |
-| `4*N+2` | Unused | Unused |
-| `4*N+3` | Unused | Unused |
+### ROM shadowing
 
-The decoding is done by another 74HC138 3-to-8 line decoder, which is enabled by `/IORQ` and takes A0, A1 and `/RD` as its select inputs. The first four outputs select the registers for reading, and control the output enable (`/OE`) pins of the input port DFFs, which are clocked continuously by the system clock.
+After a reset, the ROM shadows the first 8K of the RAM: reads return the contents of the ROM, while writes go to the RAM underneath. This allows the startup code to copy the ROM into RAM by reading and writing back each byte at the same address. Writing any value to I/O port `$1C` then disables the ROM. Since the RAM now contains the same data at the same addresses, execution simply continues from the RAM. The ROM stays disabled until the next reset.
 
-The last four outputs select the registers for writing, and control the clock enable (`/CE`) pin of the output port DFF. The DFF is clocked directly by `/WR`, so that the data bus is latched at the end of the write cycle. The CPU only holds the data for a short time after `/WR` goes high, so generating the clock with the decoder would add too much delay. Note that the write select outputs can also go low when no write is taking place (for example, during an interrupt acknowledge cycle), so they must not be used as clock signals. The state of the output port is undefined after power-up until the first write.
+Running from RAM avoids the wait states needed by the ROM, and makes it possible to modify the reset and interrupt vectors at runtime. Only the first 8K is shadowed, so that the rest of the RAM can be used for the stack while the copy is in progress. This is important, because a non-maskable interrupt may occur at any time.
+
+The shadowing state is stored in a register of the PLD. It is available on the `/ROMEN` output, which is low while the ROM is enabled.
+
+### Wait states
+
+At 8 MHz, an opcode fetch leaves less than 100ns between the ROM being selected and the CPU reading the data, which is not enough for a 150ns EEPROM. The PLD therefore inserts one wait state into every read from the ROM, which gives it an additional 125ns to respond. Accesses to the unused segment also get one wait state, so that slower devices can be added there. The RAM and VRAM do not need wait states. Writes to I/O ports get one wait state in addition to the one that the CPU always inserts by itself (see below).
+
+The CPU samples the `/WAIT` signal on the falling edge of the system clock. For memory accesses, the PLD activates `/WAIT` as soon as the access begins, and uses a register (`/DONE`) to remember that the CPU has already seen it, so that the signal is inactive the next time the CPU looks. To make this work, the registers must be clocked by the same edge that the CPU uses to sample `/WAIT`, which is why the PLD is clocked by the inverted system clock.
+
+### I/O address decoding
+
+A 74AHC138 decodes address lines A2, A3 and A4 into eight select signals, `/IOSEL0` to `/IOSEL7`. Each device therefore occupies four consecutive ports, and can use address lines A0 and A1 to select between its own registers. The upper address lines are not decoded, so the ports repeat every 32 addresses.
+
+| Port | Select signal | Read | Write |
+| --- | --- | --- | --- |
+| `$00-$03` | `/IOSEL0` | Latch controller buttons | - |
+| `$04-$07` | `/IOSEL1` | Read controller data and shift | - |
+| `$08-$0B` | `/IOSEL2` | - | Control register |
+| `$0C-$0F` | `/IOSEL3` | - | Timer (audio) |
+| `$10-$17` | `/IOSEL4`, `/IOSEL5` | Unused | Unused |
+| `$18-$1B` | `/IOSEL6` | - | Reserved for debugging, no device |
+| `$1C-$1F` | `/IOSEL7` | - | Disable ROM shadowing |
+
+The decoder is enabled by `/IORQ`, and disabled when `/M1` is low. The CPU activates both of these signals at the same time to acknowledge a maskable interrupt, which must not be mistaken for an access to an I/O port.
+
+The devices use two signals generated by the PLD instead of `/RD` and `/WR`:
+* `/IORD`: Active when the CPU reads from an I/O port.
+* `/IOWR`: Write strobe that is active for two clock cycles when the CPU writes to an I/O port.
+
+The CPU only holds the data for a short time after `/WR` goes high, and the select signals may go away at the same time. This is a problem for devices that store the data at the end of the write. `/IOWR` solves this by ending one clock cycle before the CPU ends the write, so that the data and the select signals are still stable. The PLD inserts one wait state to make room for this.
 
 ### Interrupts
 
-The `/NMI` input of the CPU is connected directly to the `/BLANK` output of the video timing circuit. This provides a non-maskable interrupt at the start of the vertical blanking interval of each frame. This is useful to synchronize CPU accesses to the VRAM so that all rendering happens during the vertical blanking interval. Maskable interrups are currently unused, and the `/IRQ` input of the CPU is tied high.
+The `/NMI` input of the CPU is connected directly to the `/VBLANK` output of the video timing circuit. This provides a non-maskable interrupt at the start of the vertical blanking interval of each frame. This is useful to synchronize CPU accesses to the VRAM so that all rendering happens during the vertical blanking interval. Maskable interrupts are currently unused, and the `/INT` input of the CPU is tied high.
+
+## Peripherals
+
+### Control register
+
+The control register is a 74HC377 octal D flip-flop. Its clock enable input is connected to `/IOSEL2`, and it is clocked by `/IOWR`. Bits 0 to 2 turn the three audio voices on (1) or off (0), and the remaining bits are unused. The 74HC377 has no reset input, so the state of the register is undefined after power-up until the first write.
+
+### Controllers
+
+The system has two controller ports. To keep the cables thin, each controller contains a 74HC165 parallel-in, serial-out shift register, which sends the state of its eight buttons over a single wire. Each port is a DE-9 socket with the following pinout:
+
+| Pin | Signal | 74HC165 pin |
+| --- | --- | --- |
+| 1 | +5V | VCC |
+| 2 | Latch | `/PL` |
+| 3 | Clock | CP |
+| 4 | Data | Q7 |
+| 5-9 | Ground | GND |
+
+The latch and clock wires of both ports are driven by `/IOSEL0` and `/IOSEL1`, through 100&Omega; resistors that reduce ringing on the cable. The data wires are connected to a 74HC541 buffer, which puts them on the data bus when the CPU reads from port `$04`: controller 1 on bit 0, and controller 2 on bit 1. Both controllers are therefore read at the same time.
+
+To read the controllers, the program first reads from port `$00`, which makes the shift registers store the state of the buttons. The value returned by this read is meaningless. It then reads from port `$04` eight times. Each read returns the state of one button per controller, and the shift registers move on to the next button when the read ends.
+
+The buttons connect the inputs of the shift register to ground, with a 10k&Omega; pull-up resistor on each input, so a pressed button reads as 0. The data wires also have pull-up resistors on the board, which makes an unplugged controller look like one with no buttons pressed. Inputs D0 to D7 of the shift register are connected to left, right, up, down, A, B, start, and select. The shift register outputs D7 first, so the buttons are read in the opposite order, starting with select. In the controller, the `/CE` input of the shift register is tied to ground, and the DS input to +5V.
+
+### Audio
+
+An 82C54 programmable interval timer generates three independent square wave voices. Its three counters are clocked at 2 MHz by bit 1 of the video timing ripple counter. In mode 3 (square wave), a counter loaded with the value N produces a tone with a frequency of 2 MHz / N, so the lowest possible frequency is about 30.5 Hz.
+
+| Port | Register |
+| --- | --- |
+| `$0C` | Counter 0 |
+| `$0D` | Counter 1 |
+| `$0E` | Counter 2 |
+| `$0F` | Control word |
+
+The gate inputs of the counters are connected to bits 0 to 2 of the control register, which can be used to silence each voice without reprogramming the counter. The timer is write-only, since its `/RD` input is tied high. Its state is undefined after power-up, so the program should clear the control register and set the mode of each counter at startup.
+
+The three outputs are mixed together by 10k&Omega; resistors into a 1k&Omega; resistor to ground. This gives an amplitude of about 0.4V for each voice, or 1.15V for all three, which is suitable for a line input. A 22nF capacitor softens the square waves by filtering out frequencies above roughly 9 kHz, and a 10&mu;F capacitor removes the DC offset from the output.
 
 ## Video Timing
 
@@ -51,7 +121,7 @@ The video generator produces a constant stream of frames, one after another. Fro
 
 The design consists of a 74HC4040 12-stage ripple counter and an ATF22V10C programmable logic (PLD). The ripple counter generates the full 9 bits of the horizontal raster position as well as the low 3 bits of the scanline counter. The PLD generates the top 6 bits of the scanline counter, as well as four timing signals that are derived from the position counter:
 * `/SYNC`: PAL composite sync signal that achieves non-interlaced operation. Active low.
-* `/BLANK`: Active during the vertical blank period (lines 256 to 311). This is effectively the top bit of the scanline counter, but inverted. Active low.
+* `/VBLANK`: Active during the vertical blank period (lines 256 to 311). This is effectively the top bit of the scanline counter, but inverted. Active low.
 * `/SCAN`: A "VRAM scan" signal that is active during the visible portion of a visible scanline (256 clock cycles). Active low.
 * `PIXEN`: A "pixel shift register enable" signal that is active when the pixel shift register should output a value (272 clock cycles). Active high.
 
@@ -71,23 +141,23 @@ The video RAM exists on a separate address/data bus from the CPU. This design al
 
 ### Design
 
-The design consists of two 74HC161 4-bit synchronous presettable counters, a 74HC245 8-bit bus transceiver, and an ATF22V10C programmable logic (PLD). The PLD implements the main control logic, as well as a synchronous counter for the low 5 bits of the VRAM address. The two 4-bit synchronous counters provide the top 8 bits of the VRAM address. The bus transceiver connects the CPU data bus to the VRAM data bus in one direction or the other, depending on whether the VRAM is being read from or written to.
+The design consists of two 74HC163 4-bit synchronous presettable counters, a 74HC245 8-bit bus transceiver, and an ATF22V10C programmable logic (PLD). The PLD implements the main control logic, as well as a synchronous counter for the low 5 bits of the VRAM address. The two 4-bit synchronous counters provide the top 8 bits of the VRAM address. The bus transceiver connects the CPU data bus to the VRAM data bus in one direction or the other, depending on whether the VRAM is being read from or written to.
 
 The PLD generates the following control signals (in addition to the 5 address bits):
 * `/VRAMOE`: Output enable signal for the VRAM chip. Also sets the direction of the data bus transceiver.
 * `/VRAMWE`: Write enable signal for the VRAM chip.
 * `/DATAOE`: Output enable signal for the data bus transceiver.
-* `RCO`: Ripple carry output for the clock enable signal of the first 74HC161 4-bit address counter.
+* `RCO`: Ripple carry output for the clock enable signal of the first 74HC163 4-bit address counter.
 
-These signals (with the exception of `RCO`) are generated as registered outputs from the PLD, and hence they lag the inputs by up to 1 clock cycle. The PLD is clocked by the video clock, which is derived from the system clock by inverting it twice.
+These signals (with the exception of `/VRAMWE` and `RCO`) are generated as registered outputs from the PLD, and hence they lag the inputs by up to 1 clock cycle. The PLD is clocked by the video clock, which is derived from the system clock by inverting it twice.
 
 ### VRAM access by the CPU
 
-The PLD receives the `/VRAM` signal from the CPU address decoder, and the `/RD` and `/WR` signals from the CPU. The `/VRAM` signal is also wired to the synchronous load input of the two 4-bit counters. When the CPU places a VRAM address on the address bus and asserts `/MREQ` during CPU T-state 1, the `/VRAM` signal goes active, enabling the parallel load function of both 4-bit binary counters and the custom 5-bit binary counter in the PLD. On the next rising clock edge (start of CPU T-state 2), the VRAM address counter is loaded with the contents of the CPU address bus, and the address appears on the VRAM address bus.
+The PLD receives the `/VRAMSEL` signal from the CPU address decoder, and the `/RD` and `/WR` signals from the CPU. The `/VRAMSEL` signal is also wired to the synchronous load input of the two 4-bit counters. When the CPU places a VRAM address on the address bus and asserts `/MREQ` during CPU T-state 1, the `/VRAMSEL` signal goes active, enabling the parallel load function of both 4-bit binary counters and the custom 5-bit binary counter in the PLD. On the next rising clock edge (start of CPU T-state 2), the VRAM address counter is loaded with the contents of the CPU address bus, and the address appears on the VRAM address bus.
 
 For reads, the CPU asserts `/RD` simultaneously with `/MREQ` (during T-state 1). This causes `/VRAMOE` and `/DATAOE` to go active at the same time (start of CPU T-state 2) as the address is driven onto the VRAM address bus. This state remains active until the CPU de-asserts `/MREQ` and `/RD`, and the PLD is clocked, which happens at the end of CPU T-state 3.
 
-For writes, the CPU asserts `/WR` during T-state 2. This causes `/VRAMWE` and `/DATAOE` to go active one cycle after the address is driven onto the VRAM address bus (start of T-state 3). This state remains active until the CPU de-asserts `/MREQ` and `/WR`, and the PLD is clocked, which happens at the end of CPU T-state 3.
+For writes, `/DATAOE` also goes active at the start of CPU T-state 2, which puts the data from the CPU on the VRAM data bus. The CPU then asserts `/WR` in the middle of T-state 2, and de-asserts it in the middle of T-state 3. `/VRAMWE` follows `/WR` directly while `/DATAOE` is active, instead of being a registered output like the other signals. This way, the write ends while the CPU is still holding the data. If `/VRAMWE` was registered, it would only end at the next clock edge, when the CPU has already stopped driving the data bus. Requiring `/DATAOE` to be active ensures that the write does not start before the address has been loaded.
 
 The arbitration logic makes it safe for the CPU to access the VRAM even when the VRAM is being scanned out during the visible portion of the frame. The CPU access overrides the scanning logic, and the VRAM address increment is suppressed. Once the CPU access is complete, the VRAM will continue being scanned out, starting from the address of the previous access.
 

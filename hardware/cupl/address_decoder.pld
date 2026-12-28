@@ -43,8 +43,6 @@ ROMACC  = MEMACC & ROMADDR & RD;            /* ROM, reads only */
 RAMACC  = MEMACC & RAMADDR & !ROMACC;       /* RAM, unless the ROM is read */
 EXTACC  = MEMACC & EXTADDR;                 /* Unused segment */
 VRAMACC = MEMACC & VRAMADDR;                /* VRAM */
-IOWACC  = IORQ & WR;                        /* I/O writes */
-SLOWACC = (MEMACC & SLOWADDR) # IOWR;       /* Needs a wait state */
 
 ROMSEL  = ROMACC;
 RAMSEL  = RAMACC;
@@ -58,20 +56,21 @@ ROMDIS.D = !RESET & (ROMDIS # (IOSEL7 & WR));
 /** Wait states **/
 
 /* The CPU samples WAIT on the falling edge of the system clock, which is the
-   edge that clocks these registers.  WAIT is active until WAITED is set,
-   which happens on the first clock edge after WAIT becomes active.  This adds
-   one wait state to every slow access.
+   edge that clocks these registers.  WAIT is active until WAITED is set, which
+   happens on the first clock edge after WAIT becomes active.  WAITED then stays
+   set until the access ends.  This adds one wait state to every slow access.
 
-   SLOWACC does not use ROMACC, since that depends on RD, which can come too late
+   SLOW does not use ROMACC, since that depends on RD, which can come too late
    for the CPU to see WAIT.  Writes to $0000-$1FFF therefore also wait while
-   shadowing is on.  For I/O writes, WAIT starts with the write strobe, one clock
+   shadowing is on.  For I/O writes, SLOW starts with the write strobe, one clock
    cycle before the first time the CPU looks.
 
    MREQ falls after the same clock edge.  WAITED needs WAIT to be active
    already, so that an early MREQ is very unlikely to set it one clock cycle too
    soon. */
-WAIT     = SLOWACC & !WAITED;
-WAITED.D = SLOWACC & (WAIT # WAITED);
+SLOW     = (MEMACC & SLOWADDR) # IOWR;
+WAIT     = SLOW & !WAITED;
+WAITED.D = WAIT # (WAITED & SLOW);
 
 /** I/O ports **/
 
@@ -84,4 +83,4 @@ IORD = IORQ & RD;
 /* Write strobe for all I/O devices.  It is active for two clock cycles, and
    ends one clock cycle before the CPU ends the write, so that the data and the
    device select are still stable at its rising edge. */
-IOWR.D = IOWACC & !WAITED;
+IOWR.D = IORQ & WR & !WAITED;

@@ -116,7 +116,9 @@ _draw:
     ld de, 31
     add hl, de
 
-    jr _line
+    ; Stop at the bottom of the screen.
+    bit 5, h
+    jr z, _line
 
 _exit:
     ex af, af'
@@ -149,7 +151,11 @@ _draw:
     xor (hl)
     ld (hl), a
     add hl, bc
-    jr _draw
+
+    ; Stop at the bottom of the screen.
+    bit 5, h
+    jr z, _draw
+    ret
 
 ;
 ;   Update video memory.

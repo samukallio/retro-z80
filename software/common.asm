@@ -102,11 +102,22 @@ _loop:
 ;
 ;   Handle input update.
 ;
+;   The buttons of controller 1 arrive one at a time in bit 0 of the data port,
+;   starting with bit 7 of the bitmask.  They are active low.
+;
 read_input:
+    in a, (INPUT_LATCH_PORT)
+    ld b, 8
+_bit:
+    in a, (INPUT_DATA_PORT)
+    rra
+    rl c
+    djnz _bit
+
     ld hl, input_state
     ld b, (hl)
-    ld a, 0
-    in a, (INPUT_PORT2)
+    ld a, c
+    cpl
     ld c, a
     ld (hl), a
 

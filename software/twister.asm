@@ -227,7 +227,7 @@ _frame:
     ld bc, TWISTER_VRAM_BUFFER_SIZE
     ldir
     ld a, d
-    and $5F
+    and $1F + VRAM_BASE / 256
     ld d, a
     ld (twister_vram_cursor), de
     ld a, (de)

@@ -194,7 +194,7 @@ _loop:
 
     ; If the block is in the hidden vanish zone, skip it.
     ld a, ixh
-    cp $40 + 6
+    cp VRAM_BASE / 256 + 6
     jr c, _next
 
     exx
@@ -247,7 +247,7 @@ _loop:
 
     ; If the block is in the hidden vanish zone, skip it.
     ld a, ixh
-    cp $40 + 6
+    cp VRAM_BASE / 256 + 6
     jr c, _next
 
     ; Place the

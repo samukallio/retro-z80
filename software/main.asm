@@ -1,9 +1,13 @@
 ; --- Constants ---------------------------------------------------------------
 
 ; Physical memory map.
+; After a reset, reads from the first 8K return the contents of the ROM, while
+; writes go to the RAM underneath.  Writing any value to the ROM disable port
+; makes the RAM readable there as well, until the next reset.
 ROM_BASE:               equ $0000
+ROM_SIZE:               equ $2000
 RAM_BASE:               equ $2000
-VRAM_BASE:              equ $4000
+VRAM_BASE:              equ $C000
 
 ; Logical memory map.
 COMMON_RAM_BASE:        equ $2000   ; RAM for common functionality.
@@ -45,8 +49,22 @@ INPUT_B:                equ 5
 INPUT_START:            equ 6
 INPUT_SELECT:           equ 7
 
-INPUT_PORT1:            equ $00     ; Controller Port 1
-INPUT_PORT2:            equ $01     ; Controller Port 2
+; I/O ports.  Every device occupies four consecutive ports.
+INPUT_LATCH_PORT:       equ $00     ; Read to latch the controller buttons.
+INPUT_DATA_PORT:        equ $04     ; Read one button per controller, and shift.
+OUTPUT_PORT:            equ $08     ; Output register.
+TIMER_PORT:             equ $0C     ; 82C54 timer (audio).
+DEBUG_PORT:             equ $18     ; No device, writes are for debugging only.
+ROM_DISABLE_PORT:       equ $1C     ; Write to switch from ROM to RAM.
+
+if defined USE_LOADER
+
+; TODO: The loader still expects the two parallel input ports, which no longer
+; exist, so it does not work until it has been adapted to the new hardware.
+INPUT_PORT1:            equ $00
+INPUT_PORT2:            equ $01
+
+endif
 
 ; --- Character Data ----------------------------------------------------------
 
@@ -60,7 +78,7 @@ org $0000
 
 rst00:
     ld sp, STACK_BASE + STACK_SIZE
-    jp start
+    jp boot
     db 0, 0
 rst08:
     db 0, 0, 0, 0, 0, 0, 0, 0
@@ -96,13 +114,26 @@ _call:
 
 ; --- Entry Point -------------------------------------------------------------
 
+boot:
+    ; An NMI may occur during the copy, so disable the custom handler first.
+    xor a
+    ld (nmi_handler_enable), a
+
+    ; Copy the ROM into the RAM underneath it.  Both are at the same address,
+    ; so the source and the destination are the same.
+    ld hl, ROM_BASE
+    ld de, ROM_BASE
+    ld bc, ROM_SIZE
+    ldir
+
+    ; Switch to the RAM.  Execution continues from the copy.
+    out (ROM_DISABLE_PORT), a
+
 if defined USE_LOADER
 
 start:
     im 1
     ei
-    ld a, 0
-    ld (nmi_handler_enable), a
     ld hl, 0
     ld (nmi_handler_vector), hl
 _wait_clock_low:
@@ -140,7 +171,7 @@ _write:
     jp _wait_clock_low
 _debug:
     in a, (INPUT_PORT2)
-    ld ($6000), a
+    out (DEBUG_PORT), a
     jp _wait_clock_low
 _execute:
     jp (hl)

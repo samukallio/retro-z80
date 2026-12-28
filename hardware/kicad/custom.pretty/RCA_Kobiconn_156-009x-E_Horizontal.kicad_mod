@@ -1,0 +1,257 @@
+(footprint "RCA_Kobiconn_156-009x-E_Horizontal"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "RCA jack, right angle, Kobiconn 156-0096-E (red), 156-0097-E (black), 156-0098-E (white), 156-0099-E (yellow), pad 1 is the center contact (datasheet pin 2), pad 2 is the shell (datasheet pin 1), https://www.mouser.com/catalog/specsheets/KC-301520.pdf")
+	(tags "RCA phono cinch jack audio video horizontal")
+	(property "Reference" "REF**"
+		(at 0 -3.3 0)
+		(layer "F.SilkS")
+		(uuid "0a01b8d3-ec9b-414a-bc25-f99192d9be9e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "RCA_Kobiconn_156-009x-E_Horizontal"
+		(at 0 19.6 0)
+		(layer "F.Fab")
+		(uuid "805781a5-8a9a-44a8-a7b0-3fe7bc1a8595")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://www.mouser.com/catalog/specsheets/KC-301520.pdf"
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d793b385-21ab-4d7d-82a6-4f7d90b74c85")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "8a7dca5f-7638-4ed5-a966-cd3a51f870fc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1.3 -1.61)
+		(end -5.11 -1.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2205278a-15db-4a71-b52c-2fa69b105df2")
+	)
+	(fp_line
+		(start -5.11 -1.61)
+		(end -5.11 8.2)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3987f153-7da0-42bc-880f-b0b2a772cf74")
+	)
+	(fp_line
+		(start 1.3 -1.61)
+		(end 5.11 -1.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "98cc7053-dca6-46e7-aad9-4bef4173c9b7")
+	)
+	(fp_line
+		(start 5.11 -1.61)
+		(end 5.11 8.2)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "68af5197-4b72-4c58-bb39-20f3e199ab27")
+	)
+	(fp_line
+		(start -5.5 -2.25)
+		(end 5.5 -2.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "470629cd-bebd-45f2-ba9f-046ebbee0a2f")
+	)
+	(fp_line
+		(start 5.5 -2.25)
+		(end 5.5 18.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "4754ad91-0b0e-4806-8b22-23b2504e245c")
+	)
+	(fp_line
+		(start 5.5 18.5)
+		(end -5.5 18.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "6af2aa05-cc78-4496-a5d8-60883d37532a")
+	)
+	(fp_line
+		(start -5.5 18.5)
+		(end -5.5 -2.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "dfa25ba7-6a4b-4d2a-8a6c-fa2779a5c4b7")
+	)
+	(fp_line
+		(start -5 -1.5)
+		(end 5 -1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "b84a0086-4c5f-425c-99bf-321a6106214d")
+	)
+	(fp_line
+		(start 5 -1.5)
+		(end 5 8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "3c337f34-6245-4a70-ba5c-019827c817ed")
+	)
+	(fp_line
+		(start 5 8.5)
+		(end -5 8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "f8777e14-04c3-4161-a3d2-b14614b8c204")
+	)
+	(fp_line
+		(start -5 8.5)
+		(end -5 -1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "cb85875c-d5e1-402f-8880-67fe4660f09e")
+	)
+	(fp_line
+		(start -4.15 8.5)
+		(end -4.15 18)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "4b58719b-672e-45cc-b0da-14547161594b")
+	)
+	(fp_line
+		(start -4.15 18)
+		(end 4.15 18)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "7fd25988-73e7-4124-bed8-dc9df57f4670")
+	)
+	(fp_line
+		(start 4.15 18)
+		(end 4.15 8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "8e0a5efc-f731-41b4-86a2-2ed3fd2cdad5")
+	)
+	(fp_line
+		(start -7 8.5)
+		(end 7 8.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "Dwgs.User")
+		(uuid "dcec4354-f8e4-4611-8ebc-a0a5fe0a9ff9")
+	)
+	(fp_text user "PCB edge"
+		(at 0 7.8 0)
+		(layer "Dwgs.User")
+		(uuid "d86ccd23-6d57-4715-8ce1-66160befeb24")
+		(effects
+			(font
+				(size 0.7 0.7)
+				(thickness 0.1)
+			)
+		)
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 13 0)
+		(layer "F.Fab")
+		(uuid "270d79be-3ba8-45ff-9bf4-04cc7da15e32")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole oval
+		(at 0 0)
+		(size 2 3.5)
+		(drill oval 1 2.5)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "8b8cbe32-665f-41b5-be99-ccbb7fd25c22")
+	)
+	(pad "2" thru_hole oval
+		(at 0 4.5)
+		(size 3.8 2.3)
+		(drill oval 2.8 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "33d84e76-b264-4e51-9d4a-36b91c61ac32")
+	)
+	(embedded_fonts no)
+)

@@ -619,7 +619,7 @@
           "show": false
         }
       ],
-      "filter_string": "C*",
+      "filter_string": "",
       "group_symbols": true,
       "include_excluded_from_bom": false,
       "name": "",
@@ -675,7 +675,7 @@
         "uuid": "e635fd40-7872-489d-b4ac-a8bdba56f94e"
       }
     ],
-    "used_designators": "#PWR28-33,#PWR64-66,#PWR71-72,#PWR77-95,C3,C7-9,C18,C20-21,J2-4,R11-21,U2,U6-8,U17",
+    "used_designators": "#PWR10,#PWR12-13,#PWR15,#PWR24-26,#PWR28-33,#PWR64-66,#PWR70-73,#PWR77-95,C3,C7-9,C18,C20-24,D1-2,J2-5,R10-21,U2,U6-8,U17-18",
     "variants": []
   },
   "sheets": [

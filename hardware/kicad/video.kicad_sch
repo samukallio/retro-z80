@@ -9770,7 +9770,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "custom:RCA_Kobiconn_156-009x-E_Horizontal"
 			(at 219.71 55.88 0)
 			(hide yes)
 			(show_name no)

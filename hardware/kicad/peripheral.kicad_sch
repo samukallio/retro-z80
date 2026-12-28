@@ -2,7 +2,7 @@
 	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
-	(uuid "bc1a7eb7-2fa5-434c-8b3d-7b23f89ba31a")
+	(uuid "0465ab3a-73ee-40e5-8a7e-86446732ab7e")
 	(paper "A4")
 	(lib_symbols
 		(symbol "Connector:Conn_Coaxial"
@@ -6087,7 +6087,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "Capacitor_THT:C_Rect_L7.2mm_W2.5mm_P5.00mm"
 			(at 115.2652 130.81 0)
 			(hide yes)
 			(show_name no)
@@ -6169,7 +6169,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "custom:RCA_Kobiconn_156-009x-E_Horizontal"
 			(at 152.4 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -6722,7 +6722,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"
 			(at 251.46 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -8203,7 +8203,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" ""
+		(property "Footprint" "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"
 			(at 200.66 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -9204,7 +9204,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "ea0cee03-8a32-4d45-9e02-efbfebfaadf8")
-		(property "Reference" "C21"
+		(property "Reference" "C9"
 			(at 63.5 96.52 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9266,7 +9266,7 @@
 		(instances
 			(project "z80"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/c2e724c7-2997-4307-ac95-b9f3379dd3b6"
-					(reference "C21")
+					(reference "C9")
 					(unit 1)
 				)
 			)

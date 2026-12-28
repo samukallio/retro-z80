@@ -20,6 +20,7 @@ pin 22 = !RAMSEL;
 pin 21 = !EXTSEL;
 pin 20 = !VRAMSEL;
 pin 19 = ROMDIS;        /* /ROMEN, low while the ROM shadows the RAM. */
+pin 17 = !IORD;
 pin 16 = !IOWR;
 pin 15 = !DONE;
 pin 14 = !WAIT;
@@ -62,6 +63,9 @@ WAIT   = (MEMACC # IOWACC) & !DONE;
 
 /* The I/O ports are decoded by a 74AHC138, which selects a device for every
    four ports.  IOSEL7 is one of its outputs. */
+
+/* Read signal for all I/O devices. */
+IORD = IORQ & RD;
 
 /* Write strobe for all I/O devices.  It is active for two clock cycles, and
    ends one clock cycle before the CPU ends the write, so that the data and the

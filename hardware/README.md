@@ -147,9 +147,9 @@ The PLD generates the following control signals (in addition to the 5 address bi
 * `/VRAMOE`: Output enable signal for the VRAM chip. Also sets the direction of the data bus transceiver.
 * `/VRAMWE`: Write enable signal for the VRAM chip.
 * `/DATAOE`: Output enable signal for the data bus transceiver.
-* `RCO`: Ripple carry output for the clock enable signal of the first 74HC163 4-bit address counter.
+* `RCO`: Ripple carry output for the clock enable signal of the first 74HC163 4-bit address counter. It is generated one clock cycle before the address advances, so that the carry has a full clock cycle to pass through both counters.
 
-These signals (with the exception of `/VRAMWE` and `RCO`) are generated as registered outputs from the PLD, and hence they lag the inputs by up to 1 clock cycle. The PLD is clocked by the video clock, which is derived from the system clock by inverting it twice.
+These signals (with the exception of `/VRAMWE`) are generated as registered outputs from the PLD, and hence they lag the inputs by up to 1 clock cycle. The PLD is clocked by the video clock, which is derived from the system clock by inverting it twice.
 
 ### VRAM access by the CPU
 

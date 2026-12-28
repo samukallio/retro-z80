@@ -52,4 +52,8 @@ VA3_T = VA2_T & VA2;
 VA3.D = (VRAMSEL & A3) # (!VRAMSEL & (VA3 $ VA3_T));
 VA4_T = VA3_T & VA3;
 VA4.D = (VRAMSEL & A4) # (!VRAMSEL & (VA4 $ VA4_T));
-VA5_T = VA4_T & VA4;
+
+/* Carry into the counters for the upper address bits.  The address advances at
+   H:1, so the carry is registered one clock cycle earlier to give it a full
+   clock cycle to pass through the counters. */
+VA5_T.D = SCAN & H:0 & VA0 & VA1 & VA2 & VA3 & VA4;

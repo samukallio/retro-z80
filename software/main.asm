@@ -188,7 +188,7 @@ endif
 org PROGRAM_BASE
 
 main:
-    jp pong_main
+    jp tetris_main
 
 include "common.asm"
 include "tetris.asm"

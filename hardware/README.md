@@ -6,7 +6,7 @@
 
 This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HC and 74AHC series chips for simple glue logic, and ATF22V10C-10PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
 
-For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a PCB design, but it is still a work-in-progress: it has not been routed yet, and most of the peripheral circuitry is still missing from it.
+For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a PCB design, but it is still a work-in-progress: it contains all of the parts, but has not been routed yet. The footprint of the audio and video connectors (Kobiconn 156-009x-E series RCA jacks) is in the project library `kicad/custom.pretty/`.
 
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
@@ -108,6 +108,12 @@ An 82C54 programmable interval timer generates three independent square wave voi
 The gate inputs of the counters are connected to bits 0 to 2 of the control register, which can be used to silence each voice without reprogramming the counter. The timer is write-only, since its `/RD` input is tied high. Its state is undefined after power-up, so the program should clear the control register and set the mode of each counter at startup.
 
 The three outputs are mixed together by 10k&Omega; resistors into a 1k&Omega; resistor to ground. This gives an amplitude of about 0.4V for each voice, or 1.15V for all three, which is suitable for a line input. A 22nF capacitor softens the square waves by filtering out frequencies above roughly 9 kHz, and a 10&mu;F capacitor removes the DC offset from the output.
+
+## Power Supply
+
+The board is powered by a regulated 9V DC adapter through a 5.5x2.1mm barrel jack (center positive). An L7805 linear regulator generates the +5V supply for all of the chips. A 1N5819 Schottky diode in series with the input protects the board if the adapter has the wrong polarity. A power LED is connected to the +5V supply.
+
+The regulator turns the excess voltage into heat, so it needs a heatsink. The board draws an estimated 0.5A to 0.7A, most of it by the three PLDs, which makes the regulator dissipate roughly 2W to 2.5W. A heatsink of 15&deg;C/W or better is enough for this. The metal tab of the regulator is connected to ground. A switching regulator module with the same pinout, such as the Traco TSR 2-2450, can be used in place of the L7805 and does not need a heatsink.
 
 ## Video Timing
 

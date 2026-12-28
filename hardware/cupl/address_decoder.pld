@@ -1,0 +1,69 @@
+name address_decoder;
+device p22v10;
+
+/* Input */
+pin 1  = CLK;           /* Inverted system clock. */
+pin 3  = !IOSEL7;       /* I/O ports $1C-$1F */
+pin 4  = A13;
+pin 5  = A14;
+pin 6  = A15;
+pin 7  = !RFSH;
+pin 8  = !MREQ;
+pin 9  = !IORQ;
+pin 10 = !RD;
+pin 11 = !WR;
+pin 13 = !RESET;
+
+/* Output */
+pin 23 = !ROMSEL;
+pin 22 = !RAMSEL;
+pin 21 = !EXTSEL;
+pin 20 = !VRAMSEL;
+pin 19 = ROMDIS;        /* /ROMEN, low while the ROM shadows the RAM. */
+pin 16 = !IOWR;
+pin 15 = !DONE;
+pin 14 = !WAIT;
+
+/** Memory **/
+
+/* $0000-$1FFF: ROM for reads while shadowing is on, otherwise RAM. */
+/* $2000-$7FFF: RAM */
+/* $8000-$BFFF: EXT */
+/* $C000-$DFFF: VRAM */
+/* $E000-$FFFF: VRAM (mirror) */
+MEM     = MREQ & !RFSH;
+ROMACC  = MEM & RD & !ROMDIS & !A15 & !A14 & !A13;
+EXTACC  = MEM & A15 & !A14;
+
+/* The other equations use ROMACC and EXTACC instead of ROMSEL and EXTSEL, since
+   using an output there would add the delay of a second pass through the PLD. */
+ROMSEL  = ROMACC;
+RAMSEL  = MEM & !A15 & (A14 # A13 # ROMDIS # !RD);
+EXTSEL  = EXTACC;
+VRAMSEL = MEM & A15 & A14;
+
+/* ROM shadowing is on after a reset, until any value is written to
+   I/O ports $1C-$1F. */
+ROMDIS.D = !RESET & (ROMDIS # (IOSEL7 & WR));
+
+/** Wait states **/
+
+/* The CPU samples WAIT on the falling edge of the system clock, which is the
+   edge that clocks these registers.  WAIT is active until DONE is set.  For ROM
+   reads and all EXT accesses, that is the first time the CPU looks, which adds
+   one wait state.  For I/O writes, it is one clock cycle after the write strobe
+   starts. */
+MEMACC = ROMACC # EXTACC;
+IOWACC = IORQ & WR;
+DONE.D = MEMACC # (IOWACC & (IOWR # DONE));
+WAIT   = (MEMACC # IOWACC) & !DONE;
+
+/** I/O ports **/
+
+/* The I/O ports are decoded by a 74AHC138, which selects a device for every
+   four ports.  IOSEL7 is one of its outputs. */
+
+/* Write strobe for all I/O devices.  It is active for two clock cycles, and
+   ends one clock cycle before the CPU ends the write, so that the data and the
+   device select are still stable at its rising edge. */
+IOWR.D = IOWACC & !DONE;

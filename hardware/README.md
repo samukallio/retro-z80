@@ -42,7 +42,7 @@ The shadowing state is stored in a register of the PLD. It is available on the `
 
 At 8 MHz, an opcode fetch leaves less than 100ns between the ROM being selected and the CPU reading the data, which is not enough for a 150ns EEPROM. The PLD therefore inserts one wait state into every read from the ROM, which gives it an additional 125ns to respond. Accesses to the unused segment also get one wait state, so that slower devices can be added there. The RAM and VRAM do not need wait states. Writes to I/O ports get one wait state in addition to the one that the CPU always inserts by itself (see below).
 
-The CPU samples the `/WAIT` signal on the falling edge of the system clock. For memory accesses, the PLD activates `/WAIT` as soon as the access begins, and uses a register (`/DONE`) to remember that the CPU has already seen it, so that the signal is inactive the next time the CPU looks. To make this work, the registers must be clocked by the same edge that the CPU uses to sample `/WAIT`, which is why the PLD is clocked by the inverted system clock.
+The CPU samples the `/WAIT` signal on the falling edge of the system clock. For memory accesses, the PLD activates `/WAIT` as soon as the access begins, and uses a register (`/WAITED`) to remember that the CPU has already seen it, so that the signal is inactive the next time the CPU looks. To make this work, the registers must be clocked by the same edge that the CPU uses to sample `/WAIT`, which is why the PLD is clocked by the inverted system clock.
 
 ### I/O address decoding
 

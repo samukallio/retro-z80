@@ -8313,7 +8313,7 @@
 		)
 		(uuid "0c4c2d8f-1d44-46f2-a939-2197d514b645")
 	)
-	(label "~{DONE}"
+	(label "~{WAITED}"
 		(at 172.72 165.1 0)
 		(effects
 			(font

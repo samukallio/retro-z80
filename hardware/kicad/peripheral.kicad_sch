@@ -2,7 +2,7 @@
 	(version 20260306)
 	(generator "eeschema")
 	(generator_version "10.0")
-	(uuid "0da725c5-f4f2-4e67-972b-fc22cf44b1de")
+	(uuid "bc1a7eb7-2fa5-434c-8b3d-7b23f89ba31a")
 	(paper "A4")
 	(lib_symbols
 		(symbol "Connector:Conn_Coaxial"

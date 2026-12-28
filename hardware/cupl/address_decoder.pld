@@ -22,26 +22,34 @@ pin 20 = !VRAMSEL;
 pin 19 = ROMDIS;        /* /ROMEN, low while the ROM shadows the RAM. */
 pin 17 = !IORD;
 pin 16 = !IOWR;
-pin 15 = !DONE;
+pin 15 = !WAITED;
 pin 14 = !WAIT;
 
 /** Memory **/
 
-/* $0000-$1FFF: ROM for reads while shadowing is on, otherwise RAM. */
-/* $2000-$7FFF: RAM */
-/* $8000-$BFFF: EXT */
-/* $C000-$DFFF: VRAM */
-/* $E000-$FFFF: VRAM (mirror) */
-MEM     = MREQ & !RFSH;
-ROMACC  = MEM & RD & !ROMDIS & !A15 & !A14 & !A13;
-EXTACC  = MEM & A15 & !A14;
+/* Memory map.  ROMADDR is only active while ROM shadowing is on.  It overlaps
+   with RAMADDR, since writes to the ROM area go to the RAM. */
+ROMADDR  = !A15 & !A14 & !A13 & !ROMDIS;    /* $0000-$1FFF */
+RAMADDR  = !A15;                            /* $0000-$7FFF */
+EXTADDR  =  A15 & !A14;                     /* $8000-$BFFF */
+VRAMADDR =  A15 &  A14;                     /* $C000-$DFFF, mirror at $E000 */
 
-/* The other equations use ROMACC and EXTACC instead of ROMSEL and EXTSEL, since
-   using an output there would add the delay of a second pass through the PLD. */
+/* Addresses that need a wait state. */
+SLOWADDR = ROMADDR # EXTADDR;
+
+/* Access flags. */
+MEMACC  = MREQ & !RFSH;                     /* Memory, except refresh */
+ROMACC  = MEMACC & ROMADDR & RD;            /* ROM, reads only */
+RAMACC  = MEMACC & RAMADDR & !ROMACC;       /* RAM, unless the ROM is read */
+EXTACC  = MEMACC & EXTADDR;                 /* Unused segment */
+VRAMACC = MEMACC & VRAMADDR;                /* VRAM */
+IOWACC  = IORQ & WR;                        /* I/O writes */
+SLOWACC = (MEMACC & SLOWADDR) # IOWR;       /* Needs a wait state */
+
 ROMSEL  = ROMACC;
-RAMSEL  = MEM & !A15 & (A14 # A13 # ROMDIS # !RD);
+RAMSEL  = RAMACC;
 EXTSEL  = EXTACC;
-VRAMSEL = MEM & A15 & A14;
+VRAMSEL = VRAMACC;
 
 /* ROM shadowing is on after a reset, until any value is written to
    I/O ports $1C-$1F. */
@@ -50,21 +58,20 @@ ROMDIS.D = !RESET & (ROMDIS # (IOSEL7 & WR));
 /** Wait states **/
 
 /* The CPU samples WAIT on the falling edge of the system clock, which is the
-   edge that clocks these registers.  WAIT is active until DONE is set.  For ROM
-   and EXT accesses, that is the first time the CPU looks, which adds one wait
-   state.  For I/O writes, it is one clock cycle after the write strobe starts.
+   edge that clocks these registers.  WAIT is active until WAITED is set,
+   which happens on the first clock edge after WAIT becomes active.  This adds
+   one wait state to every slow access.
 
-   ROMWAIT does not depend on RD, which can come too late for the CPU to see
-   WAIT.  Writes to $0000-$1FFF therefore also wait while shadowing is on.
+   SLOWACC does not use ROMACC, since that depends on RD, which can come too late
+   for the CPU to see WAIT.  Writes to $0000-$1FFF therefore also wait while
+   shadowing is on.  For I/O writes, WAIT starts with the write strobe, one clock
+   cycle before the first time the CPU looks.
 
-   MREQ falls after the same clock edge.  DONE needs WAIT to be active already,
-   so that an early MREQ is very unlikely to set it one clock cycle too soon. */
-ROMWAIT = MEM & !ROMDIS & !A15 & !A14 & !A13;
-MEMACC = ROMWAIT # EXTACC;
-IOWACC = IORQ & WR;
-DONE.D = (MEMACC & (WAIT # DONE))
-       # (IOWACC & (IOWR # DONE));
-WAIT   = (MEMACC # IOWACC) & !DONE;
+   MREQ falls after the same clock edge.  WAITED needs WAIT to be active
+   already, so that an early MREQ is very unlikely to set it one clock cycle too
+   soon. */
+WAIT     = SLOWACC & !WAITED;
+WAITED.D = SLOWACC & (WAIT # WAITED);
 
 /** I/O ports **/
 
@@ -77,4 +84,4 @@ IORD = IORQ & RD;
 /* Write strobe for all I/O devices.  It is active for two clock cycles, and
    ends one clock cycle before the CPU ends the write, so that the data and the
    device select are still stable at its rising edge. */
-IOWR.D = IOWACC & !DONE;
+IOWR.D = IOWACC & !WAITED;

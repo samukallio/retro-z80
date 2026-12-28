@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cassert>
+#include <cstring>
 #include <memory>
 #include <SDL.h>
 #include <z80ex.h>
@@ -19,61 +20,114 @@ struct Machine
 {
 	u64 frame_cycle;
 	Z80EX_CONTEXT* cpu;
-	u8 ram[8192];
+	u8 ram[32768];
 	u8 rom[8192];
 	u8 vram[8192];
 	u16 vram_address;
-	u8 port_data[2];
+	// Set once the program has switched from ROM to RAM.
+	u8 rom_disabled;
+	// Buttons currently held down on each controller (1 = pressed).
+	u8 controller_buttons[2];
+	// Shift registers inside the controllers (0 = pressed).
+	u8 controller_shift[2];
 };
 
 Z80EX_BYTE memory_read(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, int m1_state, void* user_data)
 {
 	auto m = static_cast<Machine*>(user_data);
 
-	if (addr >= 0x6000) {
-		return 0;
-	}
-	else if (addr >= 0x4000) {
+	if (addr >= 0xC000) {
+		// The 8K VRAM appears twice.
 		m->vram_address = addr & 0x1FFF;
 		return m->vram[m->vram_address];
 	}
-	else if (addr >= 0x2000) {
-		return m->ram[addr & 0x1FFF];
+	else if (addr >= 0x8000) {
+		// Unused, but has a wait state.
+		z80ex_w_states(cpu, 1);
+		return 0;
+	}
+	else if (addr < 0x2000 && !m->rom_disabled) {
+		z80ex_w_states(cpu, 1);
+		return m->rom[addr];
 	}
 	else {
-		return m->rom[addr];
+		return m->ram[addr];
 	}
 }
 
 void memory_write(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, Z80EX_BYTE value, void* user_data)
 {
 	auto m = static_cast<Machine*>(user_data);
-	
-	if (addr >= 0x6000) {
-		printf("DEBUG: value=%02X frame_cycle=%llu\n", value, m->frame_cycle);
-		return;
-	}
-	else if (addr >= 0x4000) {
+
+	if (addr >= 0xC000) {
 		m->vram_address = addr & 0x1FFF;
 		m->vram[m->vram_address] = value;
 	}
-	else if (addr >= 0x2000) {
-		m->ram[addr & 0x1FFF] = value;
+	else if (addr >= 0x8000) {
+		// Unused, but has a wait state.
+		z80ex_w_states(cpu, 1);
 	}
 	else {
-		return;
+		// Writes always go to the RAM, even when the ROM is enabled.
+		m->ram[addr] = value;
+	}
+}
+
+// The I/O decoder selects one of 8 devices using address lines A2 to A4.
+int port_device(Z80EX_WORD port)
+{
+	return (port >> 2) & 7;
+}
+
+// The controllers are latched and shifted by the device select signals, which
+// do not distinguish between reads and writes.
+void controller_select(Machine* m, int device)
+{
+	for (int i = 0; i < 2; i++) {
+		if (device == 0)
+			m->controller_shift[i] = ~m->controller_buttons[i];
+		if (device == 1)
+			m->controller_shift[i] = (m->controller_shift[i] << 1) | 1;
 	}
 }
 
 Z80EX_BYTE port_read(Z80EX_CONTEXT* cpu, Z80EX_WORD port, void* user_data)
 {
 	auto m = static_cast<Machine*>(user_data);
-	return m->port_data[port & 1];
+	int device = port_device(port);
+
+	// No device drives the data bus, except for the controller data port.
+	u8 value = 0xFF;
+	if (device == 1)
+		value = (m->controller_shift[0] >> 7) | ((m->controller_shift[1] >> 7) << 1);
+
+	// The controllers shift at the end of the read.
+	controller_select(m, device);
+
+	return value;
 }
 
 void port_write(Z80EX_CONTEXT* cpu, Z80EX_WORD port, Z80EX_BYTE value, void* user_data)
 {
 	auto m = static_cast<Machine*>(user_data);
+	int device = port_device(port);
+
+	// All I/O writes have an extra wait state.
+	z80ex_w_states(cpu, 1);
+
+	controller_select(m, device);
+
+	switch (device) {
+	case 2: // Control register (audio is not emulated).
+	case 3: // Timer (audio is not emulated).
+		break;
+	case 6:
+		printf("DEBUG: value=%02X frame_cycle=%llu\n", value, (unsigned long long)m->frame_cycle);
+		break;
+	case 7:
+		m->rom_disabled = 1;
+		break;
+	}
 }
 
 Z80EX_BYTE interrupt_read(Z80EX_CONTEXT* cpu, void* user_data)
@@ -81,9 +135,18 @@ Z80EX_BYTE interrupt_read(Z80EX_CONTEXT* cpu, void* user_data)
 	return 0;
 }
 
+// Identifies the layout of the save state file.
+char const STATE_HEADER[8] = "Z80SBC2";
+
 void save_state(Machine* m, char const* path)
 {
 	FILE* file = fopen(path, "wb");
+	if (!file) {
+		printf("cannot write %s\n", path);
+		return;
+	}
+
+	fwrite(STATE_HEADER, 1, sizeof(STATE_HEADER), file);
 
 	u16 word = 0;
 
@@ -114,8 +177,11 @@ void save_state(Machine* m, char const* path)
 
 	fwrite(&m->frame_cycle, sizeof(u64), 1, file);
 
-	fwrite(m->ram, sizeof(u8), 8192, file);
-	fwrite(m->vram, sizeof(u8), 8192, file);
+	fwrite(m->ram, sizeof(u8), sizeof(m->ram), file);
+	fwrite(m->vram, sizeof(u8), sizeof(m->vram), file);
+	fwrite(&m->vram_address, sizeof(u16), 1, file);
+	fwrite(&m->rom_disabled, sizeof(u8), 1, file);
+	fwrite(m->controller_shift, sizeof(u8), 2, file);
 
 	fclose(file);
 }
@@ -123,6 +189,18 @@ void save_state(Machine* m, char const* path)
 void load_state(Machine* m, char const* path)
 {
 	FILE* file = fopen(path, "rb");
+	if (!file) {
+		printf("cannot open %s\n", path);
+		return;
+	}
+
+	char header[sizeof(STATE_HEADER)] = {};
+	fread(header, 1, sizeof(header), file);
+	if (memcmp(header, STATE_HEADER, sizeof(header)) != 0) {
+		printf("%s was saved by an incompatible version\n", path);
+		fclose(file);
+		return;
+	}
 
 	u16 word = 0;
 
@@ -153,8 +231,11 @@ void load_state(Machine* m, char const* path)
 
 	fread(&m->frame_cycle, sizeof(u64), 1, file);
 
-	fread(m->ram, sizeof(u8), 8192, file);
-	fread(m->vram, sizeof(u8), 8192, file);
+	fread(m->ram, sizeof(u8), sizeof(m->ram), file);
+	fread(m->vram, sizeof(u8), sizeof(m->vram), file);
+	fread(&m->vram_address, sizeof(u16), 1, file);
+	fread(&m->rom_disabled, sizeof(u8), 1, file);
+	fread(m->controller_shift, sizeof(u8), 2, file);
 
 	fclose(file);
 }
@@ -167,14 +248,10 @@ int main()
 		return -1;
 	}
 
-	auto m = new Machine;
+	auto m = new Machine();
 	assert(m);
 
-	m->frame_cycle = 0;
-
-	fread(m->rom, 1, 8192, file);
-	fread(m->ram, 1, 8192, file);
-	memset(m->vram, 0, 8192);
+	fread(m->rom, 1, sizeof(m->rom), file);
 	fclose(file);
 
 	m->cpu = z80ex_create(
@@ -232,7 +309,7 @@ int main()
 		}
 
 		const u8* keys = SDL_GetKeyboardState(nullptr);
-		m->port_data[1]
+		m->controller_buttons[0]
 			= (keys[SDL_SCANCODE_LEFT]   << 0)
 			| (keys[SDL_SCANCODE_RIGHT]  << 1)
 			| (keys[SDL_SCANCODE_UP]     << 2)

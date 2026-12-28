@@ -37,17 +37,12 @@ VRAMADDR =  A15 &  A14;                     /* $C000-$DFFF, mirror at $E000 */
 /* Addresses that need a wait state. */
 SLOWADDR = ROMADDR # EXTADDR;
 
-/* Access flags. */
-MEMACC  = MREQ & !RFSH;                     /* Memory, except refresh */
-ROMACC  = MEMACC & ROMADDR & RD;            /* ROM, reads only */
-RAMACC  = MEMACC & RAMADDR & !ROMACC;       /* RAM, unless the ROM is read */
-EXTACC  = MEMACC & EXTADDR;                 /* Unused segment */
-VRAMACC = MEMACC & VRAMADDR;                /* VRAM */
+MEMACC  = MREQ & !RFSH;                         /* Not a refresh */
 
-ROMSEL  = ROMACC;
-RAMSEL  = RAMACC;
-EXTSEL  = EXTACC;
-VRAMSEL = VRAMACC;
+ROMSEL  = MEMACC & ROMADDR & RD;                /* Reads only */
+RAMSEL  = MEMACC & RAMADDR & (!ROMADDR # WR);   /* Writes go below the ROM */
+EXTSEL  = MEMACC & EXTADDR;
+VRAMSEL = MEMACC & VRAMADDR;
 
 /* ROM shadowing is on after a reset, until any value is written to
    I/O ports $1C-$1F. */
@@ -60,10 +55,8 @@ ROMDIS.D = !RESET & (ROMDIS # (IOSEL7 & WR));
    happens on the first clock edge after WAIT becomes active.  WAITED then stays
    set until the access ends.  This adds one wait state to every slow access.
 
-   SLOW does not use ROMACC, since that depends on RD, which can come too late
-   for the CPU to see WAIT.  Writes to $0000-$1FFF therefore also wait while
-   shadowing is on.  For I/O writes, SLOW starts with the write strobe, one clock
-   cycle before the first time the CPU looks.
+   For I/O writes, SLOW starts with the write strobe, one clock cycle before the
+   first time the CPU looks.
 
    MREQ falls after the same clock edge.  WAITED needs WAIT to be active
    already, so that an early MREQ is very unlikely to set it one clock cycle too

@@ -9541,7 +9541,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 73.66 146.3548 0)
 			(hide yes)
 			(show_name no)
@@ -9926,7 +9926,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 73.66 197.1548 0)
 			(hide yes)
 			(show_name no)
@@ -10005,7 +10005,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 162.56 151.4348 0)
 			(hide yes)
 			(show_name no)
@@ -10162,7 +10162,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 72.39 95.5548 0)
 			(hide yes)
 			(show_name no)
@@ -11722,7 +11722,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 97.79 32.0548 0)
 			(hide yes)
 			(show_name no)
@@ -11878,7 +11878,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-16_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-16_W7.62mm_LongPads"
 			(at 213.36 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -12547,7 +12547,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-16_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-16_W7.62mm_LongPads"
 			(at 44.45 45.72 0)
 			(hide yes)
 			(show_name no)
@@ -13179,7 +13179,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 184.15 53.975 0)
 			(hide yes)
 			(show_name no)
@@ -13264,7 +13264,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 54.61 24.4348 0)
 			(hide yes)
 			(show_name no)
@@ -13345,7 +13345,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-20_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-20_W7.62mm_LongPads"
 			(at 152.4 172.72 0)
 			(hide yes)
 			(show_name no)
@@ -13710,7 +13710,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 160.02 98.0948 0)
 			(hide yes)
 			(show_name no)
@@ -13789,7 +13789,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 223.52 95.5548 0)
 			(hide yes)
 			(show_name no)
@@ -13951,7 +13951,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline"
+		(property "Footprint" "Package_TO_SOT_THT:TO-92_Inline_Wide"
 			(at 196.85 50.165 0)
 			(hide yes)
 			(show_name no)

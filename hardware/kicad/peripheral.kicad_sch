@@ -5694,7 +5694,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 66.04 29.5148 0)
 			(hide yes)
 			(show_name no)
@@ -6722,7 +6722,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"
+		(property "Footprint" "custom:DSUB-9_Socket_Horizontal_MHConnectors_MHDR-09FNS-x1"
 			(at 251.46 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -7032,7 +7032,8 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 101.6 127 180)
+		(at 101.6 127 0)
+		(mirror x)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -7042,7 +7043,7 @@
 		(dnp no)
 		(uuid "4fa55895-1dad-4535-921c-c40c6514b756")
 		(property "Reference" "R14"
-			(at 97.536 125.222 0)
+			(at 105.664 125.222 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7052,7 +7053,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 98.044 128.016 0)
+			(at 105.156 128.016 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -7062,7 +7063,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 103.378 127 90)
+			(at 99.822 127 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7375,7 +7376,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-24_W15.24mm"
+		(property "Footprint" "Package_DIP:DIP-24_W15.24mm_Socket_LongPads"
 			(at 57.15 128.27 0)
 			(hide yes)
 			(show_name no)
@@ -7836,7 +7837,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-20_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-20_W7.62mm_LongPads"
 			(at 55.88 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -8203,7 +8204,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm"
+		(property "Footprint" "custom:DSUB-9_Socket_Horizontal_MHConnectors_MHDR-09FNS-x1"
 			(at 200.66 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -8753,7 +8754,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 139.7 29.5148 0)
 			(hide yes)
 			(show_name no)
@@ -9224,7 +9225,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 67.31 99.3648 0)
 			(hide yes)
 			(show_name no)

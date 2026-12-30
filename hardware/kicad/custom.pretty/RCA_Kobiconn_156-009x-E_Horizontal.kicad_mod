@@ -254,4 +254,27 @@
 		(uuid "33d84e76-b264-4e51-9d4a-36b91c61ac32")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/custom.3dshapes/RCA_Kobiconn_156-0099-E_Yellow_Horizontal.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+	(model "${KIPRJMOD}/custom.3dshapes/RCA_Kobiconn_156-0097-E_Black_Horizontal.step"
+		(hide yes)
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )

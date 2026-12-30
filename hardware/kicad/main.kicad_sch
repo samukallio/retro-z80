@@ -1434,6 +1434,164 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x02"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x02"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x02_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C"
 			(pin_numbers
 				(hide yes)
@@ -1550,6 +1708,183 @@
 				)
 			)
 			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C_Polarized"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C_Polarized"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Polarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "CP_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_Polarized_0_1"
+				(rectangle
+					(start -2.286 0.508)
+					(end 2.286 1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.778 2.286) (xy -0.762 2.286)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 2.794) (xy -1.27 1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start 2.286 -0.508)
+					(end -2.286 -1.016)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+			)
+			(symbol "C_Polarized_1_1"
 				(pin passive line
 					(at 0 3.81 270)
 					(length 2.794)
@@ -2449,170 +2784,6 @@
 						)
 					)
 					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "Switch:SW_Push"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "SW"
-				(at 1.27 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "SW_Push"
-				(at 0 -1.524 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Push button switch, generic, two pins"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "switch normally-open pushbutton push-button"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "SW_Push_0_1"
-				(circle
-					(center -2.032 0)
-					(radius 0.508)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0 1.27) (xy 0 3.048)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(circle
-					(center 2.032 0)
-					(radius 0.508)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 2.54 1.27) (xy -2.54 1.27)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(pin passive line
-					(at -5.08 0 0)
-					(length 2.54)
-					(name "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 5.08 0 180)
-					(length 2.54)
-					(name "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4459,7 +4630,7 @@
 	)
 	(rectangle
 		(start 209.55 25.4)
-		(end 273.05 76.2)
+		(end 292.1 76.2)
 		(stroke
 			(width 0)
 			(type default)
@@ -4604,7 +4775,7 @@
 		(uuid "39d320c3-6426-461d-9379-bcdca723c092")
 	)
 	(junction
-		(at 241.3 50.8)
+		(at 246.38 50.8)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "56b641ba-6f3f-4eed-8ec4-56fa4a9b065b")
@@ -4628,6 +4799,12 @@
 		(uuid "b4609e08-41c5-47e6-bf6f-cad5eb7c47cf")
 	)
 	(junction
+		(at 234.95 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b6b92b1a-faf6-485d-ab15-fa5f30b3d028")
+	)
+	(junction
 		(at 63.5 93.98)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -4638,6 +4815,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "d5e053dd-116f-4b6d-9868-09683f34351f")
+	)
+	(junction
+		(at 222.25 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ec8210a0-c46d-48be-8d0d-8e7d1b94ac55")
 	)
 	(junction
 		(at 38.1 38.1)
@@ -5317,6 +5500,16 @@
 		)
 		(uuid "fa850da4-7516-474a-bd6b-70bc274b79db")
 	)
+	(wire
+		(pts
+			(xy 234.95 50.8) (xy 234.95 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0056770f-4def-4871-9645-ee3343a94644")
+	)
 	(bus
 		(pts
 			(xy 91.44 167.64) (xy 91.44 166.37)
@@ -5399,6 +5592,16 @@
 	)
 	(wire
 		(pts
+			(xy 229.87 50.8) (xy 234.95 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "069950f7-655a-4535-9f0f-1f4830f0f738")
+	)
+	(wire
+		(pts
 			(xy 128.27 217.17) (xy 133.35 217.17)
 		)
 		(stroke
@@ -5439,7 +5642,7 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 50.8) (xy 262.89 50.8)
+			(xy 266.7 50.8) (xy 267.97 50.8)
 		)
 		(stroke
 			(width 0)
@@ -5486,6 +5689,16 @@
 			(type default)
 		)
 		(uuid "0fbe5ae5-74b7-4a72-bd88-9bfd703d2525")
+	)
+	(wire
+		(pts
+			(xy 227.33 48.26) (xy 227.33 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0fdd1a46-b45b-4cca-a22e-f92308675151")
 	)
 	(bus
 		(pts
@@ -5719,7 +5932,17 @@
 	)
 	(wire
 		(pts
-			(xy 241.3 50.8) (xy 246.38 50.8)
+			(xy 222.25 50.8) (xy 227.33 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2acea4ec-57de-4627-88c4-df3ca72a9d25")
+	)
+	(wire
+		(pts
+			(xy 246.38 50.8) (xy 251.46 50.8)
 		)
 		(stroke
 			(width 0)
@@ -5846,6 +6069,16 @@
 			(type default)
 		)
 		(uuid "37502437-2291-4729-87f6-755aa545c0f3")
+	)
+	(wire
+		(pts
+			(xy 232.41 57.15) (xy 234.95 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3a5d4158-3f70-4634-8927-4c3a244c747d")
 	)
 	(bus
 		(pts
@@ -6126,6 +6359,16 @@
 			(type default)
 		)
 		(uuid "4fe332bb-c4a1-4125-ba10-1177b3ed66f8")
+	)
+	(wire
+		(pts
+			(xy 222.25 50.8) (xy 222.25 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "50f9d2d4-438e-42f1-8403-cfbfd8adbd41")
 	)
 	(wire
 		(pts
@@ -6589,7 +6832,7 @@
 	)
 	(wire
 		(pts
-			(xy 241.3 50.8) (xy 241.3 53.34)
+			(xy 246.38 50.8) (xy 246.38 53.34)
 		)
 		(stroke
 			(width 0)
@@ -6679,7 +6922,7 @@
 	)
 	(wire
 		(pts
-			(xy 220.98 48.26) (xy 220.98 50.8)
+			(xy 215.9 48.26) (xy 215.9 50.8)
 		)
 		(stroke
 			(width 0)
@@ -6859,7 +7102,7 @@
 	)
 	(wire
 		(pts
-			(xy 241.3 60.96) (xy 241.3 63.5)
+			(xy 246.38 60.96) (xy 246.38 63.5)
 		)
 		(stroke
 			(width 0)
@@ -6939,7 +7182,7 @@
 	)
 	(wire
 		(pts
-			(xy 220.98 50.8) (xy 223.52 50.8)
+			(xy 215.9 50.8) (xy 222.25 50.8)
 		)
 		(stroke
 			(width 0)
@@ -7049,6 +7292,16 @@
 	)
 	(wire
 		(pts
+			(xy 234.95 50.8) (xy 246.38 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a994fd3f-4c65-4d29-b3a3-0287f61912cd")
+	)
+	(wire
+		(pts
 			(xy 76.2 222.25) (xy 81.28 222.25)
 		)
 		(stroke
@@ -7129,6 +7382,16 @@
 	)
 	(wire
 		(pts
+			(xy 222.25 57.15) (xy 224.79 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b4a8b657-84dc-4330-8248-7656ac074d3a")
+	)
+	(wire
+		(pts
 			(xy 158.75 234.95) (xy 160.02 234.95)
 		)
 		(stroke
@@ -7206,16 +7469,6 @@
 			(type default)
 		)
 		(uuid "bd545f4b-c78e-49f6-8d10-b354d2006530")
-	)
-	(wire
-		(pts
-			(xy 233.68 50.8) (xy 241.3 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bdbd4dc6-3996-4d88-af86-758c678f609e")
 	)
 	(wire
 		(pts
@@ -7826,6 +8079,16 @@
 			(type default)
 		)
 		(uuid "f33137a9-30b6-46b9-bcfb-2c221a6880c0")
+	)
+	(wire
+		(pts
+			(xy 229.87 50.8) (xy 229.87 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f4ec24be-dfac-4e48-9398-1094afc818de")
 	)
 	(wire
 		(pts
@@ -8608,7 +8871,7 @@
 		(uuid "82973f4a-2481-482d-8178-d84a3ce66988")
 	)
 	(label "~{RESET}"
-		(at 262.89 50.8 0)
+		(at 267.97 50.8 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -9637,7 +9900,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 76.2 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -9830,7 +10093,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 48.26 37.1348 0)
 			(hide yes)
 			(show_name no)
@@ -10219,7 +10482,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 76.2 54.61 0)
 			(hide yes)
 			(show_name no)
@@ -10490,7 +10753,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Oscillator:Oscillator_DIP-8"
+		(property "Footprint" "Oscillator:Oscillator_DIP-8_LargePads"
 			(at 119.38 59.69 0)
 			(hide yes)
 			(show_name no)
@@ -11158,7 +11421,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 73.66 93.0148 0)
 			(hide yes)
 			(show_name no)
@@ -11208,7 +11471,7 @@
 	)
 	(symbol
 		(lib_id "74xx:74HC14")
-		(at 254 50.8 0)
+		(at 259.08 50.8 0)
 		(unit 4)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -11219,7 +11482,7 @@
 		(fields_autoplaced yes)
 		(uuid "5caf79b1-0f39-4d3b-ab9b-834fad2a92cc")
 		(property "Reference" "U1"
-			(at 254 41.91 0)
+			(at 259.08 41.91 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11229,7 +11492,7 @@
 			)
 		)
 		(property "Value" "74HC14"
-			(at 254 44.45 0)
+			(at 259.08 44.45 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -11238,8 +11501,8 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
-			(at 254 50.8 0)
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
+			(at 259.08 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11250,7 +11513,7 @@
 			)
 		)
 		(property "Datasheet" "http://www.ti.com/lit/gpn/sn74HC14"
-			(at 254 50.8 0)
+			(at 259.08 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11261,7 +11524,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 254 50.8 0)
+			(at 259.08 50.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -11354,7 +11617,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 184.15 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -11469,7 +11732,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 166.37 87.9348 0)
 			(hide yes)
 			(show_name no)
@@ -11627,7 +11890,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 133.35 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -11819,7 +12082,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 156.21 195.8848 0)
 			(hide yes)
 			(show_name no)
@@ -11862,6 +12125,87 @@
 			(project "z80"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/93e51b80-fbd8-4716-a210-3995d67427c9"
 					(reference "C6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x02")
+		(at 227.33 43.18 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "80f04435-4fcb-4092-aa51-b6360fe33c1d")
+		(property "Reference" "J7"
+			(at 223.266 37.338 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Value" "Conn_01x02"
+			(at 223.266 39.878 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" "Connector_Molex:Molex_KK-254_AE-6410-02A_1x02_P2.54mm_Vertical"
+			(at 227.33 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 227.33 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 227.33 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3614f5cc-547e-49e5-ae40-a634b1a34407")
+		)
+		(pin "2"
+			(uuid "67e6a57e-0710-40a8-9eea-86c2f32a5c6a")
+		)
+		(instances
+			(project "z80"
+				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/93e51b80-fbd8-4716-a210-3995d67427c9"
+					(reference "J7")
 					(unit 1)
 				)
 			)
@@ -11978,7 +12322,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 38.1 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -12093,7 +12437,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 73.66 198.4248 0)
 			(hide yes)
 			(show_name no)
@@ -12302,7 +12646,7 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 220.98 48.26 0)
+		(at 215.9 48.26 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -12313,7 +12657,7 @@
 		(fields_autoplaced yes)
 		(uuid "8e40fedd-7074-402c-b08a-df74eff66d42")
 		(property "Reference" "#PWR01"
-			(at 220.98 52.07 0)
+			(at 215.9 52.07 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12324,7 +12668,7 @@
 			)
 		)
 		(property "Value" "+5V"
-			(at 220.98 43.18 0)
+			(at 215.9 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12334,7 +12678,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 220.98 48.26 0)
+			(at 215.9 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12345,7 +12689,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 220.98 48.26 0)
+			(at 215.9 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12356,7 +12700,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 220.98 48.26 0)
+			(at 215.9 48.26 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12458,7 +12802,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 241.3 57.15 0)
+		(at 246.38 57.15 0)
 		(mirror y)
 		(unit 1)
 		(body_style 1)
@@ -12469,7 +12813,7 @@
 		(dnp no)
 		(uuid "9545be49-afab-493a-8bbb-aad8864d2210")
 		(property "Reference" "R1"
-			(at 238.76 55.88 0)
+			(at 243.84 55.88 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12480,7 +12824,7 @@
 			)
 		)
 		(property "Value" "4.7k"
-			(at 238.76 58.42 0)
+			(at 243.84 58.42 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -12491,7 +12835,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
-			(at 243.078 57.15 90)
+			(at 248.158 57.15 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12502,7 +12846,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 241.3 57.15 0)
+			(at 246.38 57.15 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12513,7 +12857,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 241.3 57.15 0)
+			(at 246.38 57.15 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -12570,7 +12914,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 118.11 39.6748 0)
 			(hide yes)
 			(show_name no)
@@ -13237,6 +13581,85 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C_Polarized")
+		(at 228.6 57.15 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "b34e623a-b83a-4560-8171-d5608c716cf7")
+		(property "Reference" "C25"
+			(at 227.711 64.77 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10u"
+			(at 227.711 62.23 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
+			(at 232.41 56.1848 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 228.6 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Polarized capacitor"
+			(at 228.6 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "2"
+			(uuid "a2ddb119-a984-432b-97a5-b53fd102d0c9")
+		)
+		(pin "1"
+			(uuid "ec4df893-9dd6-47b7-a781-461f5b45f40b")
+		)
+		(instances
+			(project "z80"
+				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/93e51b80-fbd8-4716-a210-3995d67427c9"
+					(reference "C25")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+5V")
 		(at 157.48 137.16 90)
 		(unit 1)
@@ -13647,7 +14070,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_Socket_LongPads"
+		(property "Footprint" "Package_DIP:DIP-14_W7.62mm_LongPads"
 			(at 158.75 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -13727,86 +14150,6 @@
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/93e51b80-fbd8-4716-a210-3995d67427c9"
 					(reference "U1")
 					(unit 2)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Switch:SW_Push")
-		(at 228.6 50.8 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(uuid "dc3435df-ab12-4c8a-abcc-468241a659ff")
-		(property "Reference" "SW1"
-			(at 228.6 43.18 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "SW_Push"
-			(at 228.6 45.72 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Button_Switch_THT:SW_PUSH_6mm_H7.3mm"
-			(at 228.6 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 228.6 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 228.6 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "2"
-			(uuid "23ef0536-b96d-4098-b39d-22bf3dff6036")
-		)
-		(pin "1"
-			(uuid "2edabb34-3866-4cc4-a991-bdefe7232add")
-		)
-		(instances
-			(project "z80"
-				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e/93e51b80-fbd8-4716-a210-3995d67427c9"
-					(reference "SW1")
-					(unit 1)
 				)
 			)
 		)
@@ -13920,7 +14263,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_THT:C_Axial_L3.8mm_D2.6mm_P7.50mm_Horizontal"
+		(property "Footprint" "custom:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
 			(at 166.37 136.1948 0)
 			(hide yes)
 			(show_name no)
@@ -13970,7 +14313,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 241.3 63.5 0)
+		(at 246.38 63.5 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13981,7 +14324,7 @@
 		(fields_autoplaced yes)
 		(uuid "e1084218-e1c7-4bed-804b-b80ba5345232")
 		(property "Reference" "#PWR04"
-			(at 241.3 69.85 0)
+			(at 246.38 69.85 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13992,7 +14335,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 241.3 68.58 0)
+			(at 246.38 68.58 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -14002,7 +14345,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 241.3 63.5 0)
+			(at 246.38 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14013,7 +14356,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 241.3 63.5 0)
+			(at 246.38 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -14024,7 +14367,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 241.3 63.5 0)
+			(at 246.38 63.5 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

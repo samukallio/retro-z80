@@ -6,7 +6,7 @@
 
 This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HC and 74AHC series chips for simple glue logic, and ATF22V10C-10PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
 
-For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a PCB design, but it is still a work-in-progress: it contains all of the parts, but has not been routed yet. The footprint of the audio and video connectors (Kobiconn 156-009x-E series RCA jacks) is in the project library `kicad/custom.pretty/`.
+For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
 
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
@@ -29,6 +29,10 @@ The system has an 8K EEPROM (AT28C64B), a 32K SRAM (AS6C62256), and 8K of VRAM. 
 Accesses to VRAM go through the VRAM control circuitry, which arbitrates access to VRAM. The VRAM appears twice, so an address that runs past the end of the VRAM wraps around to its beginning. The unused 16K segment is reserved for future expansion.
 
 The memory select signals are enabled by `/MREQ` and disabled by `/RFSH`. The `/RFSH` signal is used to refresh dynamic memories, which the system does not have. Typically, it would be fine to ignore this signal altogether, since it has no effect on SRAM and EEPROM chips. However, the VRAM circuitry is affected just by being selected, and I wanted to ensure that the `/VRAMSEL` signal would never be asserted unless a genuine memory access was being made.
+
+### Reset
+
+A 10&mu;F capacitor (C25) and a 4.7k&Omega; resistor (R1) hold the system in reset for roughly 50ms after power-up. A Schmitt-trigger inverter turns the slowly falling voltage across the resistor into a clean `/RESET` signal. A normally open push button can be connected to the RESET SW connector (J7) to reset the machine by hand. The connector is left open if there is no button.
 
 ### ROM shadowing
 
@@ -111,9 +115,15 @@ The three outputs are mixed together by 10k&Omega; resistors into a 1k&Omega; re
 
 ## Power Supply
 
-The board is powered by a regulated 9V DC adapter through a 5.5x2.1mm barrel jack (center positive). An L7805 linear regulator generates the +5V supply for all of the chips. A 1N5819 Schottky diode in series with the input protects the board if the adapter has the wrong polarity. A power LED is connected to the +5V supply.
+The board is powered by a regulated 9V DC adapter through a 5.5x2.1mm barrel jack (center positive). An L7805 linear regulator generates the +5V supply for all of the chips. A 1N5819 Schottky diode in series with the input protects the board if the adapter has the wrong polarity. A power LED is connected to the +5V supply. The POWER SW connector (J6) is in series with the input, between the barrel jack and the diode, for a power switch mounted on a case. Without a switch, its two pins must be bridged with a jumper, or the board gets no power.
 
-The regulator turns the excess voltage into heat, so it needs a heatsink. The board draws an estimated 0.5A to 0.7A, most of it by the three PLDs, which makes the regulator dissipate roughly 2W to 2.5W. A heatsink of 15&deg;C/W or better is enough for this. The metal tab of the regulator is connected to ground. A switching regulator module with the same pinout, such as the Traco TSR 2-2450, can be used in place of the L7805 and does not need a heatsink.
+The regulator turns the excess voltage into heat, so it needs a heatsink. The board draws an estimated 0.5A to 0.7A, most of it by the three PLDs, which makes the regulator dissipate roughly 2W to 2.5W. A heatsink of 15&deg;C/W or better is enough for this. The PCB has room for a Fischer SK 104 25.4 STS, which is soldered to the board. The metal tab of the regulator is connected to ground. A switching regulator module with the same pinout, such as the Traco TSR 2-2450, can be used in place of the L7805 and does not need a heatsink.
+
+## PCB
+
+The PCB measures 145x120mm and has four layers. The signals are routed on the two outer layers, and the inner layers are ground and +5V planes. All of the parts are through-hole. The connectors for video, audio, the controllers, and power are along the left edge, and there are four mounting holes for M3 screws.
+
+The project library `kicad/custom.pretty/` contains the footprints that KiCad does not have: the RCA jacks for audio and video (Kobiconn 156-009x-E series), the DE-9 sockets (MH Connectors MHDR-09FNS series), the regulator with its heatsink, and 100nF axial capacitors with a 7.62mm lead spacing. 3D models of the RCA jacks, the barrel jack, and the heatsink are in `kicad/custom.3dshapes/`.
 
 ## Video Timing
 

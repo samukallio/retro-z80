@@ -208,6 +208,7 @@ music_step:         ds 1
 music_bar:          ds 1
 music_gate:         ds 2            ; Frames until voices 0 and 1 go quiet.
 control:            ds 1
+perk_count:         ds 1            ; Number of upgrades to choose from.
 
 if $ > OBJECTS
     .error "Too many variables"

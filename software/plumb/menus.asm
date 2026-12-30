@@ -305,7 +305,7 @@ perk_info:
     dw nova_combo
     db -2, 255
     dw perk_repair
-    db 1, 255
+    db 0, 255                   ; Never runs out.
 PERK_COUNT:         equ 10
 PERK_NOVA:          equ 8
 PERK_REPAIR:        equ 9
@@ -360,15 +360,30 @@ _yes:
 
 choose_perk:
     call init_world_empty
-    ; Three different ones.
+    ; Three different ones, or as many as there are left.
+    ld bc, PERK_COUNT * 256
+_count:
+    ld a, b
+    dec a
+    call perk_allowed
+    jr nz, _not_left
+    inc c
+_not_left:
+    djnz _count
+    ld a, c
+    cp 3
+    jr c, _few
+    ld a, 3
+_few:
+    ld (perk_count), a
+    ld b, a
     ld hl, perk_choice
-    ld a, NONE
+    ld a, NONE                  ; Marks the end if there are fewer.
     ld (hl), a
     inc hl
     ld (hl), a
     inc hl
     ld (hl), a
-    ld b, 3
 _pick:
     push bc
 _again:
@@ -404,8 +419,10 @@ _again:
     ld hl, perk_choice
     ld bc, 8 * 256 + 12
 _text:
-    push hl
     ld a, (hl)
+    cp NONE
+    jr z, _shown
+    push hl
     add a, a
     ld hl, perk_texts
     push bc
@@ -429,6 +446,7 @@ _text:
     ld a, c
     cp 27
     jr c, _text
+_shown:
 
     call update_hud
     call show_all
@@ -454,8 +472,9 @@ _loop:
 _not_up:
     bit BTN_DOWN, a
     jr z, _moved
-    ld a, (hl)
-    cp 2
+    ld a, (perk_count)
+    dec a
+    cp (hl)
     jr z, _moved
     inc (hl)
 _click:

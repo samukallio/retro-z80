@@ -315,7 +315,7 @@ perk_texts:
     db "LUNCH BOX", 0, "1 MORE HEART", 0
     db "MAGNET", 0, "GEMS COME TO YOU", 0
     db "SPRING HEELS", 0, "JUMP HIGHER", 0
-    db "LEAD BOOTS", 0, "STOMPS SHAKE THE GROUND", 0
+    db "LEAD BOOTS", 0, "STOMPS HIT WIDER", 0
     db "RECYCLER", 0, "GEMS ARE AMMO", 0
     db "SHRAPNEL", 0, "BRICKS EXPLODE", 0
     db "RICH VEIN", 0, "MORE GEMS", 0

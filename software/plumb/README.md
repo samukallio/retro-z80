@@ -34,13 +34,22 @@ emulator.exe plumb.bin
 * **Crates** contain a different weapon, and sometimes a heart.
 * Do not stand still for too long.
 
+Every area has its own layouts and its own hazard:
+
+| Stages | Area | Hazard |
+| --- | --- | --- |
+| 1-1 to 1-3 | The Diggings | Powder kegs blow up when they are shot, along with everything around them |
+| 2-1 to 2-3 | Bat Caverns | Stalactites fall when somebody passes below them |
+| 3-1 to 3-3 | The Old Works | Saws run along the floors, and take several shots to destroy |
+| 4-1 to 4-3 | The Underside | Some of the platforms have spikes |
+
 ## Building
 
 ```
 python tools/build.py
 ```
 
-This needs Python 3 and Pasmo, either in the path or in the environment variable `PASMO`. The game is
+This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`. The game is
 larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into the RAM.
 
 | File | Contents |
@@ -82,3 +91,6 @@ speed, space pauses, and escape quits. It also needs Pillow.
 ```
 python tools/watch.py 5       # Reaction delay of 5 frames
 ```
+
+`tools/levels.py` checks that there is a way out of every place in every level template. Run it after
+changing the layouts in `gfx.txt`.

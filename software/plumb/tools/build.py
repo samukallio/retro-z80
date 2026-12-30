@@ -1,6 +1,6 @@
 """Build plumb.bin, an 8K ROM image for the EEPROM and the emulator.
 
-Needs Python 3 and the Pasmo assembler (in PATH, or in the variable PASMO).
+Needs Python 3 with NumPy, and the Pasmo assembler (in PATH, or in the variable PASMO).
 """
 import os, shutil, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +26,7 @@ data = open(os.path.join(root, "build/game.bin"), "rb").read()[:size]
 packed = pack(data)
 assert unpack(packed) == data
 open(os.path.join(root, "build/game.lz"), "wb").write(packed)
+assert size <= 0x2F00, "The unpacker needs more room"
 assemble("loader.asm", "build/rom.bin")
 rom = open(os.path.join(root, "build/rom.bin"), "rb").read()
 print("game %d bytes (RAM free %d), packed %d, ROM free %d" % (size, 0x3000 - size, len(packed), 8192 - len(rom)))

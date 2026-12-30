@@ -8,8 +8,8 @@ a delay, and sometimes does the wrong thing, so that it plays roughly like a hum
 import collections, multiprocessing, os, random, sys
 from play import *
 
-SLUG, BAT, URCHIN, BEETLE, JELLY, TURRET, GHOST, CRATE, BOOM, BOSS = range(1, 11)
-NAMES = "none slug bat urchin beetle jelly turret ghost crate boom boss".split()
+SLUG, BAT, URCHIN, BEETLE, JELLY, TURRET, GHOST, CRATE, BOOM, BOSS, STALACTITE, SAW = range(1, 13)
+NAMES = "none slug bat urchin beetle jelly turret ghost crate boom boss stalactite saw".split()
 
 
 class View:
@@ -64,13 +64,15 @@ class Bot:
             depth = 0
             for d in range(16, 150, 16):
                 t = v.cell(x, v.sy + d)
-                if t == 1: cost += 60 - d / 3; break
+                if t == 1: cost += 60 - d / 3 + (60 if v.ground and d < 40 else 0); break
                 if t in (2, 4): cost += 14
+                if t == 5: cost += 14 if d > 48 else 60     # Keg
                 if t == 3: cost += 12
+                if t == 6: cost += 50                       # Spikes
             # Is the way there blocked?
             step = 16 if x > cx else -16
             for xx in range(cx, x, step):
-                if v.cell(xx + step if abs(xx + step - x) > 8 else x, v.sy + 8) in (1, 2, 4): cost += 90
+                if v.cell(xx + step if abs(xx + step - x) > 8 else x, v.sy + 8) in (1, 2, 4, 5): cost += 90
             for (k, ex, ey) in v.enemies:
                 if k in (BOOM,): continue
                 dx, dy = abs(ex + 8 - x), ey - v.sy
@@ -99,21 +101,25 @@ class Bot:
         if near: b = LEFT if near[1] > 0 else RIGHT
         # Shoot at what is below.
         want = False
+        # Jump over saws, and do not run away from them.
+        for (k, ex, ey) in v.enemies:
+            if k == SAW and v.ground and abs(ey - v.sy) < 14 and abs(ex + 8 - cx) < 34: want = True; b = LEFT if ex + 8 < cx else RIGHT
         if not v.ground:
             for (k, ex, ey) in v.enemies:
                 dx, dy = abs(ex + 8 - cx), ey - v.sy
                 if k == BOSS and dx < 22 and 30 < dy < 150: want = True
-                if k in (SLUG, BAT, URCHIN, JELLY, TURRET) and dx < 13 and 14 < dy < 110: want = True
+                if k in (SLUG, BAT, URCHIN, JELLY, TURRET, SAW) and dx < 13 and 14 < dy < 110: want = True
                 if k == BEETLE and dx < 16 and 0 < dy < 60: want = False
             t = [v.cell(cx, v.sy + d) for d in (24, 40)]
             if 2 in t or 4 in t: want = True
+            if v.cell(cx, v.sy + 72) == 5 or v.cell(cx, v.sy + 56) == 5: want = True
             if v.vy > 3.4 and s.rng.random() < .1: want = True
         else:
             below = [v.cell(cx, v.sy + 20)]
-            if near or any(t in (2, 4) for t in below) and abs(goal - cx) < 8: want = True
+            if near or any(t in (2, 4, 5) for t in below) and abs(goal - cx) < 8: want = True
             if v.cell(cx, v.sy + 20) == 3 and abs(goal - cx) < 8: b |= DOWN
             side = v.cell(cx + (14 if goal > cx else -14), v.sy + 10)
-            if side in (1, 2, 4) and goal != cx: want = True
+            if side in (1, 2, 4, 5) and goal != cx: want = True
             if s.stuck > 60 and s.rng.random() < .05: want = True
         if want and s.t >= s.a_until + 4:
             s.a_until = s.t + (s.rng.randint(6, 14) if v.ground else s.rng.randint(8, 30))

@@ -205,12 +205,25 @@ _speed_ok:
     pop hl
     jp _move
 _land:
+    call cell_at
     pop hl
+    ld l, a
     ld a, c
     and $F0
     sub 16
     ld h, a
     ld (ix+O_YF), $F0           ; Touch the floor again in the next frame.
+    ld a, (hurt_timer)
+    or a
+    jr nz, _blunt
+    ld a, l
+    cp C_SPIKES
+    jr nz, _blunt
+    push hl
+    call hurt_player
+    pop hl
+    jr _move
+_blunt:
     ld a, (ix+O_VY+1)
     cp 3
     push hl
@@ -642,6 +655,62 @@ _next:
 
 enemy_code:
     dw walk, fly, spin, walk, hover, aim, haunt, crate, explode, boss
+    dw hang, saw
+
+; Hang from the ceiling, and fall when the player is below.
+hang:
+    ld a, (ix+O_VY+1)
+    or a
+    jr nz, _falling
+    ld a, (PLAYER+O_Y)
+    sub (ix+O_Y)
+    ret m
+    ld a, (PLAYER+O_X)
+    sub (ix+O_X)
+    add a, 20
+    cp 41
+    ret nc
+    ld (ix+O_VY+1), 2
+    ld a, SFX_LAND
+    jp play_sfx
+_falling:
+    cp 9
+    jr nc, _fast
+    inc (ix+O_VY+1)
+_fast:
+    call move_object
+    ld a, (ix+O_X)
+    add a, 8
+    ld b, a
+    ld a, (ix+O_Y)
+    add a, 12
+    ld c, a
+    call solid_at
+    ret z
+    ld (ix+O_TYPE), 0
+    ld e, (ix+O_X)
+    ld d, (ix+O_Y)
+    ld a, SFX_BREAK
+    call play_sfx
+    jp spawn_dust
+
+; Run from wall to wall.  The mirrored picture makes it spin.
+saw:
+    ld a, (ix+O_VX+1)
+    or a
+    jr nz, _running
+    ld (ix+O_VX+1), 2
+_running:
+    call bounce_off_walls
+    ld a, (ix+O_TIMER)
+    and 2
+    rrca
+    rrca
+    rrca
+    rrca
+    add a, SPR_SAW
+    ld (ix+O_SPR), a
+    ret
 
 ; Set the picture to one of two, starting from A, and facing the way it moves.
 animate:
@@ -733,8 +802,12 @@ _maybe_fall:
 
 ; Chase the player through the air.
 fly:
-    ; Bats get faster from stage to stage.
+    ; Bats get faster from stage to stage, up to the boss.
     ld a, (stage)
+    cp STAGE_COUNT
+    jr c, _speed
+    ld a, STAGE_COUNT - 1
+_speed:
     add a, a
     add a, a
     add a, a
@@ -1186,6 +1259,8 @@ hit_by_shots:
     or a
     ret z
     cp T_BOSS
+    jr z, _yes
+    cp T_SAW
     jr z, _yes
     cp T_GHOST
     ret nc
@@ -1831,6 +1906,9 @@ _dust:
     ld (ix+O_SPR), SPR_DUST2
 _move:
     call move_object
+    ld a, (ix+O_X)
+    cp 240                      ; Beyond the edge it would come back on the other side.
+    jr nc, _remove
     call on_screen
     jr c, _next
 _remove:

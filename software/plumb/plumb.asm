@@ -92,6 +92,8 @@ T_GHOST:            equ 7
 T_CRATE:            equ 8
 T_BOOM:             equ 9
 T_BOSS:             equ 10
+T_STALACTITE:       equ 11
+T_SAW:              equ 12
 
 ; Map cells.
 C_EMPTY:            equ 0
@@ -99,6 +101,8 @@ C_ROCK:             equ 1
 C_BRICK:            equ 2
 C_PLATFORM:         equ 3
 C_ORE:              equ 4
+C_KEG:              equ 5
+C_SPIKES:           equ 6
 
 ; Tuning.
 GRAVITY:            equ 48
@@ -110,6 +114,7 @@ CAMERA_LINE:        equ 88
 CAMERA_MAX:         equ 6
 STAGE_ROWS:         equ 90
 STAGE_COUNT:        equ 12
+BROKEN_MAX:         equ 12          ; Cells that can break in one frame.
 
 ; --- Variables ---------------------------------------------------------------
 
@@ -136,8 +141,8 @@ tmpl_gap:           ds 1
 tmpl_flip:          ds 1
 next_row:           ds 16
 broken_count:       ds 1
-broken_cells:       ds 8
-broken_types:       ds 8
+broken_cells:       ds BROKEN_MAX
+broken_types:       ds BROKEN_MAX
 rock_tile:          ds 2
 
 input_state:        ds 1
@@ -146,6 +151,7 @@ seed:               ds 2
 tick:               ds 1
 
 stage:              ds 1
+area:               ds 1            ; 0-3
 hp:                 ds 1
 hp_max:             ds 1
 ammo:               ds 1

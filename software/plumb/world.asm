@@ -33,6 +33,7 @@ _no_rows:
     ; Every area has its own kind of rock.
     ld a, (stage)
     call area_of_stage
+    ld (area), a
     add a, a
     add a, a
     add a, a
@@ -90,6 +91,8 @@ solid_at:
     or a
     ret z
     cp C_PLATFORM
+    ret z
+    cp C_SPIKES
     ret
 
 ; Draw the cells that are about to scroll into view.
@@ -357,17 +360,23 @@ _no_gap:
     or a
     jr nz, _row
     ; Choose a new template.
-    ld b, LEVEL_COUNT
-    call random_below
-    ld b, a
+    ld b, LEVELS_PER_AREA
     ; There is no rock where the boss lives.
     ld a, (boss_hp)
     or a
     jr z, _any
-    ld a, b
-    and 3
-    ld b, a
+    ld b, 4
 _any:
+    call random_below
+    ld b, a
+    ld a, (area)
+    ld c, a
+    add a, a
+    add a, a
+    add a, a
+    add a, c
+    add a, b
+    ld b, a
     ld hl, level_data
     inc b
     jr _find
@@ -409,14 +418,40 @@ _byte:
 _cell:
     push af
     and 3
+    cp C_PLATFORM
+    jr z, _platform
     cp C_BRICK
     jr nz, _store
-    ; Some of the bricks contain gems.
+    ; Some of the bricks contain gems, and others are kegs.
     call random
     cp 36
+    jr c, _ore
+    cp 36 + KEG_RATE
     ld a, C_BRICK
     jr nc, _store
+    ld a, (area)
+    or a
+    ld a, C_BRICK
+    jr nz, _store
+    ld a, C_KEG
+    jr _store
+_ore:
     ld a, C_ORE
+    jr _store
+_platform:
+    ; Spikes, but not where the boss lives.
+    ld a, (boss_hp)
+    or a
+    jr nz, _plain
+    ld a, (area)
+    cp 3
+    jr nz, _plain
+    call random
+    cp SPIKE_RATE
+    ld a, C_SPIKES
+    jr c, _store
+_plain:
+    ld a, C_PLATFORM
 _store:
     ld (de), a
     ld a, e
@@ -439,12 +474,18 @@ _store:
     ld (tmpl_gap), a
     ret
 
+KEG_RATE:           equ 28
+KEG_RADIUS:         equ 38
+SPIKE_RATE:         equ 56
+
 ; Break the cell HL if it can be broken.  Carry is set if it was.
 break_cell:
     ld a, (hl)
     cp C_BRICK
     jr z, _break
     cp C_ORE
+    jr z, _break
+    cp C_KEG
     jr z, _break
     or a
     ret
@@ -454,7 +495,7 @@ _break:
     push hl
     ld b, a
     ld a, (broken_count)
-    cp 8
+    cp BROKEN_MAX
     jr nc, _busy
     ld e, a
     ld d, 0
@@ -483,6 +524,9 @@ _break:
     add a, 4
     ld e, a
     push bc
+    ld a, b
+    cp C_KEG
+    call z, blow_up
     call spawn_dust
     ld a, SFX_BREAK
     call play_sfx
@@ -500,6 +544,53 @@ _busy:
     pop de
     pop bc
     ret
+
+; A keg at E, D explodes, and takes the cells around it along.  C = its cell.
+blow_up:
+    ld a, 12
+    ld (shake), a
+    ld a, SFX_NOVA
+    call play_sfx
+    push bc
+    ld a, (PLAYER+O_X)
+    add a, 4
+    sub e
+    add a, KEG_RADIUS
+    cp 2 * KEG_RADIUS + 1
+    jr nc, _far
+    ld a, (PLAYER+O_Y)
+    add a, 4
+    sub d
+    add a, KEG_RADIUS
+    cp 2 * KEG_RADIUS + 1
+    call c, hurt_player
+_far:
+    ; Not at the edge of the map, because the rows are a ring.
+    ld a, (camera)
+    ld b, a
+    ld a, d
+    sub b
+    sub 24
+    cp 184
+    pop bc
+    ret nc
+    push bc
+    ld b, 8
+    ld hl, _around
+_cell:
+    push hl
+    ld a, (hl)
+    add a, c
+    ld l, a
+    ld h, MAP / 256
+    call break_cell
+    pop hl
+    inc hl
+    djnz _cell
+    pop bc
+    ret
+_around:
+    db -17, -16, -15, -1, 1, 15, 16, 17
 
 remove_broken_cells:
     ld a, (broken_count)
@@ -622,6 +713,18 @@ _no_boss:
     ld hl, ground_types
     jr _pick
 _air:
+    ; Stalactites hang from the ceilings of the caverns.
+    ld a, (area)
+    dec a
+    jr nz, _no_ceiling
+    ld a, l
+    sub 16
+    ld l, a
+    ld a, (hl)
+    cp C_ROCK
+    ld a, T_STALACTITE
+    jr z, spawn_enemy
+_no_ceiling:
     ; Next to a wall there may be a turret.
     ld a, c
     cp 2
@@ -632,8 +735,7 @@ _fly:
     ld hl, air_types
 _pick:
     push de
-    ld a, (stage)
-    call area_of_stage
+    ld a, (area)
     add a, a
     add a, a
     ld e, a
@@ -650,7 +752,7 @@ _wall:
     ld a, (boss_hp)
     or a
     jr nz, _fly
-    ld a, (stage)
+    ld a, (area)
     cp 2
     jr c, _fly
     ld a, T_TURRET
@@ -722,11 +824,11 @@ clear_motion:
 ground_types:
     db T_SLUG, T_SLUG, T_SLUG, T_URCHIN
     db T_SLUG, T_BEETLE, T_URCHIN, T_SLUG
-    db T_BEETLE, T_URCHIN, T_BEETLE, T_SLUG
+    db T_SAW, T_BEETLE, T_SLUG, T_SLUG
     db T_BEETLE, T_URCHIN, T_URCHIN, T_BEETLE
 air_types:
+    db T_BAT, T_JELLY, T_BAT, T_JELLY
     db T_BAT, T_BAT, T_JELLY, T_BAT
-    db T_BAT, T_JELLY, T_JELLY, T_BAT
     db T_BAT, T_JELLY, T_BAT, T_JELLY
     db T_BAT, T_BAT, T_JELLY, T_BAT
 
@@ -742,3 +844,5 @@ enemy_info:
     db 1, 0, SPR_CRATE, 0
     db 1, 0, SPR_BOOM1, 0
     db 1, 0, SPR_GHOST1, 3
+    db 1, 0, SPR_STALACTITE, 0
+    db 3, 3, SPR_SAW, 2

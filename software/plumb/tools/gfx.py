@@ -64,7 +64,8 @@ def main():
             out.append("    ; " + name)
             out.append(db([b for r in rows for b in pack(r)]))
     levels = [i[2] for i in items if i[0] == "level"]
-    out.append("LEVEL_COUNT: equ %d" % len(levels))
+    assert len(levels) % 4 == 0
+    out.append("LEVELS_PER_AREA: equ %d" % (len(levels) // 4))
     out.append("; Per template: number of rows, then 2 bits per cell, leftmost cell first.")
     out.append("level_data:")
     for rows in levels:

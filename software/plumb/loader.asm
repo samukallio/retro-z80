@@ -14,16 +14,11 @@ SWITCH:             equ $7F00
 org $0000
 
     ld sp, $4000
-    ; Clear the variables of the game, before its interrupt handler runs.
-    ld hl, VARS
-    ld de, VARS + 1
-    ld bc, 255
-    ld (hl), 0
-    ldir
     xor a
     out ($08), a                    ; No sound.
     ld hl, packed
     ld de, BUFFER
+    ld ix, -1                       ; Last offset, negative.
     ld a, $80                       ; Empty bit buffer.
     jr unpack
 
@@ -39,74 +34,94 @@ get_bit:
 ; BC = number in interlaced Elias gamma code.
 get_gamma:
     ld bc, 1
-_loop:
+get_gamma_next:
     call get_bit
     ret c
+get_gamma_rest:
     call get_bit
     rl c
     rl b
-    jr _loop
+    jr get_gamma_next
 
+; The game is unpacked: move it into place, clear its variables, and start it.
+finish:
+    ld hl, BUFFER
+    ld de, 0
+    ld b, $30                       ; C is 0.
+    ldir
+    ld hl, VARS
+    ld de, VARS + 1
+    ld (hl), c
+    dec c
+    ldir
+    ld hl, switch_code
+    ld de, SWITCH
+    push de
+    ld c, 5
+    ldir
+    ret
+
+switch_code:
+    out ($1C), a                    ; Replace the ROM with the RAM.
+    jp 0
+
+if $ > $0066
+    .error "No room for the interrupt handler"
+endif
     ds $0066 - $
 nmi:
     retn
 
-; The stream consists of
-;   0 <byte>                            a literal
-;   1 1 <length>                        copy again with the same offset
-;   1 0 <offset high + 1> <offset low> <length - 1>     copy (offset is less 1)
-; and ends with an offset high byte over $FF.  IX = last offset.
+; The stream alternates between literals and copies, and starts with literals:
+;
+;   <length> <bytes>                literals
+;   0 <length>                      copy again with the same offset
+;   1 <high + 1> <low, 7 bits> <length - 1>     copy with a new offset
+;
+; After literals follows a copy of either kind.  After a copy, a 0 means literals,
+; and a 1 is the start of a copy with a new offset.  Bit 0 of the byte with the
+; low part of the offset (less 1) is already the first bit of the length.  A high
+; part of 256 ends the stream.
 unpack:
-_next:
-    call get_bit
-    jr c, _match
-    ldi
-    jr _next
-_match:
-    call get_bit
-    jr c, _again
+_literals:
     call get_gamma
-    dec bc
-    inc b
-    dec b
-    jr nz, _done                    ; End mark.
-    ld b, c
-    ld c, (hl)
-    inc hl
-    push bc
-    pop ix
-    call get_gamma
-    inc bc
-    jr _copy
-_again:
+    ldir
+    call get_bit
+    jr c, _new
     call get_gamma
 _copy:
     push hl
     push ix
     pop hl
-    ex de, hl
-    push hl
-    scf
-    sbc hl, de
-    pop de
+    add hl, de
     ldir
     pop hl
-    jr _next
-
-_done:
-    ld hl, BUFFER
-    ld de, 0
-    ld bc, $3000
-    ldir
-    ld hl, switch_code
-    ld de, SWITCH
-    ld bc, 5
-    ldir
-    jp SWITCH
-
-switch_code:
-    out ($1C), a                    ; Replace the ROM with the RAM.
-    jp 0
+    call get_bit
+    jr nc, _literals
+_new:
+    call get_gamma
+    dec b
+    jr z, finish
+    ld b, c
+    dec b
+    ld c, (hl)
+    inc hl
+    srl b
+    rr c
+    ex af, af'
+    ld a, b
+    cpl
+    ld b, a
+    ld a, c
+    cpl
+    ld c, a
+    ex af, af'
+    push bc
+    pop ix
+    ld bc, 1
+    call nc, get_gamma_rest
+    inc bc
+    jr _copy
 
 packed:
     incbin "build/game.lz"

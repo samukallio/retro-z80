@@ -8,7 +8,9 @@ part "D-pad" {
   param size = 26 mm in 25..26 mm "Across the arms"
   param arm = 9 mm in 8..9 mm "Width of an arm"
   param rise = 2.5 mm in 1.5..3 mm "Height above the lid"
+  param pivot_spare = 0.15 mm in 0..0.4 mm "Extra pivot length, to sand off"
   let top_z = 15.2 mm + rise
+  let tip = 6.6 mm - pivot_spare
 
   // Cross that the thumb rocks
   sketch cross_plan on xy(11 mm) { cross = rect(size, arm, corner: 1 mm) + rect(arm, size, corner: 1 mm) }
@@ -16,10 +18,10 @@ part "D-pad" {
   soft_top = chamfer(edges(cross.top, cross.sides), 0.6 mm)
   // Flange that keeps it under the lid
   sketch flange_plan on xy(11 mm) { flange = rect(size + 3.4 mm, arm + 3.4 mm, corner: 1.6 mm) + rect(arm + 3.4 mm, size + 3.4 mm, corner: 1.6 mm) }
-  // why: 0.8 mm below the lid, so the far arm can rise when one is pressed
-  flange = extrude(flange_plan, 1.2 mm)
-  // Middle pivot, which stops all four directions from being pressed at once
-  sketch pivot_plan on xz { half = path([0, 6.7 mm], line([0.6 mm, 6.7 mm]), arc([2.4 mm, 8.5 mm], center: [0.6 mm, 8.5 mm], way: ccw), line([2.4 mm, 11.2 mm]), line([0, 11.2 mm])) }
+  // why: well below the lid, so the far arm can rise when one is pressed
+  flange = extrude(flange_plan, 1 mm)
+  // Middle pivot, which stops all four directions from being pressed at once. A little too long, to be sanded to fit
+  sketch pivot_plan on xz { half = path([0, tip], line([0.7 mm, tip]), arc([1.2 mm, tip + 0.5 mm], center: [0.7 mm, tip + 0.5 mm], way: ccw), line([1.2 mm, 8 mm]), line([2.4 mm, 9.2 mm]), line([2.4 mm, 11.2 mm]), line([0, 11.2 mm])) }
   pivot = revolve(pivot_plan, axis: y)
   // Shallow seats that drop over the four switch stems and stop the cross turning
   stem_seats = hole(cross.bottom, at: [[-9 mm, 0, 11 mm], [9 mm, 0, 11 mm], [0, 9 mm, 11 mm], [0, -9 mm, 11 mm]], d: 4.6 mm, depth: 0.6 mm)
@@ -29,6 +31,6 @@ part "D-pad" {
   sketch dimple_plan on xy(top_z) { dimple = circle(d: 6 mm) }
   dimple = cut(dimple_plan, depth: 0.5 mm)
 
-  frame pivot_tip = place(origin: [0, 0, 6.7 mm], z: [0, 0, 1])
+  frame pivot_tip = place(origin: [0, 0, tip], z: [0, 0, 1])
   frame print_bed = place(cross.top, at: [0, 0])
 }

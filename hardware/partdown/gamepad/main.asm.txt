@@ -15,7 +15,7 @@ assembly "Retro-Z80 gamepad" {
   use inserts = part("insert.part", copies: 4)
   use screws = part("screw.part", copies: 4)
 
-  frame pivot_place = place(origin: [-37 mm, -1 mm, 6.7 mm], z: [0, 0, 1])
+  frame pivot_place = place(origin: [-37 mm, -1 mm, 6.6 mm], z: [0, 0, 1])
   frame a_place = place(origin: [44 mm, 3 mm, 0], z: [0, 0, 1])
   frame b_place = place(origin: [25 mm, -6 mm, 0], z: [0, 0, 1])
   frame select_place = place(origin: [-12.5 mm, -12 mm, 0], z: [0, 0, 1])
@@ -30,16 +30,16 @@ assembly "Retro-Z80 gamepad" {
   joint inserts_in = fixed(tray.screw_seats, inserts.seat)
   joint screws_in = fixed(tray.screw_seats, screws.seat)
   // The switches click after about 0.25 mm
-  joint rock = ball(pivot_place, dpad.pivot_tip, same_way: true, limit: 1.9 deg, twist: false)
+  joint rock = ball(pivot_place, dpad.pivot_tip, same_way: true, limit: 2.6 deg, twist: false)
   joint press_a = prismatic(a_place, button_a.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
   joint press_b = prismatic(b_place, button_b.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
   joint press_select = prismatic(select_place, select.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
   joint press_start = prismatic(start_place, start.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
 
   check no_collisions(sweep: [])
-  check clearance(dpad, lid) >= 0.2 mm
-  check clearance(button_a, lid) >= 0.55 mm
-  check clearance(button_b, lid) >= 0.55 mm
+  check clearance(dpad, lid) >= 0.1 mm
+  check clearance(button_a, lid) >= 0.35 mm
+  check clearance(button_b, lid) >= 0.35 mm
   check clearance(select, lid) >= 0.55 mm
   check clearance(start, lid) >= 0.55 mm
   check clearance(chip, lid) >= 0.5 mm

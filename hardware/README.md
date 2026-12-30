@@ -8,6 +8,8 @@ This document describes the hardware design of the machine in detail. Aside from
 
 For schematics, see the KiCad project under `kicad/console/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
 
+The KiCad project for the PCB of the controllers is under `kicad/gamepad/`.
+
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
 ## Base System

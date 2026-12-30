@@ -7,6 +7,7 @@ machine.
 | --- | --- |
 | [`plumb/`](plumb/) | Plumb Bob, a falling shooter |
 | [`shrike/`](shrike/) | Shrike, a vertically scrolling shooter, built like Plumb Bob |
+| [`tetris/`](tetris/) | Tetris with music, for one or two players, or against the computer |
 | [`library/`](library/) | Code, build tools and the font, shared by the games |
 | [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
 

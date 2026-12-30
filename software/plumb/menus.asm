@@ -168,7 +168,10 @@ _show:
     call choose_perk
 _next_stage:
     ld hl, stage
-    inc (hl)
+    ld a, (hl)
+    cp STAGE_LAST               ; Stay there instead of starting over at 1-1.
+    adc a, 0
+    ld (hl), a
     jp play_stage
 _boss:
     ; The shaft goes on for as long as the boss lives.
@@ -225,7 +228,7 @@ area_names:
 ; Draw the number of stage A as "1-1" at B, C.
 draw_stage_a:
     push bc
-    ld b, '0'
+    ld b, 0
 _area:
     inc b
     sub 3
@@ -233,7 +236,18 @@ _area:
     add a, 3 + '1'
     ld e, a
     ld a, b
+    ld d, '0' - 1
+_tens:
+    inc d
+    sub 10
+    jr nc, _tens
+    add a, 10 + '0'
     pop bc
+    push af
+    ld a, d
+    cp '0'
+    call nz, draw_char
+    pop af
     call draw_char
     ld a, '-'
     call draw_char

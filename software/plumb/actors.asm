@@ -1771,6 +1771,11 @@ add_gems:
     adc a, 0
     daa
     ld (hl), a
+    jr nc, _fits
+    ld (hl), $99                ; Stop at 9999.
+    dec hl
+    ld (hl), $99
+_fits:
     ld a, 1
     ld (hud_change), a
     ; Every 100 gems repair one point.

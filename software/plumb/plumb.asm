@@ -114,6 +114,9 @@ CAMERA_LINE:        equ 88
 CAMERA_MAX:         equ 6
 STAGE_ROWS:         equ 90
 STAGE_COUNT:        equ 12
+STAGE_LAST:         equ 254         ; Counted from 0, like the variable stage.
+STAGE_LONGEST:      equ 82          ; Stages do not get longer after this one.
+STAGE_FULL:         equ 25          ; From here on, enemies appear at the highest rate.
 BROKEN_MAX:         equ 12          ; Cells that can break in one frame.
 
 ; --- Variables ---------------------------------------------------------------

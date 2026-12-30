@@ -25,6 +25,10 @@ init_world:
     dec a
     jr z, _no_rows
     ld a, (stage)
+    cp STAGE_LONGEST
+    jr c, _shorter
+    ld a, STAGE_LONGEST
+_shorter:
     add a, a
     add a, STAGE_ROWS
 _no_rows:
@@ -660,6 +664,10 @@ populate_row:
     ret z
     ; More attempts in the later stages.
     ld a, (stage)
+    cp STAGE_FULL
+    jr c, _not_full
+    ld a, STAGE_FULL
+_not_full:
     ld b, a
     srl a
     add a, b

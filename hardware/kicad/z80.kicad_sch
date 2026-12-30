@@ -2999,7 +2999,7 @@
 				)
 			)
 		)
-		(property "Footprint" "custom:TO-220-3_Vertical_Heatsink_Fischer_SK104-25.4-STS"
+		(property "Footprint" "custom:TO-220-3_Vertical_Heatsink_Fischer_SK104-38.1-STS"
 			(at 108.585 41.91 0)
 			(hide yes)
 			(show_name no)

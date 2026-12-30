@@ -117,7 +117,7 @@ The three outputs are mixed together by 10k&Omega; resistors into a 1k&Omega; re
 
 The board is powered by a regulated 9V DC adapter through a 5.5x2.1mm barrel jack (center positive). An L7805 linear regulator generates the +5V supply for all of the chips. A 1N5819 Schottky diode in series with the input protects the board if the adapter has the wrong polarity. A power LED is connected to the +5V supply. The POWER SW connector (J6) is in series with the input, between the barrel jack and the diode, for a power switch mounted on a case. Without a switch, its two pins must be bridged with a jumper, or the board gets no power.
 
-The regulator turns the excess voltage into heat, so it needs a heatsink. The board draws an estimated 0.5A to 0.7A, most of it by the three PLDs, which makes the regulator dissipate roughly 2W to 2.5W. A heatsink of 15&deg;C/W or better is enough for this. The PCB has room for a Fischer SK 104 25.4 STS, which is soldered to the board. The metal tab of the regulator is connected to ground. A switching regulator module with the same pinout, such as the Traco TSR 2-2450, can be used in place of the L7805 and does not need a heatsink.
+The regulator turns the excess voltage into heat, so it needs a heatsink. The board draws an estimated 0.5A to 0.7A, most of it by the three PLDs, which makes the regulator dissipate roughly 2W to 2.5W. A heatsink of 15&deg;C/W or better is enough for this. The PCB has room for a Fischer SK 104 38.1 STS (11&deg;C/W), which is soldered to the board. The metal tab of the regulator is connected to ground. A switching regulator module with the same pinout, such as the Traco TSR 2-2450, can be used in place of the L7805 and does not need a heatsink.
 
 ## PCB
 

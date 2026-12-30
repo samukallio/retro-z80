@@ -1,0 +1,13 @@
+# Hardware changelog
+
+Changes that are already in the KiCad files. Planned changes are listed in [TODO.md](TODO.md).
+
+## Console PCB
+
+### Rev B (not manufactured yet)
+
+* Connected address lines A13 and A14 to the EEPROM (U4 pins 26 and 1). This allows a 32K AT28C256 to be used in place of the 8K AT28C64B, where these pins are not connected. The address decoder PLD still maps only 8K of ROM.
+
+### Rev A
+
+* First manufactured version.

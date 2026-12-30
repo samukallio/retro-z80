@@ -1,0 +1,27 @@
+partdown 3
+part "Circuit board" {
+  // Hole positions match the KiCad board, V1.0 Rev A
+  material "FR-4" (density: 1850 kg/m3)
+  color "#2f6b4a"
+  bought
+  designation "Custom circuit board, 100 x 42 x 1.6 mm, 2 layers"
+  let presses_at = [[-46 mm, -1 mm], [-28 mm, -1 mm], [-37 mm, 8 mm], [-37 mm, -10 mm], [25 mm, -6 mm], [44 mm, 3 mm], [-12.5 mm, -12 mm], [5.5 mm, -12 mm]]
+  // why: legs point front and back, so the pads of the left switch stay 0.7 mm inside the board's edge
+  let leg = [[2.25 mm, -3.25 mm], [-2.25 mm, 3.25 mm], [2.25 mm, 3.25 mm]]
+  // No more than 100 mm long, the size that board makers price lowest
+  sketch plan on xy(5 mm) {
+    pegs = repeat(circle(d: 3.2 mm), at: [[-46 mm, -20 mm], [46 mm, -20 mm], [-46 mm, 14.5 mm], [46 mm, 14.5 mm]])
+    legs = repeat(repeat(circle(d: 1 mm), at: leg), at: presses_at)
+    chip_a = repeat(circle(d: 0.8 mm), at: row(from: [-10.3 mm, 3.07 mm], to: [7.48 mm, 3.07 mm], count: 8))
+    chip_b = repeat(circle(d: 0.8 mm), at: row(from: [-10.3 mm, 10.69 mm], to: [7.48 mm, 10.69 mm], count: 8))
+    network = repeat(circle(d: 0.8 mm), at: row(from: [-12.84 mm, -2.01 mm], to: [7.48 mm, -2.01 mm], count: 9))
+    cap = repeat(circle(d: 0.8 mm), at: [[11.29 mm, 3.07 mm], [11.29 mm, 10.69 mm]])
+    wires = repeat(circle(d: 1.2 mm), at: row(from: [-5.22 mm, 15.77 mm], to: [4.94 mm, 15.77 mm], count: 5))
+    outline = rect(100 mm, 42 mm, center: [0, -3 mm], corner: 2 mm) - pegs - legs - chip_a - chip_b - network - cap - wires
+  }
+  board = extrude(plan, 1.6 mm)
+  // First leg of every switch, which also places the switches
+  first_legs = hole(board.top, at: [[-48.25 mm, -4.25 mm], [-30.25 mm, -4.25 mm], [-39.25 mm, 4.75 mm], [-39.25 mm, -13.25 mm], [22.75 mm, -9.25 mm], [41.75 mm, -0.25 mm], [-14.75 mm, -15.25 mm], [3.25 mm, -15.25 mm]], d: 1 mm)
+  frame switch_places = axis(first_legs, at: board.top)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

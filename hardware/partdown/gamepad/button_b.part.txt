@@ -1,0 +1,27 @@
+partdown 3
+part "B button" {
+  material "PETG"
+  color "#a63a32"
+  made by print(walls: 3, infill: 40, layer: 0.12 mm)
+  or made by print(process: "SLA"), material "Tough resin" (density: 1150 kg/m3)
+
+  param cap_d = 12 mm in 11.6..12 mm "Diameter"
+  param rise = 2.5 mm in 1.5..3 mm "Height above the lid"
+  let top_z = 15.2 mm + rise
+  // Cap that comes through the lid
+  sketch cap_plan on xy(8.6 mm) { cap = circle(d: cap_d) }
+  cap = extrude(cap_plan, top_z - 8.6 mm)
+  soft_top = chamfer(edges(cap.top, cap.sides), 0.6 mm)
+  // Flange that keeps it under the lid, 0.6 mm below the roof so the switch isn't held down
+  sketch flange_plan on xy(11.2 mm) { flange = circle(d: cap_d + 3.6 mm) }
+  flange = extrude(flange_plan, 1.2 mm)
+  // Square pocket that slides over the switch, so the cap can't tip or turn
+  sketch pocket_plan on cap.bottom { pocket = rect(6.8 mm, 6.8 mm) }
+  pocket = cut(pocket_plan, depth: 3 mm)
+  sketch letter_plan on xy(top_z) {
+    mark = text("B", height: 6 mm, font: bold, at: [0, -3 mm], align: center)
+  }
+  mark = cut(letter_plan, depth: 0.8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(cap.top, at: [0, 0])
+}

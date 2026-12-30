@@ -1,0 +1,13 @@
+partdown 3
+part "Resistor network" {
+  // rough: body size of a common 9-pin network
+  material "Epoxy" (density: 1850 kg/m3)
+  color "#c98a2e"
+  bought
+  designation "Resistor network 8 x 10k, SIP-9, one common pin, at most 5.1 mm tall"
+  sketch body_plan on xy(6.8 mm) { body = rect(22.8 mm, 2.5 mm, center: [-2.68 mm, -2.01 mm]) }
+  body = extrude(body_plan, 4.9 mm)
+  sketch pin_plan on xy(4 mm) { pins = repeat(rect(0.5 mm, 0.3 mm), at: row(from: [-12.84 mm, -2.01 mm], to: [7.48 mm, -2.01 mm], count: 9)) }
+  pins = extrude(pin_plan, 3 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

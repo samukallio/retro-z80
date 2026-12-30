@@ -1,0 +1,39 @@
+{
+ "title": "Build it",
+ "about": "Print the shell, solder the board and close it up",
+ "show": "build",
+ "format": "4.162",
+ "inputs": [
+  "tray.split_z = 8.4 mm",
+  "tray.board_z = 5 mm",
+  "4 mm <= tray.cable_d <= 6 mm"
+ ],
+ "buy": [
+  {"name": "{material} filament, red", "parts": ["tray.part", "dpad.part", "button_a.part", "button_b.part", "pill.part"], "note": "About {parts.mass as mass}, for: {parts}", "inputs": ["material = PETG or ASA or PLA"]},
+  {"name": "{material} filament, cream", "parts": ["lid.part"], "note": "About {parts.mass as mass}, for: {parts}", "inputs": ["material = PETG or ASA or PLA"]},
+  {"name": "Round cable, 5 wires, up to {tray.cable_d as length:1} thick", "note": "About 2 m, with thin stranded wires", "count": 1},
+  {"name": "DE-9 male plug, solder type, with a hood", "note": "The hood must clamp a cable this thin", "count": 1},
+  {"name": "Small cable tie, 2.5 mm wide", "note": "One, and a few spares", "count": 4},
+  {"name": "Heat-shrink tube, 2 mm", "note": "For the wires in the plug"},
+  {"name": "Solder"}
+ ],
+ "tools": ["Soldering iron, with a tip for M3 inserts", "Multimeter", "2.5 mm hex key", "Wire cutters and stripper", "Calipers", "Small screwdriver, for the plug's hood"],
+ "before": [
+  {"title": "Order the circuit board", "note": "The board is drawn as its own KiCad project, 100 × 42 mm with two layers and 1.6 mm thick.\nBefore you order, print it at full size and lay your own parts on it. Check the switches and the resistor network most of all.", "do": "laptop"},
+  {"title": "Measure the parts before printing", "note": "The switches must be 6 × 6 mm, and 5 mm from their base to the tip of the stem. Other heights won't click right.\nThe resistor network can stand at most 5.1 mm above the board.\nThe cable must fit a {tray.cable_d as length:1} opening. Change that size in the tray if yours differs.\nPrint one button first, and check that it slides freely over a switch.", "do": {"tool": "calipers", "scrap": ["6 mm", "6 mm", "5 mm"], "on": "all"}}
+ ],
+ "steps": [
+  {"title": "Solder the capacitor and the chip", "note": "Work in fresh air, and keep off the hot tip.\nThe capacitor goes either way round.\nMatch the chip's notch to the outline on the board. Don't use a socket, since the lid leaves no room for it.", "moves": [{"add": "capacitor", "on": "board", "from": "+z"}, {"add": "chip", "on": "board", "from": "+z"}], "solder": {"parts": ["capacitor", "chip"], "on": "board", "trim": true}},
+  {"title": "Solder the resistor network", "note": "The dot marks its common pin, which goes in the square pad.\nPush it right down before you solder.", "moves": [{"add": "resistors", "on": "board", "from": "+z"}], "solder": {"parts": ["resistors"], "on": "board", "trim": true}},
+  {"title": "Solder the eight switches", "note": "Press each one down until it sits flat, or its button will stand crooked.\nThen trim every leg on the board to under 2 mm, since there's only {tray.board_z - tray.floor_t as length:1} below it.", "moves": [{"add": "switches", "on": "board", "from": "+z"}], "solder": {"parts": ["switches"], "on": "board", "trim": true}},
+  {"title": "Solder the cable to the board", "note": "Strip about 40 mm of the cable's jacket, and 3 mm of each wire.\nWrite down which color goes to which hole.\nThe wires go in from the top and are soldered below. Snip the ends short.", "wires": [{"color": ["black", "white", "green", "yellow", "red"], "d": "0.8 mm", "ends": ["solder", "attached"], "from": [["board", "-5.22 mm", "15.77 mm", "6.6 mm"], ["board", "4.94 mm", "15.77 mm", "6.6 mm"]], "to": [["-1.6 mm", "50 mm", "8.4 mm"], ["1.6 mm", "50 mm", "8.4 mm"]], "via": [[0, "19.8 mm", "8.4 mm"], [0, "30 mm", "8.4 mm"]]}]},
+  {"title": "Wire the DE-9 plug", "note": "Slide the hood's parts and heat-shrink on first, if they need it.\nPin 1 is +5V, 2 is latch, 3 is clock, 4 is data. Solder ground to pin 5, and bridge pins 5 to 9.\nThe numbers are molded into the plug, and run mirrored on the side you solder.\nCover each joint, then clamp the hood on the cable's jacket."},
+  {"title": "Test it before closing it", "note": "With it unplugged, use the meter to check that +5V and ground aren't joined. A few kΩ or more is fine.\nCheck each wire from its hole to its pin.\nThen, with the console off, plug it into a controller port. Switch on, and try every button in a game.", "show": ["board"], "do": {"tool": "hand", "does": "nothing", "on": "switches[4].stem", "from": "+z"}},
+  {"title": "Press four inserts into the lid", "note": "The iron and the brass are hot enough to burn you.\nLay the lid face down on a flat, heat-proof surface.\nSet the iron to about 230 °C, and let each insert sink slowly until it's level with its post.\nKeep it upright, and let it cool.", "moves": [{"add": ["inserts[0]", "inserts[1]", "inserts[2]", "inserts[3]"], "on": "lid", "from": "-z", "up": "-z", "by": "press", "with": "soldering_iron"}]},
+  {"title": "Lay the board in the tray", "note": "Lower it onto the four pegs, with the cable toward the notch at the back.\nIt should lie flat on its seats. If it rocks, a leg under it is too long.", "moves": [{"add": "board", "on": "tray", "from": "+z", "up": "+z"}]},
+  {"title": "Tie the cable down", "note": "Lay the cable in the slot, with its jacket reaching just past the inner wall.\nPull a cable tie tight around the jacket, between that wall and the back of the tray, and snip its tail.\nTug the cable. The tie should stop it, and the wires inside should stay slack."},
+  {"title": "Set the buttons on their switches", "note": "Each cap has a square pocket that slides over its switch. A is the one farther right and higher up.\nThe two pills are alike.\nThe cross stands on its middle pivot. Turn it until its seats drop over the four stems.", "moves": [{"add": "button_a", "on": "switches[5]", "from": "+z"}, {"add": "button_b", "on": "switches[4]", "from": "+z"}, {"add": "select", "on": "switches[6]", "from": "+z"}, {"add": "start", "on": "switches[7]", "from": "+z"}, {"add": "dpad", "on": "switches[0]", "from": "+z"}]},
+  {"title": "Lower the lid over the buttons", "note": "Bring it straight down, and wiggle it gently until every button finds its opening.\nPress each one before you go on. It should click and spring back.\nThe seam should close with no gap. If it doesn't, look for a trapped wire.", "moves": [{"add": "lid", "on": "tray", "from": "+z"}]},
+  {"title": "Drive in the four screws", "note": "Hold the halves together and turn it over on a soft cloth.\nStart all four by hand, then tighten them a little at a time.\nStop when they're snug, or the inserts can pull out.", "moves": [{"add": "screws", "on": "tray", "from": "-z", "up": "-z", "by": "screw", "with": "hex_key"}]}
+ ]
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "M3 screw" {
+  param length = 12 mm in 10..16 mm "Length"
+  material "304 stainless"
+  color "#b4b8bd"
+  bought
+  designation "ISO 4762 M3 x {length:mm}"
+  sketch head_plan on xy(0.2 mm) { head = circle(d: 5.5 mm) }
+  head = extrude(head_plan, 3 mm)
+  sketch shank_plan on xy(3.1 mm) { shank = circle(d: 2.95 mm) }
+  shank = extrude(shank_plan, length + 0.1 mm)
+  sketch socket_plan on head.bottom { socket = ngon(6, across: 2.5 mm) }
+  socket = cut(socket_plan, depth: 1.6 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

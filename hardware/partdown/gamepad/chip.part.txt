@@ -1,0 +1,17 @@
+partdown 3
+part "74HC165" {
+  material "Epoxy" (density: 1850 kg/m3)
+  color "#4b4d52"
+  bought
+  designation "74HC165 shift register, DIP-16, soldered without a socket"
+  sketch body_plan on xy(7.1 mm) { body = rect(19.6 mm, 6.4 mm, center: [-1.41 mm, 6.88 mm]) - circle(d: 1.8 mm, center: [8.39 mm, 6.88 mm]) }
+  body = extrude(body_plan, 3.6 mm)
+  sketch pin_plan on xy(4 mm) {
+    pins = repeat(rect(0.5 mm, 0.3 mm), at: row(from: [-10.3 mm, 3.07 mm], to: [7.48 mm, 3.07 mm], count: 8) )
+    pins_b = repeat(rect(0.5 mm, 0.3 mm), at: row(from: [-10.3 mm, 10.69 mm], to: [7.48 mm, 10.69 mm], count: 8))
+  }
+  pins = extrude(pin_plan, 5 mm)
+  sketch shoulder_plan on xy(8.7 mm) { shoulders = repeat(rect(1.3 mm, 7.92 mm), at: row(from: [-10.3 mm, 6.88 mm], to: [7.48 mm, 6.88 mm], count: 8)) }
+  shoulders = extrude(shoulder_plan, 0.3 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

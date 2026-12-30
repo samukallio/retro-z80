@@ -1,0 +1,34 @@
+partdown 3
+part "D-pad" {
+  material "PETG"
+  color "#a63a32"
+  made by print(walls: 3, infill: 40, layer: 0.12 mm)
+  or made by print(process: "SLA"), material "Tough resin" (density: 1150 kg/m3)
+
+  param size = 26 mm in 25..26 mm "Across the arms"
+  param arm = 9 mm in 8..9 mm "Width of an arm"
+  param rise = 2.5 mm in 1.5..3 mm "Height above the lid"
+  let top_z = 15.2 mm + rise
+
+  // Cross that the thumb rocks
+  sketch cross_plan on xy(11 mm) { cross = rect(size, arm, corner: 1 mm) + rect(arm, size, corner: 1 mm) }
+  cross = extrude(cross_plan, top_z - 11 mm)
+  soft_top = chamfer(edges(cross.top, cross.sides), 0.6 mm)
+  // Flange that keeps it under the lid
+  sketch flange_plan on xy(11 mm) { flange = rect(size + 3.4 mm, arm + 3.4 mm, corner: 1.6 mm) + rect(arm + 3.4 mm, size + 3.4 mm, corner: 1.6 mm) }
+  // why: 0.8 mm below the lid, so the far arm can rise when one is pressed
+  flange = extrude(flange_plan, 1.2 mm)
+  // Middle pivot, which stops all four directions from being pressed at once
+  sketch pivot_plan on xz { half = path([0, 6.7 mm], line([0.6 mm, 6.7 mm]), arc([2.4 mm, 8.5 mm], center: [0.6 mm, 8.5 mm], way: ccw), line([2.4 mm, 11.2 mm]), line([0, 11.2 mm])) }
+  pivot = revolve(pivot_plan, axis: y)
+  // Shallow seats that drop over the four switch stems and stop the cross turning
+  stem_seats = hole(cross.bottom, at: [[-9 mm, 0, 11 mm], [9 mm, 0, 11 mm], [0, 9 mm, 11 mm], [0, -9 mm, 11 mm]], d: 4.6 mm, depth: 0.6 mm)
+  // Arrows and a thumb dimple
+  sketch arrow_plan on xy(top_z) { arrows = spin(polygon([[8 mm, -2 mm], [10.8 mm, 0], [8 mm, 2 mm]]), count: 4) }
+  arrows = cut(arrow_plan, depth: 0.8 mm)
+  sketch dimple_plan on xy(top_z) { dimple = circle(d: 6 mm) }
+  dimple = cut(dimple_plan, depth: 0.5 mm)
+
+  frame pivot_tip = place(origin: [0, 0, 6.7 mm], z: [0, 0, 1])
+  frame print_bed = place(cross.top, at: [0, 0])
+}

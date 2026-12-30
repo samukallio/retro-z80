@@ -1,0 +1,26 @@
+partdown 3
+part "Board connectors" {
+  // rough: sizes from the board's 3D models; the DE-9 one is generic
+  material "PBT" (density: 1300 kg/m3)
+  color "#4a4e54"
+  bought
+  designation "RCA, DE-9 and barrel jacks on the board"
+  sketch rca_plan on xy(9.6 mm) { bodies = repeat(rect(10 mm, 10 mm, center: [0, 5 mm]), at: [[-50.8 mm, 0], [-35.56 mm, 0]]) }
+  rca_bodies = extrude(rca_plan, 13 mm)
+  sketch barrel_plan on xz(-1 mm) { barrels = repeat(circle(d: 8.3 mm), at: [[-50.8 mm, 17.6 mm], [-35.56 mm, 17.6 mm]]) }
+  rca_barrels = extrude(barrel_plan, 10.5 mm)
+  color rca_barrels "#c9a94a"
+  sketch pad_plan on xy(9.6 mm) { bodies = repeat(rect(30.8 mm, 12.7 mm, center: [0, 6.4 mm]), at: [[-10.16 mm, 0], [24.13 mm, 0]]) }
+  pad_bodies = extrude(pad_plan, 12.5 mm)
+  sketch shell_plan on xz(-1 mm) { shells = repeat(rect(16 mm, 7.9 mm, corner: 2 mm), at: [[-10.16 mm, 15.85 mm], [24.13 mm, 15.85 mm]]) }
+  pad_shells = extrude(shell_plan, 7 mm)
+  color pad_shells "#b9bcc0"
+  sketch jack_plan on xy(9.6 mm) { body = rect(9 mm, 14.4 mm, center: [50.8 mm, 7.5 mm]) }
+  jack = extrude(jack_plan, 11 mm)
+  sketch jack_bore_plan on xz(-0.3 mm) { bore = circle(d: 6.5 mm, center: [50.8 mm, 16.1 mm]) - circle(d: 2.1 mm, center: [50.8 mm, 16.1 mm]) }
+  jack_bore = cut(jack_bore_plan, depth: 9 mm)
+  sketch strip_plan on xy(9.6 mm) { strip = rect(108 mm, 1 mm, center: [0, 4 mm]) }
+  // rough: a thin strip that only keeps the five connectors in one body
+  strip = extrude(strip_plan, 0.4 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

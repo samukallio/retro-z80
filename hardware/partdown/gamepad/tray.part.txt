@@ -1,0 +1,59 @@
+partdown 3
+part "Tray" {
+  material "PETG"
+  color "#a63a32"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width = 126 mm in 122..140 mm "Width"
+  param depth = 56 mm in 56..64 mm "Front to back"
+  param corner = 10 mm in 8..10 mm "Corner radius"
+  param wall = 2.4 mm in 2..2.4 mm "Side walls"
+  param floor_t = 2 mm in 1.8..2.4 mm "Floor"
+  param split_z = 8.4 mm in 8..9 mm "Height of the seam"
+  param board_z = 5 mm in 5..5.4 mm "Height of the board's underside"
+  param cable_d = 5 mm in 4..6 mm "Cable opening"
+  // Screws stay outside the board, which makes the ends of the shell stiff
+  let screws_at = [[-55.5 mm, -19.5 mm], [55.5 mm, -19.5 mm], [-55.5 mm, 19.5 mm], [55.5 mm, 19.5 mm]]
+  let pegs_at = [[-46 mm, -20 mm], [46 mm, -20 mm], [-46 mm, 14.5 mm], [46 mm, 14.5 mm]]
+  // Button centres: left, right, up, down, d-pad pivot, B, A, SELECT, START
+  let presses_at = [[-46 mm, -1 mm], [-28 mm, -1 mm], [-37 mm, 8 mm], [-37 mm, -10 mm], [-37 mm, -1 mm], [25 mm, -6 mm], [44 mm, 3 mm], [-12.5 mm, -12 mm], [5.5 mm, -12 mm]]
+
+  // Rounded slab, 126 x 56, that sits in both hands
+  sketch plan on xy { outline = rect(width, depth, corner: corner) }
+  tray = extrude(plan, split_z)
+  // Bevel under the fingers that also prints cleanly
+  finger_bevel = chamfer(edges(tray.bottom, tray.sides), 2.4 mm)
+  // Hollow for the board
+  sketch hollow_plan on xy(split_z) { hollow = rect(width - 2 * wall, depth - 2 * wall, corner: corner - wall) }
+  hollow = cut(hollow_plan, depth: split_z - floor_t)
+  // Lip that lines the lid up and hides the seam
+  sketch lip_plan on xy(floor_t - 0.2 mm) { ring = rect(width - 2 * wall + 2.2 mm, depth - 2 * wall + 2.2 mm, corner: corner - wall + 1.1 mm) - rect(width - 2 * wall, depth - 2 * wall, corner: corner - wall) }
+  lip = extrude(lip_plan, split_z + 1.6 mm - floor_t + 0.2 mm)
+
+  // Bosses that the screws clamp against the lid's posts
+  sketch boss_plan on xy(floor_t - 0.2 mm) { bosses = repeat(circle(d: 7.6 mm), at: screws_at) }
+  bosses = extrude(boss_plan, board_z - floor_t + 0.2 mm)
+  screw_holes = hole(tray.bottom, at: [[-55.5 mm, -19.5 mm, 0], [55.5 mm, -19.5 mm, 0], [-55.5 mm, 19.5 mm, 0], [55.5 mm, 19.5 mm, 0]], d: 3.4 mm, counterbore_d: 6 mm, counterbore_depth: 3.2 mm)
+
+  // Seats and pegs that hold the board in place
+  sketch seat_plan on xy(floor_t - 0.2 mm) { seats = repeat(circle(d: 6 mm), at: pegs_at) }
+  seats = extrude(seat_plan, board_z - floor_t + 0.2 mm)
+  sketch peg_plan on xy(board_z - 0.2 mm) { pegs = repeat(circle(d: 2.8 mm), at: pegs_at) }
+  pegs = extrude(peg_plan, 1.6 mm)
+  // Posts under every switch, so a hard press goes into the floor and not the solder
+  sketch prop_plan on xy(floor_t - 0.2 mm) { props = repeat(circle(d: 4 mm), at: presses_at) }
+  props = extrude(prop_plan, board_z - floor_t + 0.1 mm)
+
+  // Slotted wall: a cable tie sits between it and the back of the shell and takes any pull
+  sketch strain_plan on xy(floor_t - 0.2 mm) { strain = rect(16 mm, 1.8 mm, center: [0, 21.2 mm]) }
+  strain = extrude(strain_plan, 9 mm)
+  sketch cable_plan on xz(-15 mm) {
+    channel = slot(from: [0, split_z], to: [0, split_z + 10 mm], width: cable_d + 0.2 mm)
+  }
+  cable_way = cut(cable_plan, depth: 20 mm)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_seats = axis(screw_holes, at: tray.bottom)
+  frame print_bed = place(tray.bottom, at: [0, 0])
+}

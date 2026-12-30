@@ -1,0 +1,11 @@
+partdown 3
+part "Capacitor" {
+  material "Ceramic" (density: 3000 kg/m3)
+  color "#d9a441"
+  bought
+  designation "Capacitor 100 nF, axial, 7.62 mm lead spacing"
+  sketch body_plan on xz(-4.88 mm) { body = circle(d: 2.5 mm, center: [11.29 mm, 8 mm]) }
+  body = extrude(body_plan, 4 mm, down: true)
+  leads = tube(along: [[11.29 mm, 3.07 mm, 4 mm], [11.29 mm, 3.07 mm, 8 mm], [11.29 mm, 10.69 mm, 8 mm], [11.29 mm, 10.69 mm, 4 mm]], d: 0.5 mm, bend: 0.8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

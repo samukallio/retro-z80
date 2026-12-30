@@ -1,0 +1,11 @@
+partdown 3
+part "Light rod" {
+  param length = 6 mm in 6..16 mm "Length"
+  material "Acrylic" (density: 1180 kg/m3)
+  color "#e9b9b2"
+  bought
+  designation "Clear acrylic rod, 5 mm, cut to {length:mm}"
+  sketch plan on xy { disc = circle(d: 5 mm) }
+  rod = extrude(plan, length)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

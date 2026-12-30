@@ -1,0 +1,349 @@
+{
+ "title": "Build it",
+ "about": "Print two shells, finish the board and close the case",
+ "show": "build",
+ "format": "4.162",
+ "inputs": [
+  "12 mm <= tray.switch_d <= 13 mm",
+  "12 mm <= tray.reset_d <= 13 mm",
+  "30.5 mm <= lid.top_z <= 40 mm",
+  "screws.length = 12 mm"
+ ],
+ "buy": [
+  {
+   "name": "{material} filament, red",
+   "parts": [
+    "tray.part"
+   ],
+   "note": "About {parts.mass as mass}, for: {parts}",
+   "inputs": [
+    "material = PETG or ASA"
+   ]
+  },
+  {
+   "name": "{material} filament, cream",
+   "parts": [
+    "lid.part"
+   ],
+   "note": "About {parts.mass as mass}, for: {parts}",
+   "inputs": [
+    "material = PETG or ASA"
+   ]
+  },
+  {
+   "name": "Molex KK 254 housing, 2 pins",
+   "note": "Mates with the POWER SW and RESET SW headers",
+   "count": 2
+  },
+  {
+   "name": "Molex KK 254 crimp terminal",
+   "note": "Four, and a few spares",
+   "count": 8
+  },
+  {
+   "name": "Stranded wire, 0.5 mm², two colors",
+   "note": "About 0.5 m of each"
+  },
+  {
+   "name": "Heat-shrink tube, 3 mm",
+   "note": "For the switch terminals",
+   "count": 1
+  },
+  {
+   "name": "Regulated 9 V DC adapter, 1 A or more",
+   "note": "5.5 × 2.1 mm plug, center positive",
+   "count": 1
+  },
+  {
+   "name": "2-pin jumper, 2.54 mm",
+   "note": "Stands in for the power switch in the first test",
+   "count": 1
+  },
+  {
+   "name": "Solder and clear epoxy"
+  }
+ ],
+ "tools": [
+  "Soldering iron, with a tip for M3 inserts",
+  "Multimeter",
+  "2.5 mm hex key",
+  "Crimping pliers for KK terminals",
+  "Wire cutters and stripper",
+  "Calipers",
+  "Fine saw and sandpaper",
+  "Wrench for the switch nuts"
+ ],
+ "before": [
+  {
+   "title": "Measure your switches before printing",
+   "note": "The holes are {tray.switch_d as length:1} for power and {tray.reset_d as length:1} for reset, which are guesses.\nMeasure the threads of yours, and change the tray's sizes if they differ.\nBehind the wall there's room for about 22 mm of power switch and 20 mm of reset button, solder tabs included. Nuts can be up to 14 mm across the flats.\nThe power switch must latch, and be rated for 1 A or more at 9 V DC.\nThe reset button must spring back.",
+   "do": {
+    "tool": "calipers",
+    "scrap": [
+     "12 mm",
+     "22 mm"
+    ],
+    "on": "all"
+   }
+  },
+  {
+   "title": "Measure the controller sockets too",
+   "note": "Their openings come from a generic DE-9 model.\nHold your sockets against the drawing before the long prints, and check that the plugs you use fit through."
+  }
+ ],
+ "steps": [
+  {
+   "title": "Solder the connectors on the board",
+   "note": "Work in fresh air, and keep off the hot tip.\nFirst solder the low parts that the board came without: U1, U2, U9, U15, U16 and U17. Match each notch to the outline.\nThen the oscillator X1, with its square corner at pin 1.\nThen push J1 to J5 down flat and solder them.",
+   "moves": [
+    {
+     "add": "connectors",
+     "on": "board",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "connectors"
+    ],
+    "on": "board"
+   }
+  },
+  {
+   "title": "Solder in the regulator module",
+   "note": "Leave out the L7805 and its heatsink.\nThe Traco module goes into the three small holes at U18. The dot on it marks pin 1, which goes in the square pad.\nLeave the two big heatsink holes empty.\nBefore you go on, check that C21, the 100 µF capacitor at the input, is rated for 25 V or more. Traco suggests 50 V with a mechanical switch.",
+   "moves": [
+    {
+     "add": "module",
+     "on": "board",
+     "from": "+z"
+    }
+   ],
+   "solder": {
+    "parts": [
+     "module"
+    ],
+    "on": "board"
+   }
+  },
+  {
+   "title": "Test the board outside the case",
+   "note": "Leave the socketed chips out. Put the jumper on POWER SW, or the board gets no power.\nPlug in the 9 V and check for 5 V between +5V and ground.\nUnplug, fit the chips with their notches matching, and try it on a TV.\nUnplug again, and take the jumper off.",
+   "show": [
+    "board"
+   ]
+  },
+  {
+   "title": "Press four inserts into the lid",
+   "note": "The iron and the brass are hot enough to burn you.\nLay the lid on its roof.\nSet the iron to about 230 °C, and let each insert sink slowly under light pressure until it's level with the post.\nKeep it upright, and let it cool.",
+   "moves": [
+    {
+     "add": [
+      "inserts[0]",
+      "inserts[1]",
+      "inserts[2]",
+      "inserts[3]"
+     ],
+     "on": "lid",
+     "from": "-z",
+     "up": "-z",
+     "by": "press",
+     "with": "soldering_iron"
+    }
+   ]
+  },
+  {
+   "title": "Glue in the light rod",
+   "note": "Cut the clear rod to {rod.length as length:1} with a fine saw, and sand both ends smooth.\nPut a small dot of clear epoxy near the top of the hole.\nDrop the rod in from the roof until it stops, level with the top.",
+   "inputs": [
+    "rod.length = lid.top_z - 24.5 mm"
+   ],
+   "moves": [
+    {
+     "add": "rod",
+     "on": "lid",
+     "from": "+z",
+     "up": "+z",
+     "glue": true
+    }
+   ]
+  },
+  {
+   "title": "Wire the two switches",
+   "note": "Cut four wires, 200 mm long.\nSolder two to each switch, on the contacts that close when it's on or pressed, and cover them with heat-shrink.\nCrimp a terminal on each free end, and push them into the housings. Either way round works.\nCheck with the meter that each switch opens and closes.",
+   "show": [
+    "power",
+    "reset"
+   ]
+  },
+  {
+   "title": "Lay the board in the tray",
+   "note": "Lower it straight down, with the jacks toward the open front edge.\nThe switches go in after it, since they reach over the board.\nIt should rest on all four posts, with the holes lined up.",
+   "moves": [
+    {
+     "add": "board",
+     "on": "tray",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Mount the switches in the tray",
+   "note": "Take the nut off each switch.\nFeed its plug in through the hole from outside, then slide the nut over the plug.\nPower goes nearer the front, and reset behind it, as the lid's labels say. Tighten the nuts gently, with a flat side up, or they can touch the lid.",
+   "moves": [
+    {
+     "add": "power",
+     "on": "tray",
+     "from": "+x"
+    },
+    {
+     "add": "reset",
+     "on": "tray",
+     "from": "+x"
+    }
+   ]
+  },
+  {
+   "title": "Plug in the two switches",
+   "note": "Make sure the 9 V is unplugged.\nThe power switch goes to POWER SW, and the reset button to RESET SW.\nLay the wires flat between the chips, clear of the posts and the wall's edge.",
+   "wires": [
+    {
+     "color": [
+      "red",
+      "black"
+     ],
+     "d": "1.6 mm",
+     "ends": [
+      "attached",
+      "plug"
+     ],
+     "from": [
+      [
+       "power",
+       "-3 mm",
+       0,
+       "-22 mm"
+      ],
+      [
+       "power",
+       "3 mm",
+       0,
+       "-22 mm"
+      ]
+     ],
+     "to": [
+      [
+       "board",
+       "33.66 mm",
+       "16.5 mm",
+       "26.6 mm"
+      ],
+      [
+       "board",
+       "33.66 mm",
+       "19.05 mm",
+       "26.6 mm"
+      ]
+     ]
+    },
+    {
+     "color": [
+      "yellow",
+      "black"
+     ],
+     "d": "1.6 mm",
+     "ends": [
+      "attached",
+      "plug"
+     ],
+     "from": [
+      [
+       "reset",
+       "-3 mm",
+       0,
+       "-20 mm"
+      ],
+      [
+       "reset",
+       "3 mm",
+       0,
+       "-20 mm"
+      ]
+     ],
+     "to": [
+      [
+       "board",
+       0,
+       "24.77 mm",
+       "26.6 mm"
+      ],
+      [
+       "board",
+       0,
+       "27.3 mm",
+       "26.6 mm"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Lower the lid",
+   "note": "Its sloped edge faces the front, and its notch drops over the switches.\nIt should close with no gap. If it doesn't, look for a trapped wire or a nut that sticks up.",
+   "moves": [
+    {
+     "add": "lid",
+     "on": "tray",
+     "from": "+z"
+    }
+   ]
+  },
+  {
+   "title": "Drive in the four screws",
+   "note": "Hold the case together and turn it over on a soft cloth.\nStart all four screws by hand, then tighten them a little at a time.\nStop when they're snug, or the inserts can pull out.",
+   "moves": [
+    {
+     "add": "screws",
+     "on": "tray",
+     "from": "-z",
+     "up": "-z",
+     "by": "screw",
+     "with": "hex_key"
+    }
+   ]
+  },
+  {
+   "title": "Stick on the rubber feet",
+   "note": "Wipe the four round seats, then press the feet in.",
+   "moves": [
+    {
+     "add": "feet",
+     "on": "tray",
+     "from": "-z"
+    }
+   ]
+  },
+  {
+   "title": "Switch it on",
+   "note": "Keep the roof and side slots clear.\nStay with it for the first half hour. Switch off if the case gets hot or smells.",
+   "moves": [
+    {
+     "on": "tray",
+     "up": "+z"
+    }
+   ],
+   "do": {
+    "tool": "hand",
+    "at": [
+     [
+      "66.8 mm",
+      "72 mm",
+      "19.5 mm"
+     ]
+    ],
+    "body": "power",
+    "from": "+x"
+   }
+  }
+ ]
+}

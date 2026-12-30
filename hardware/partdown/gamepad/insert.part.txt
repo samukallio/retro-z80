@@ -1,0 +1,11 @@
+partdown 3
+part "M3 heat-set insert" {
+  // rough: 5.7 mm long, a common size, the same as in the console case
+  material "360 brass"
+  color "#c9a24a"
+  bought
+  designation "M3 heat-set insert, 5.7 mm long, for a 4.0 mm hole"
+  sketch plan on xy(5.2 mm) { ring = circle(d: 4 mm) - circle(d: 3 mm) }
+  insert = extrude(plan, 5.7 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

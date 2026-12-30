@@ -1,0 +1,74 @@
+partdown 3
+part "Circuit board" {
+  // rough: small resistors and capacitors are left out
+  material "FR4" (density: 1850 kg/m3)
+  color "#2f6b45"
+  bought
+  designation "Retro-Z80 Console V1.0 Rev A"
+  sketch plan on xy(8 mm) { outline = rect(120 mm, 145 mm, center: [0, 72.5 mm]) - repeat(circle(d: 3.2 mm), at: [[-55 mm, 15.72 mm], [55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]]) }
+  board = extrude(plan, 1.6 mm)
+  // rough: 9 mm is an estimate for a chip in its socket
+  sketch socketed_chips_plan on xy(9.5 mm) {
+    u3 = rect(17.8 mm, 50.8 mm, center: [-2.54 mm, 110.49 mm])
+    u4 = rect(17.8 mm, 35.6 mm, center: [40.64 mm, 118.11 mm])
+    u5 = rect(17.8 mm, 35.6 mm, center: [20.32 mm, 118.11 mm])
+    u6 = rect(17.8 mm, 30.5 mm, center: [-2.54 mm, 66.04 mm])
+    u7 = rect(10.2 mm, 25.4 mm, center: [16.51 mm, 68.58 mm])
+    u8 = rect(30.5 mm, 10.2 mm, center: [26.67 mm, 90.17 mm])
+    u10 = rect(10.2 mm, 30.5 mm, center: [-36.83 mm, 38.10 mm])
+    u11 = rect(10.2 mm, 30.5 mm, center: [-21.59 mm, 105.41 mm])
+    u12 = rect(10.2 mm, 20.3 mm, center: [-36.83 mm, 133.35 mm])
+    u13 = rect(10.2 mm, 20.3 mm, center: [-21.59 mm, 133.35 mm])
+    u14 = rect(17.8 mm, 35.6 mm, center: [-40.64 mm, 100.33 mm])
+  }
+  socketed_chips = extrude(socketed_chips_plan, 9.1 mm)
+  color socketed_chips "#3d4146"
+  sketch soldered_chips_plan on xy(9.5 mm) {
+    u1 = rect(7.9 mm, 19.1 mm, center: [-10.16 mm, 36.83 mm])
+    u2 = rect(7.9 mm, 19.2 mm, center: [44.45 mm, 71.12 mm])
+    u9 = rect(7.9 mm, 19.2 mm, center: [-21.59 mm, 35.56 mm])
+    u15 = rect(7.9 mm, 26.2 mm, center: [-21.59 mm, 71.12 mm])
+    u16 = rect(7.9 mm, 19.2 mm, center: [-36.83 mm, 68.58 mm])
+    u17 = rect(7.9 mm, 26.2 mm, center: [29.21 mm, 68.58 mm])
+  }
+  soldered_chips = extrude(soldered_chips_plan, 3.8 mm)
+  color soldered_chips "#3d4146"
+  sketch capacitors_plan on xy(9.5 mm) {
+    c21 = rect(6.3 mm, 6.3 mm, center: [29.21 mm, 36.81 mm])
+    c24 = rect(6.3 mm, 6.3 mm, center: [29.21 mm, 45.70 mm])
+    c25 = rect(5.0 mm, 5.0 mm, center: [4.72 mm, 19.68 mm])
+    c7 = rect(5.0 mm, 5.0 mm, center: [12.96 mm, 33.66 mm])
+    c22 = rect(3.5 mm, 7.2 mm, center: [35.56 mm, 33.06 mm])
+    c23 = rect(2.5 mm, 7.2 mm, center: [35.56 mm, 41.95 mm])
+    c3 = rect(2.5 mm, 7.2 mm, center: [13.97 mm, 26.08 mm])
+  }
+  capacitors = extrude(capacitors_plan, 7.6 mm)
+  color capacitors "#3f6ea8"
+  sketch low_parts_plan on xy(9.5 mm) {
+    d2 = rect(11 mm, 2.7 mm, center: [47 mm, 17.8 mm])
+    c19 = rect(2.6 mm, 8 mm, center: [48.3 mm, 90.2 mm])
+    c20 = rect(8 mm, 2.6 mm, center: [44.5 mm, 58.4 mm])
+  }
+  low_parts = extrude(low_parts_plan, 3.4 mm)
+  color low_parts "#d9b13b"
+  sketch oscillator_plan on xy(9.5 mm) {
+    x1 = rect(12.7 mm, 12.7 mm, center: [2.54 mm, 40.54 mm])
+  }
+  oscillator = extrude(oscillator_plan, 6.0 mm)
+  color oscillator "#b9bcc0"
+  // rough: with a cable plugged in, 17 mm is an estimate
+  sketch switch_plugs_plan on xy(9.5 mm) {
+    j6 = rect(5.8 mm, 5.1 mm, center: [33.66 mm, 17.78 mm])
+    j7 = rect(5.8 mm, 5.1 mm, center: [0.00 mm, 26.03 mm])
+  }
+  switch_plugs = extrude(switch_plugs_plan, 17.1 mm)
+  color switch_plugs "#eeeade"
+  sketch solder_plan on xy(8.1 mm) { zone = rect(112 mm, 60 mm, center: [0, 95 mm]) }
+  // Longest solder tails under the pads' sockets, 2.2 mm below the board
+  solder = extrude(solder_plan, 2.3 mm, down: true)
+  color solder "#b9bcc0"
+  sketch led_plan on xy(9.5 mm) { led = circle(d: 5 mm, center: [34.29 mm, 24.77 mm]) }
+  led = extrude(led_plan, 11.7 mm)
+  color led "#d8352c"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,16 @@
+partdown 3
+part "Tactile switch" {
+  // rough: a common 6 x 6 x 5 mm switch, 5 mm from the board to the tip of the stem
+  material "PA12"
+  color "#8b8f94"
+  bought
+  designation "Tactile switch 6 x 6 x 5 mm, through-hole, 4 legs"
+  sketch body_plan on xy(6.6 mm) { body = rect(6 mm, 6 mm, corner: 0.4 mm) }
+  body = extrude(body_plan, 3.5 mm)
+  sketch stem_plan on body.top { stem = circle(d: 3.5 mm) }
+  stem = extrude(stem_plan, 1.5 mm)
+  // Legs, bent out beside the body and soldered below the board
+  sketch leg_plan on xy(4 mm) { legs = repeat(circle(d: 0.8 mm), at: [[-2.25 mm, -3.25 mm], [2.25 mm, -3.25 mm], [-2.25 mm, 3.25 mm], [2.25 mm, 3.25 mm]]) }
+  legs = extrude(leg_plan, 4 mm)
+  frame seat = place(origin: [-2.25 mm, -3.25 mm, 6.6 mm], z: [0, 0, 1])
+}

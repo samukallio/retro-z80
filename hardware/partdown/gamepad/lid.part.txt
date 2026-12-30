@@ -1,0 +1,71 @@
+partdown 3
+part "Lid" {
+  use tray = part("tray.part")
+  material "PETG"
+  color "#e6dfcd"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param top_z = 15.2 mm in 15.2..17 mm "Overall height"
+  param roof_t = 2.2 mm in 2..2.2 mm "Roof thickness"
+  param insert_d = 4 mm in 3.8..4.6 mm "Hole for the M3 heat-set inserts"
+  param button_d = 13.2 mm in 12.6..13.4 mm "Holes for A and B"
+  param pad_gap = 0.6 mm in 0.5..0.8 mm "Gap around the d-pad"
+  param mark_depth = 0.8 mm in 0.5..1 mm "Depth of the lettering"
+  let z0 = tray.split_z
+  let w = tray.width
+  let d = tray.depth
+  let inner_w = w - 2 * tray.wall
+  let inner_d = d - 2 * tray.wall
+  let inner_r = tray.corner - tray.wall
+
+  // Same outline as the tray, so the walls run on
+  sketch plan on xy(z0) { outline = rect(w, d, corner: tray.corner) }
+  lid = extrude(plan, top_z - z0)
+  // Softened top edge, a bevel because the lid prints face down
+  rim = chamfer(edges(lid.top, lid.sides), 1.8 mm)
+  sketch hollow_plan on xy(top_z - roof_t) { hollow = rect(inner_w, inner_d, corner: inner_r) }
+  hollow = cut(hollow_plan, depth: top_z - roof_t - z0)
+  // Room for the tray's lip, 0.2 mm all round
+  sketch lip_room_plan on xy(z0 + 1.8 mm) { ring = rect(inner_w + 2.6 mm, inner_d + 2.6 mm, corner: inner_r + 1.3 mm) }
+  lip_room = cut(lip_room_plan, depth: 1.8 mm)
+
+  // Posts that take the screws from below
+  sketch post_plan on xy(tray.board_z + 0.1 mm) { posts = repeat(circle(d: 7.6 mm), at: tray.screws_at) }
+  posts = extrude(post_plan, top_z - 1.4 mm - tray.board_z - 0.1 mm)
+  insert_holes = hole(posts.start, at: [[-55.5 mm, -19.5 mm, 5 mm], [55.5 mm, -19.5 mm, 5 mm], [-55.5 mm, 19.5 mm, 5 mm], [55.5 mm, 19.5 mm, 5 mm]], d: insert_d, depth: 7.4 mm)
+  // Posts that keep the board down on its seats
+  sketch keeper_plan on xy(tray.board_z + 1.7 mm) { keepers = repeat(circle(d: 5 mm), at: tray.pegs_at) }
+  keepers = extrude(keeper_plan, top_z - 1.4 mm - tray.board_z - 1.7 mm)
+
+  // Openings for the d-pad and the four buttons
+  sketch opening_plan on xy(top_z) {
+    cross = rect(26 mm + 2 * pad_gap, 9 mm + 2 * pad_gap, center: [-37 mm, -1 mm], corner: 1.6 mm) + rect(9 mm + 2 * pad_gap, 26 mm + 2 * pad_gap, center: [-37 mm, -1 mm], corner: 1.6 mm)
+    rounds = repeat(circle(d: button_d), at: [[25 mm, -6 mm], [44 mm, 3 mm]])
+    pills = repeat(slot(from: [-3 mm, 0], to: [3 mm, 0], width: 6.2 mm), at: [[-12.5 mm, -12 mm], [5.5 mm, -12 mm]])
+  }
+  openings = cut(opening_plan, depth: roof_t + 0.5 mm)
+
+  // Upper half of the cable opening
+  sketch cable_plan on xz(-d / 2 + tray.wall + 0.4 mm) { cable = circle(d: tray.cable_d + 0.2 mm, center: [0, z0]) }
+  cable_way = cut(cable_plan, depth: tray.wall + 1 mm)
+
+  // Fine grooves that frame the two thumb areas
+  let ab = formula(g, is: slot(from: [25 mm, -6 mm], to: [44 mm, 3 mm], width: 21.6 mm + 2 * g))
+  sketch groove_plan on xy(top_z) {
+    pad_ring = circle(d: 39.4 mm, center: [-37 mm, -1 mm]) - circle(d: 37.8 mm, center: [-37 mm, -1 mm])
+    ab_ring = ab(0.8 mm) - ab(0 mm)
+    stripes = repeat(slot(from: [-13 mm, 0], to: [8 mm, 0], width: 1.4 mm), at: row(from: [0, 1 mm], to: [0, 6.6 mm], count: 3))
+  }
+  grooves = cut(groove_plan, depth: mark_depth)
+  // Big enough for lines about 0.8 mm wide, since nylon printing loses finer ones
+  sketch label_plan on xy(top_z) {
+    name = text("RETRO-Z80", height: 4 mm, font: bold, at: [-2.5 mm, 11.5 mm], align: center)
+    l_select = text("SELECT", height: 3.6 mm, font: bold, at: [-13.2 mm, -19.9 mm], align: center)
+    l_start = text("START", height: 3.6 mm, font: bold, at: [6.2 mm, -19.9 mm], align: center)
+  }
+  labels = cut(label_plan, depth: mark_depth)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(lid.top, at: [0, 0])
+}

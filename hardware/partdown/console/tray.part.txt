@@ -1,0 +1,92 @@
+partdown 3
+part "Base tray" {
+  material "PETG"
+  color "#a63a32"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width = 127.2 mm in 126..132 mm "Outside width"
+  param depth_back = 148.6 mm in 148..156 mm "Back wall, from the board's front edge"
+  param front = 2.4 mm in 2..4 mm "Front face, ahead of the board's front edge"
+  param split_z = 16 mm in 15..17 mm "Height of the seam"
+  param floor_t = 2.6 mm in 2..4 mm "Floor thickness"
+  param side_t = 2.6 mm in 2..4 mm "Side wall thickness"
+  param board_z = 8 mm in 7..12 mm "Underside of the circuit board"
+  param rca_d = 13 mm in 10..14 mm "Opening for a video or audio plug"
+  param power_d = 12 mm in 9..13 mm "Opening for the power plug"
+  param screw_d = 3.4 mm in 3.2..3.8 mm "Screw holes"
+  param switch_d = 12.2 mm in 6..13 mm "Power switch hole"
+  param reset_d = 12.2 mm in 6..13 mm "Reset button hole"
+  param power_y = 72 mm in 71.5..73 mm "Power switch, back from the board's front edge"
+  param reset_y = 91 mm in 90..91.5 mm "Reset button, back from the board's front edge"
+  param switch_z = 19.5 mm in 19.5..19.8 mm "Height of the switches"
+  param panel_z = 27.3 mm in 27..27.4 mm "Top of the switch panel"
+  let panel_y = 81.5 mm
+  let panel_w = 38 mm
+
+  // Tray outline, 1 mm of air around the 120 x 145 mm board
+  sketch plan on xy { outline = rect(width, depth_back + front, center: [0, (depth_back - front) / 2], corner: 4 mm) }
+  tray = extrude(plan, split_z)
+  // Softens the edge on the bed
+  foot_edge = chamfer(edges(tray.bottom, tray.sides), 0.8 mm)
+  // Room for the board
+  sketch room_plan on xy(split_z) { room = rect(width - 2 * side_t, depth_back - side_t + 0.4 mm, center: [0, (depth_back - side_t - 0.4 mm) / 2]) }
+  room = cut(room_plan, depth: split_z - floor_t)
+
+  // Wide feet of the board posts, which hold the screw heads
+  let holes = [[-55 mm, 15.72 mm, 0], [55 mm, 59.055 mm, 0], [-55 mm, 140 mm, 0], [55 mm, 140 mm, 0]]
+  let hole_plan = [[-55 mm, 15.72 mm], [55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]]
+  sketch post_foot_plan on xy(floor_t - 0.2 mm) { feet = repeat(circle(d: 11 mm), at: hole_plan) }
+  post_feet = extrude(post_foot_plan, 2.8 mm)
+  // why: 7 mm at the top, since a track passes 4.1 mm from the hole nearest the video jack
+  sketch post_plan on xy(floor_t - 0.2 mm) { posts = repeat(circle(d: 7 mm), at: hole_plan) }
+  posts = extrude(post_plan, board_z - floor_t + 0.2 mm)
+  // Plain props under the connector edge, clear of solder, where plugs push
+  sketch prop_plan on xy(floor_t - 0.2 mm) { props = repeat(circle(d: 5 mm), at: [[-22 mm, 3.2 mm], [7 mm, 3.2 mm], [55.5 mm, 4 mm]]) }
+  props = extrude(prop_plan, board_z - floor_t + 0.2 mm)
+  // M3 screws from below, through tray and board into the shells
+  screw_holes = hole(tray.bottom, at: holes, d: screw_d, counterbore_d: 6.4 mm, counterbore_depth: 3.2 mm)
+  // Seats for stick-on rubber feet
+  foot_seats = hole(tray.bottom, at: [[-50 mm, 5 mm, 0], [50 mm, 5 mm, 0], [-50 mm, 125 mm, 0], [50 mm, 125 mm, 0]], d: 10.6 mm, depth: 0.6 mm)
+
+  // Raised lip that lines up the shells and hides the seam
+  sketch lip_plan on xy(split_z - 1 mm) {
+    left_lip = rect(1.2 mm, 141 mm, center: [-width / 2 + side_t - 0.6 mm, 74.5 mm])
+    right_lip = rect(1.2 mm, 141 mm, center: [width / 2 - side_t + 0.6 mm, 74.5 mm])
+    back_lip = rect(116 mm, 1.2 mm, center: [0, depth_back - side_t + 0.6 mm])
+  }
+  seam_lip = extrude(lip_plan, 4 mm)
+
+  // Panel that holds both switches, so no wires run to the lid
+  sketch panel_plan on yz(width / 2 - side_t) { panel = rect(panel_w, panel_z - split_z + 1 mm, center: [panel_y, (panel_z + split_z - 1 mm) / 2]) }
+  panel = extrude(panel_plan, side_t)
+  // why: this high, the switch bodies clear the chips under them
+  // rough: 12 mm is a guess at the switches
+  sketch switch_plan on yz(width / 2) {
+    power = circle(d: switch_d, center: [power_y, switch_z])
+    reset = circle(d: reset_d, center: [reset_y, switch_z])
+  }
+  switch_holes = cut(switch_plan, depth: side_t + 0.6 mm)
+
+  // Shallow recess that lets the controller plugs seat
+  sketch pad_recess_plan on xz(front) { recess = rect(69 mm, 17.4 mm, center: [6.985 mm, 15.85 mm], corner: 2 mm) }
+  pad_recess = cut(pad_recess_plan, depth: front - 1.4 mm)
+  // Lower halves of the connector openings. The board drops straight in
+  // rough: the DE-9 sizes come from a generic model of the socket
+  sketch opening_plan on xz(front) {
+    video = circle(d: rca_d, center: [-50.8 mm, 17.6 mm])
+    audio = circle(d: rca_d, center: [-35.56 mm, 17.6 mm])
+    pad_a = rect(17.6 mm, 9.4 mm, center: [-10.16 mm, 15.85 mm], corner: 2 mm)
+    pad_b = rect(17.6 mm, 9.4 mm, center: [24.13 mm, 15.85 mm], corner: 2 mm)
+    pad_screws = repeat(circle(d: 5 mm), at: [[-22.66 mm, 15.85 mm], [2.34 mm, 15.85 mm], [11.63 mm, 15.85 mm], [36.63 mm, 15.85 mm]])
+    power = circle(d: power_d, center: [50.8 mm, 16.1 mm])
+  }
+  openings = cut(opening_plan, depth: front - 0.2 mm)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_seats = axis(screw_holes, at: tray.bottom)
+  frame feet_at = axis(foot_seats, at: tray.bottom)
+  frame power_seat = place(origin: [width / 2, power_y, switch_z], z: [1, 0, 0])
+  frame reset_seat = place(origin: [width / 2, reset_y, switch_z], z: [1, 0, 0])
+  frame print_bed = place(tray.bottom, at: [0, 0])
+}

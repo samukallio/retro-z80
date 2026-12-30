@@ -1,0 +1,1353 @@
+{
+ "title": "Try it",
+ "show": "world",
+ "format": "4.162",
+ "physics": 8,
+ "result": "illustrated",
+ "place": "desk",
+ "joints": {
+  "press_a": {
+   "spring": "7 N/mm",
+   "damping": "0.01 N·s/mm",
+   "rest": 0
+  },
+  "press_b": {
+   "spring": "7 N/mm",
+   "damping": "0.01 N·s/mm",
+   "rest": 0
+  },
+  "press_select": {
+   "spring": "7 N/mm",
+   "damping": "0.01 N·s/mm",
+   "rest": 0
+  },
+  "press_start": {
+   "spring": "7 N/mm",
+   "damping": "0.01 N·s/mm",
+   "rest": 0
+  },
+  "rock#x": {
+   "spring": "0.009 N·m/deg",
+   "damping": "0.00002 N·m·s/deg",
+   "rest": 0
+  },
+  "rock#y": {
+   "spring": "0.009 N·m/deg",
+   "damping": "0.00002 N·m·s/deg",
+   "rest": 0
+  }
+ },
+ "grips": {
+  "dpad": {
+   "kind": "finger",
+   "at": [
+    "9 mm",
+    0,
+    "dpad.top_z"
+   ],
+   "from": [
+    -0.5,
+    -0.7,
+    0.6
+   ]
+  },
+  "button_a": {
+   "kind": "finger",
+   "at": [
+    0,
+    0,
+    "button_a.top_z"
+   ],
+   "from": [
+    0.5,
+    -0.7,
+    0.6
+   ]
+  },
+  "button_b": {
+   "kind": "finger",
+   "at": [
+    0,
+    0,
+    "button_b.top_z"
+   ],
+   "from": [
+    0.5,
+    -0.7,
+    0.6
+   ]
+  },
+  "start": {
+   "kind": "finger",
+   "at": [
+    0,
+    0,
+    "start.top_z"
+   ],
+   "from": [
+    0.3,
+    -0.8,
+    0.6
+   ]
+  },
+  "select": {
+   "kind": "finger",
+   "at": [
+    0,
+    0,
+    "select.top_z"
+   ],
+   "from": [
+    -0.3,
+    -0.8,
+    0.6
+   ]
+  },
+  "design": {
+   "kind": "edge",
+   "at": [
+    "tray.xmax - 8 mm",
+    0,
+    "tray.split_z"
+   ],
+   "from": [
+    1,
+    -0.3,
+    0
+   ],
+   "thumb": [
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "props": {
+  "tv": {
+   "shapes": [
+    {
+     "box": [
+      "214.6 mm",
+      "140.6 mm",
+      "164.28 mm"
+     ],
+     "at": [
+      0,
+      0,
+      "92.5 mm"
+     ],
+     "color": "#d8d0bd",
+     "round": "10 mm"
+    },
+    {
+     "box": [
+      "148.0 mm",
+      "111.0 mm",
+      "111.0 mm"
+     ],
+     "at": [
+      0,
+      "44.4 mm",
+      "88.8 mm"
+     ],
+     "color": "#c9c1ae",
+     "round": "14 mm"
+    },
+    {
+     "box": [
+      "183.52 mm",
+      "2.96 mm",
+      "137.64 mm"
+     ],
+     "at": [
+      0,
+      "-70.3 mm",
+      "96.94 mm"
+     ],
+     "color": "#4a4740",
+     "round": "6 mm"
+    },
+    {
+     "box": [
+      "167.24 mm",
+      "2.22 mm",
+      "125.8 mm"
+     ],
+     "at": [
+      0,
+      "-72.52 mm",
+      "96.94 mm"
+     ],
+     "color": "#1a2540",
+     "finish": "gloss",
+     "round": "4 mm"
+    },
+    {
+     "box": [
+      "44.4 mm",
+      "44.4 mm",
+      "10.36 mm"
+     ],
+     "at": [
+      "-66.6 mm",
+      0,
+      "5.18 mm"
+     ],
+     "color": "#4a4740"
+    },
+    {
+     "box": [
+      "44.4 mm",
+      "44.4 mm",
+      "10.36 mm"
+     ],
+     "at": [
+      "66.6 mm",
+      0,
+      "5.18 mm"
+     ],
+     "color": "#4a4740"
+    }
+   ],
+   "at": [
+    0,
+    "tray.ymax + 140 mm",
+    "all.zmin"
+   ],
+   "material": "ABS"
+  },
+  "level": {
+   "on": "tv",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "158.36 mm",
+      "0.74 mm",
+      "10.36 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "42.92 mm"
+     ],
+     "color": "#6a5bd0",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "158.36 mm",
+      "0.74 mm",
+      "2.22 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "48.84 mm"
+     ],
+     "color": "#a99cff",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "19.24 mm",
+      "0.74 mm",
+      "5.92 mm"
+     ],
+     "at": [
+      "-59.2 mm",
+      "-74.74 mm",
+      "136.9 mm"
+     ],
+     "color": "#4d6aa8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "19.24 mm",
+      "0.74 mm",
+      "5.92 mm"
+     ],
+     "at": [
+      "-47.36 mm",
+      "-74.74 mm",
+      "140.6 mm"
+     ],
+     "color": "#4d6aa8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "19.24 mm",
+      "0.74 mm",
+      "5.92 mm"
+     ],
+     "at": [
+      "29.6 mm",
+      "-74.74 mm",
+      "142.08 mm"
+     ],
+     "color": "#4d6aa8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "19.24 mm",
+      "0.74 mm",
+      "5.92 mm"
+     ],
+     "at": [
+      "41.44 mm",
+      "-74.74 mm",
+      "138.38 mm"
+     ],
+     "color": "#4d6aa8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "25.16 mm",
+      "-74.74 mm",
+      "82.88 mm"
+     ],
+     "color": "#8f86a8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "33.3 mm",
+      "-74.74 mm",
+      "82.88 mm"
+     ],
+     "color": "#8f86a8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "41.44 mm",
+      "-74.74 mm",
+      "82.88 mm"
+     ],
+     "color": "#8f86a8",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "49.58 mm",
+      "-74.74 mm",
+      "82.88 mm"
+     ],
+     "color": "#8f86a8",
+     "finish": "glow",
+     "ghost": true
+    }
+   ]
+  },
+  "hero": {
+   "on": "tv",
+   "at": [
+    "-51.8 mm",
+    0,
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "2.96 mm",
+      "0.74 mm",
+      "4.44 mm"
+     ],
+     "at": [
+      "-2.96 mm",
+      "-74.74 mm",
+      "52.54 mm"
+     ],
+     "color": "#1f8a72",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "2.96 mm",
+      "0.74 mm",
+      "4.44 mm"
+     ],
+     "at": [
+      "2.96 mm",
+      "-74.74 mm",
+      "52.54 mm"
+     ],
+     "color": "#1f8a72",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "11.84 mm",
+      "0.74 mm",
+      "8.88 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "59.2 mm"
+     ],
+     "color": "#35c9a5",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "13.32 mm",
+      "0.74 mm",
+      "8.88 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "68.08 mm"
+     ],
+     "color": "#35c9a5",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "8.88 mm",
+      "0.74 mm",
+      "3.7 mm"
+     ],
+     "at": [
+      "2.22 mm",
+      "-74.74 mm",
+      "68.82 mm"
+     ],
+     "color": "#f4fbff",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "2.22 mm",
+      "0.74 mm",
+      "2.96 mm"
+     ],
+     "at": [
+      "3.7 mm",
+      "-75.18 mm",
+      "68.82 mm"
+     ],
+     "color": "#1a2540",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "1.48 mm",
+      "0.74 mm",
+      "4.44 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "74.74 mm"
+     ],
+     "color": "#f4fbff",
+     "finish": "glow",
+     "ghost": true
+    }
+   ]
+  },
+  "gem": {
+   "on": "tv",
+   "at": [
+    "37.0 mm",
+    0,
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "4.44 mm",
+      "0.74 mm",
+      "10.36 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "96.2 mm"
+     ],
+     "color": "#6fe3ff",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "8.88 mm",
+      "0.74 mm",
+      "5.18 mm"
+     ],
+     "at": [
+      0,
+      "-74.74 mm",
+      "96.2 mm"
+     ],
+     "color": "#6fe3ff",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "2.22 mm",
+      "0.74 mm",
+      "3.7 mm"
+     ],
+     "at": [
+      "-0.74 mm",
+      "-75.18 mm",
+      "97.68 mm"
+     ],
+     "color": "#ffffff",
+     "finish": "glow",
+     "ghost": true
+    }
+   ]
+  },
+  "title": {
+   "on": "tv",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "shapes": [
+    {
+     "box": [
+      "164.28 mm",
+      "0.74 mm",
+      "122.84 mm"
+     ],
+     "at": [
+      0,
+      "-76.22 mm",
+      "96.94 mm"
+     ],
+     "color": "#1a2540",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-48.84 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-40.7 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-32.56 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-8.14 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      0,
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "8.14 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "32.56 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "40.7 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "48.84 mm",
+      "-76.96 mm",
+      "118.4 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-32.56 mm",
+      "-76.96 mm",
+      "110.26 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-8.14 mm",
+      "-76.96 mm",
+      "110.26 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "8.14 mm",
+      "-76.96 mm",
+      "110.26 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "32.56 mm",
+      "-76.96 mm",
+      "110.26 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "48.84 mm",
+      "-76.96 mm",
+      "110.26 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-40.7 mm",
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-8.14 mm",
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      0,
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "8.14 mm",
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "32.56 mm",
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "48.84 mm",
+      "-76.96 mm",
+      "102.12 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-48.84 mm",
+      "-76.96 mm",
+      "93.98 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-8.14 mm",
+      "-76.96 mm",
+      "93.98 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "8.14 mm",
+      "-76.96 mm",
+      "93.98 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "32.56 mm",
+      "-76.96 mm",
+      "93.98 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "48.84 mm",
+      "-76.96 mm",
+      "93.98 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-48.84 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-40.7 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-32.56 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#e8483a",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "-8.14 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      0,
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "8.14 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "32.56 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "40.7 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "7.4 mm",
+      "0.74 mm",
+      "7.4 mm"
+     ],
+     "at": [
+      "48.84 mm",
+      "-76.96 mm",
+      "85.84 mm"
+     ],
+     "color": "#f3e9d2",
+     "finish": "glow",
+     "ghost": true
+    },
+    {
+     "box": [
+      "44.4 mm",
+      "0.74 mm",
+      "4.44 mm"
+     ],
+     "at": [
+      0,
+      "-76.96 mm",
+      "65.12 mm"
+     ],
+     "color": "#35c9a5",
+     "finish": "glow",
+     "ghost": true
+    }
+   ]
+  },
+  "cable": {
+   "on": "design",
+   "at": [
+    0,
+    "tray.ymax",
+    "tray.split_z"
+   ],
+   "material": "rubber",
+   "shapes": [
+    {
+     "tube": [
+      [
+       0,
+       "-3 mm",
+       0
+      ],
+      [
+       0,
+       "8 mm",
+       0
+      ],
+      [
+       "1 mm",
+       "16 mm",
+       "-1.5 mm"
+      ],
+      [
+       "5 mm",
+       "24 mm",
+       "-3.5 mm"
+      ],
+      [
+       "13 mm",
+       "31 mm",
+       "-5.5 mm"
+      ],
+      [
+       "26 mm",
+       "36 mm",
+       "-6 mm"
+      ],
+      [
+       "50 mm",
+       "39 mm",
+       "-6 mm"
+      ],
+      [
+       "80 mm",
+       "39 mm",
+       "-6 mm"
+      ],
+      [
+       "105 mm",
+       "41 mm",
+       "-6 mm"
+      ],
+      [
+       "124 mm",
+       "47 mm",
+       "-6 mm"
+      ],
+      [
+       "137 mm",
+       "58 mm",
+       "-6 mm"
+      ],
+      [
+       "144 mm",
+       "74 mm",
+       "-6 mm"
+      ],
+      [
+       "147 mm",
+       "95 mm",
+       "-6 mm"
+      ],
+      [
+       "149 mm",
+       "130 mm",
+       "-6 mm"
+      ],
+      [
+       "150 mm",
+       "220 mm",
+       "-6 mm"
+      ]
+     ],
+     "d": "4.5 mm",
+     "color": "#2b2b2d",
+     "ghost": true
+    }
+   ]
+  }
+ },
+ "camera": {
+  "from": [
+   "-12 deg",
+   "24 deg"
+  ],
+  "at": [
+   0,
+   "34 mm",
+   "46 mm"
+  ],
+  "span": "292 mm"
+ },
+ "scenes": [
+  {
+   "title": "Grab the gem",
+   "duration": "10 s",
+   "expect": [
+    "design stays upright",
+    "travel of design under 5 mm"
+   ],
+   "inputs": [
+    "tray.width <= 145 mm",
+    "tray.depth <= 66 mm"
+   ],
+   "steps": [
+    {
+     "t": "1 s",
+     "for": "0.4 s",
+     "push": [
+      "start",
+      0,
+      0,
+      "start.top_z"
+     ],
+     "force": [
+      0,
+      0,
+      "-3 N"
+     ],
+     "button": "Press Start"
+    },
+    {
+     "t": "1.25 s",
+     "for": "0.3 s",
+     "change": "title",
+     "opacity": 0
+    },
+    {
+     "t": "2.6 s",
+     "for": "1.5 s",
+     "push": [
+      "dpad",
+      "9 mm",
+      0,
+      "dpad.top_z"
+     ],
+     "force": [
+      0,
+      0,
+      "-3 N"
+     ],
+     "button": "Run right"
+    },
+    {
+     "t": "2.9 s",
+     "for": "1.1 s",
+     "change": "hero",
+     "shift": [
+      "53.28 mm",
+      0,
+      0
+     ]
+    },
+    {
+     "t": "5 s",
+     "for": "0.4 s",
+     "push": [
+      "button_a",
+      0,
+      0,
+      "button_a.top_z"
+     ],
+     "force": [
+      0,
+      0,
+      "-3 N"
+     ],
+     "button": "Jump"
+    },
+    {
+     "t": "5.2 s",
+     "for": "0.35 s",
+     "change": "hero",
+     "shift": [
+      "85.84 mm",
+      0,
+      "44.4 mm"
+     ]
+    },
+    {
+     "t": "5.5 s",
+     "for": "0.15 s",
+     "change": "gem",
+     "opacity": 0
+    },
+    {
+     "t": "5.55 s",
+     "for": "0.2 s",
+     "change": "hero",
+     "shift": [
+      "88.8 mm",
+      0,
+      "37.74 mm"
+     ]
+    },
+    {
+     "t": "7 s",
+     "for": "1.7 s",
+     "push": [
+      "dpad",
+      "-9 mm",
+      0,
+      "dpad.top_z"
+     ],
+     "force": [
+      0,
+      0,
+      "-3 N"
+     ],
+     "button": "Run back"
+    },
+    {
+     "t": "7.3 s",
+     "for": "0.3 s",
+     "change": "hero",
+     "shift": [
+      "53.28 mm",
+      0,
+      0
+     ]
+    },
+    {
+     "t": "7.6 s",
+     "for": "1 s",
+     "change": "hero",
+     "shift": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": "8.6 s",
+     "for": "0.3 s",
+     "change": "gem",
+     "opacity": 1
+    }
+   ]
+  }
+ ]
+}

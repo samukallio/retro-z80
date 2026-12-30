@@ -1,0 +1,47 @@
+partdown 3
+assembly "Retro-Z80 gamepad" {
+  use tray = part("tray.part")
+  use board = part("board.part")
+  use switches = part("switch.part", copies: 8)
+  use chip = part("chip.part")
+  use resistors = part("resistors.part")
+  use capacitor = part("capacitor.part")
+  use lid = part("lid.part")
+  use dpad = part("dpad.part")
+  use button_a = part("button_a.part")
+  use button_b = part("button_b.part")
+  use select = part("pill.part")
+  use start = part("pill.part")
+  use inserts = part("insert.part", copies: 4)
+  use screws = part("screw.part", copies: 4)
+
+  frame pivot_place = place(origin: [-37 mm, -1 mm, 6.7 mm], z: [0, 0, 1])
+  frame a_place = place(origin: [44 mm, 3 mm, 0], z: [0, 0, 1])
+  frame b_place = place(origin: [25 mm, -6 mm, 0], z: [0, 0, 1])
+  frame select_place = place(origin: [-12.5 mm, -12 mm, 0], z: [0, 0, 1])
+  frame start_place = place(origin: [5.5 mm, -12 mm, 0], z: [0, 0, 1])
+
+  joint board_on = fixed(tray.base, board.base, same_way: true)
+  joint switches_on = fixed(board.switch_places, switches.seat, same_way: true)
+  joint chip_on = fixed(board.base, chip.seat, same_way: true)
+  joint resistors_on = fixed(board.base, resistors.seat, same_way: true)
+  joint capacitor_on = fixed(board.base, capacitor.seat, same_way: true)
+  joint lid_on = fixed(tray.base, lid.base, same_way: true)
+  joint inserts_in = fixed(tray.screw_seats, inserts.seat)
+  joint screws_in = fixed(tray.screw_seats, screws.seat)
+  // The switches click after about 0.25 mm
+  joint rock = ball(pivot_place, dpad.pivot_tip, same_way: true, limit: 1.9 deg, twist: false)
+  joint press_a = prismatic(a_place, button_a.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
+  joint press_b = prismatic(b_place, button_b.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
+  joint press_select = prismatic(select_place, select.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
+  joint press_start = prismatic(start_place, start.seat, same_way: true, limit: -0.25..0 mm, at: 0 mm)
+
+  check no_collisions(sweep: [])
+  check clearance(dpad, lid) >= 0.2 mm
+  check clearance(button_a, lid) >= 0.55 mm
+  check clearance(button_b, lid) >= 0.55 mm
+  check clearance(select, lid) >= 0.55 mm
+  check clearance(start, lid) >= 0.55 mm
+  check clearance(chip, lid) >= 0.5 mm
+  check clearance(resistors, lid) >= 0.5 mm
+}

@@ -1,0 +1,32 @@
+partdown 3
+assembly "Retro-Z80 console case" {
+  use tray = part("tray.part")
+  use board = part("board.part")
+  use connectors = part("connectors.part")
+  use module = part("module.part")
+  use lid = part("lid.part")
+  use reset = part("reset_button.part")
+  use power = part("power_switch.part")
+  use rod = part("light_rod.part")
+  use inserts = part("insert.part", copies: 4)
+  use screws = part("screw.part", copies: 4)
+  use feet = part("foot.part", copies: 4)
+
+  joint board_on = fixed(tray.base, board.base, same_way: true)
+  joint connectors_on = fixed(board.base, connectors.base, same_way: true)
+  joint module_on = fixed(board.base, module.base, same_way: true)
+  joint lid_on = fixed(tray.base, lid.base, same_way: true)
+  joint reset_in = fixed(tray.reset_seat, reset.seat)
+  joint power_in = fixed(tray.power_seat, power.seat)
+  joint rod_in = fixed(lid.light_seat, rod.seat, same_way: true)
+  joint inserts_in = fixed(tray.screw_seats, inserts.seat)
+  joint screws_in = fixed(tray.screw_seats, screws.seat)
+  joint feet_on = fixed(tray.feet_at, feet.seat)
+
+  check no_collisions()
+  check clearance(lid, module) >= 3 mm
+  check clearance(lid, connectors) >= 0.3 mm
+  check clearance(tray, connectors) >= 0.3 mm
+  check clearance(power, board) >= 0.3 mm
+  check clearance(reset, board) >= 0.3 mm
+}

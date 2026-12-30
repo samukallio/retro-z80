@@ -1,0 +1,16 @@
+partdown 3
+part "Reset button" {
+  // rough: a typical 12 mm momentary panel switch
+  material "304 stainless"
+  color "#b9bcc0"
+  bought
+  designation "Momentary push button, normally open, 12 mm hole"
+  sketch bezel_plan on xy { bezel = circle(d: 14.5 mm) }
+  bezel = extrude(bezel_plan, 1.8 mm)
+  sketch cap_plan on bezel.top { cap = circle(d: 9 mm) }
+  cap = extrude(cap_plan, 1.4 mm)
+  color cap "#e2a33b"
+  sketch body_plan on xy { body = circle(d: 11.8 mm) }
+  body = extrude(body_plan, 20 mm, down: true)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, -1])
+}

@@ -6,7 +6,7 @@
 
 This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HC and 74AHC series chips for simple glue logic, and ATF22V10C-10PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
 
-For schematics, see the KiCad project under `kicad/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
+For schematics, see the KiCad project under `kicad/console/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
 
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
@@ -123,7 +123,7 @@ The regulator turns the excess voltage into heat, so it needs a heatsink. The bo
 
 The PCB measures 145x120mm and has four layers. The signals are routed on the two outer layers, and the inner layers are ground and +5V planes. All of the parts are through-hole. The connectors for video, audio, the controllers, and power are along the left edge, and there are four mounting holes for M3 screws.
 
-The project library `kicad/custom.pretty/` contains the footprints that KiCad does not have: the RCA jacks for audio and video (Kobiconn 156-009x-E series), the DE-9 sockets (MH Connectors MHDR-09FNS series), the regulator with its heatsink, and 100nF axial capacitors with a 7.62mm lead spacing. 3D models of the RCA jacks, the barrel jack, and the heatsink are in `kicad/custom.3dshapes/`.
+The project library `kicad/console/custom.pretty/` contains the footprints that KiCad does not have: the RCA jacks for audio and video (Kobiconn 156-009x-E series), the DE-9 sockets (MH Connectors MHDR-09FNS series), the regulator with its heatsink, and 100nF axial capacitors with a 7.62mm lead spacing. 3D models of the RCA jacks, the barrel jack, and the heatsink are in `kicad/console/custom.3dshapes/`.
 
 ## Video Timing
 

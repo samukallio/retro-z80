@@ -22,11 +22,11 @@ emulator.exe tetris.bin
 | Up | Arrow key | Drop to the floor |
 | A | Space | Rotate clockwise |
 | B | Enter | Rotate counterclockwise |
-| Select | - | Hold: put the piece aside, or swap it with the one that is there |
+| Select | Backspace | Hold: put the piece aside, or swap it with the one that is there |
 | Start | P | Pause. B then leaves the game |
 
-The emulator has no key for Select and no second controller, so holding pieces and *VS PLAYER 2* only
-work on the real machine.
+In the emulator, the second controller is W, A, S and D for the directions, F for A, G for B, R for
+Start, and T for Select.
 
 In the menu, up and down select a line, left and right change its option, and A or Start begins. After
 20 seconds without a button, the computer shows how to play.

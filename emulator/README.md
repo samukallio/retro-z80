@@ -4,8 +4,8 @@
 
 This is a software emulator for the hardware, built using the Z80Ex CPU emulator library.
 The video circuit is emulated in a high-level way, enough to support VRAM scrolling, but
-not cycle-accurate by any means. Controller 1 is mapped to the keyboard (see below for the
-keybindings), and controller 2 is not connected. Simple save-state support is implemented.
+not cycle-accurate by any means. Both controllers are mapped to the keyboard (see below for the
+keybindings). Simple save-state support is implemented.
 The three audio voices are emulated, including the filter in the audio mixer, but only modes 2
 and 3 of the timer are supported. Values written to I/O port `$18` are printed to the console
 together with the current cycle within the frame, which is useful for debugging and profiling.
@@ -20,10 +20,14 @@ emulator ../software/plumb/plumb.bin
 
 ## Controls
 
-* Directional: Up/Down/Left/Right
-* Action: Space
-* Select: Enter
-* Start: P
+| | Controller 1 | Controller 2 |
+| --- | --- | --- |
+| Directions | Arrow keys | W, A, S, D |
+| A | Space | F |
+| B | Enter | G |
+| Start | P | R |
+| Select | Backspace | T |
+
 * Save state: F1
 * Load state: F2
 

@@ -557,14 +557,25 @@ int main(int argc, char** argv)
 		}
 
 		const u8* keys = SDL_GetKeyboardState(nullptr);
+		// Left, right, up, down, A, B, start, select.
 		m->controller_buttons[0]
-			= (keys[SDL_SCANCODE_LEFT]   << 0)
-			| (keys[SDL_SCANCODE_RIGHT]  << 1)
-			| (keys[SDL_SCANCODE_UP]     << 2)
-			| (keys[SDL_SCANCODE_DOWN]   << 3)
-			| (keys[SDL_SCANCODE_SPACE]  << 4)
-			| (keys[SDL_SCANCODE_RETURN] << 5)
-			| (keys[SDL_SCANCODE_P]      << 6);
+			= (keys[SDL_SCANCODE_LEFT]      << 0)
+			| (keys[SDL_SCANCODE_RIGHT]     << 1)
+			| (keys[SDL_SCANCODE_UP]        << 2)
+			| (keys[SDL_SCANCODE_DOWN]      << 3)
+			| (keys[SDL_SCANCODE_SPACE]     << 4)
+			| (keys[SDL_SCANCODE_RETURN]    << 5)
+			| (keys[SDL_SCANCODE_P]         << 6)
+			| (keys[SDL_SCANCODE_BACKSPACE] << 7);
+		m->controller_buttons[1]
+			= (keys[SDL_SCANCODE_A] << 0)
+			| (keys[SDL_SCANCODE_D] << 1)
+			| (keys[SDL_SCANCODE_W] << 2)
+			| (keys[SDL_SCANCODE_S] << 3)
+			| (keys[SDL_SCANCODE_F] << 4)
+			| (keys[SDL_SCANCODE_G] << 5)
+			| (keys[SDL_SCANCODE_R] << 6)
+			| (keys[SDL_SCANCODE_T] << 7);
 
 		if (running) {
 			// Run for one frame.

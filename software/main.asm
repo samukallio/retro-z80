@@ -52,8 +52,9 @@ INPUT_SELECT:           equ 7
 ; I/O ports.  Every device occupies four consecutive ports.
 INPUT_LATCH_PORT:       equ $00     ; Read to latch the controller buttons.
 INPUT_DATA_PORT:        equ $04     ; Read one button per controller, and shift.
-OUTPUT_PORT:            equ $08     ; Output register.
-TIMER_PORT:             equ $0C     ; 82C54 timer (audio).
+CONTROL_PORT:           equ $08     ; Control register, bits 0-2 enable voices.
+TIMER_PORT:             equ $0C     ; 82C54 timer (audio), counters 0-2.
+TIMER_CONTROL_PORT:     equ $0F     ; 82C54 control word.
 DEBUG_PORT:             equ $18     ; No device, writes are for debugging only.
 ROM_DISABLE_PORT:       equ $1C     ; Write to switch from ROM to RAM.
 
@@ -118,6 +119,17 @@ boot:
     ; An NMI may occur during the copy, so disable the custom handler first.
     xor a
     ld (nmi_handler_enable), a
+
+    ; The state of the audio hardware is undefined after power-up.  Silence all
+    ; voices, and set the counters to mode 3 (square wave).  A counter does not
+    ; run until its frequency has been written.
+    out (CONTROL_PORT), a
+    ld a, $36
+    out (TIMER_CONTROL_PORT), a
+    ld a, $76
+    out (TIMER_CONTROL_PORT), a
+    ld a, $B6
+    out (TIMER_CONTROL_PORT), a
 
     ; Copy the ROM into the RAM underneath it.  Both are at the same address,
     ; so the source and the destination are the same.
@@ -194,6 +206,7 @@ include "common.asm"
 include "tetris.asm"
 include "pong.asm"
 include "twister.asm"
+include "sound.asm"
 
 if $ > PROGRAM_BASE + PROGRAM_SIZE
     .error "Maximum program size exceeded!"

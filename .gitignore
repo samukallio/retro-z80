@@ -1,24 +1,26 @@
 # KiCad
-hardware/kicad/*.000
-hardware/kicad/*.bak
-hardware/kicad/*.bck
-hardware/kicad/*.lck
-hardware/kicad/*.kicad_pcb-bak
-hardware/kicad/*.kicad_sch-bak
-hardware/kicad/*-backups
-hardware/kicad/*.kicad_prl
-hardware/kicad/*.sch-bak
-hardware/kicad/*~
-hardware/kicad/_autosave-*
-hardware/kicad/*.tmp
-hardware/kicad/*-save.pro
-hardware/kicad/*-save.kicad_pcb
-hardware/kicad/fp-info-cache
-hardware/kicad/*.net
-hardware/kicad/*.dsn
-hardware/kicad/*.ses
-hardware/kicad/*.xml
-hardware/kicad/*.csv
+hardware/**/*.000
+hardware/**/*.bak
+hardware/**/*.bck
+hardware/**/*.lck
+hardware/**/*.kicad_pcb-bak
+hardware/**/*.kicad_sch-bak
+hardware/**/*-backups
+hardware/**/*.kicad_prl
+hardware/**/*.sch-bak
+hardware/**/*~
+hardware/**/_autosave-*
+hardware/**/#auto_saved_files#
+hardware/**/*.tmp
+hardware/**/*-save.pro
+hardware/**/*-save.kicad_pcb
+hardware/**/fp-info-cache
+hardware/**/*.net
+hardware/**/*.dsn
+hardware/**/*.ses
+hardware/**/*.xml
+hardware/**/*.csv
+hardware/**/production/
 
 # WinCUPL
 hardware/cupl/*.doc
@@ -35,5 +37,4 @@ emulator/*.exe
 emulator/*.pdb
 emulator/state.dat
 emulator/build
-emulator/sdl2/*
-!emulator/sdl2/.empty
+emulator/sdl2/

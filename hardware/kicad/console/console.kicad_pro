@@ -511,7 +511,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "z80.kicad_pro",
+    "filename": "console.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -684,8 +684,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "z80.kicad_sch",
-        "name": "z80",
+        "filename": "console.kicad_sch",
+        "name": "console",
         "uuid": "e635fd40-7872-489d-b4ac-a8bdba56f94e"
       }
     ],
@@ -695,7 +695,7 @@
   "sheets": [
     [
       "e635fd40-7872-489d-b4ac-a8bdba56f94e",
-      "z80"
+      "console"
     ],
     [
       "93e51b80-fbd8-4716-a210-3995d67427c9",

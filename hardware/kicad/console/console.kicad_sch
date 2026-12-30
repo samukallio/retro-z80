@@ -2483,7 +2483,7 @@
 			(uuid "8ed91426-d6fe-4f89-9f57-1333b412f84e")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR015")
 					(unit 1)
@@ -2576,7 +2576,7 @@
 			(uuid "7020befc-3715-4a8c-9816-234cc6bb64da")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "C24")
 					(unit 1)
@@ -2669,7 +2669,7 @@
 			(uuid "869681b5-a63e-4367-9932-74917a8b6f62")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "C23")
 					(unit 1)
@@ -2747,7 +2747,7 @@
 			(uuid "7cf91704-0ad6-4ba7-a7a1-92d1ae88ff0c")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR024")
 					(unit 1)
@@ -2825,7 +2825,7 @@
 			(uuid "ea73b0c0-944b-44ee-bc28-d2ad02ed334d")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR013")
 					(unit 1)
@@ -2903,7 +2903,7 @@
 			(uuid "c349675f-249a-43d5-85dc-72cdd1c57ff8")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR025")
 					(unit 1)
@@ -2981,7 +2981,7 @@
 			(uuid "8e689cd0-d8a9-400f-8db1-525ca4eba413")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR026")
 					(unit 1)
@@ -3066,7 +3066,7 @@
 			(uuid "127dd774-3f76-4194-874b-292aa121bc87")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "U18")
 					(unit 1)
@@ -3159,7 +3159,7 @@
 			(uuid "d47202b1-4bff-456e-aac8-5673d5b8ce20")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "C21")
 					(unit 1)
@@ -3238,7 +3238,7 @@
 			(uuid "82c51b38-f12d-4c57-bf12-3c53fe29db11")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR070")
 					(unit 1)
@@ -3316,7 +3316,7 @@
 			(uuid "16904ba0-6dbc-48c0-8b37-91c4b399bd58")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR012")
 					(unit 1)
@@ -3420,7 +3420,7 @@
 			(uuid "0574cd68-46bb-48da-bdd3-e2ec8f160c0b")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "D1")
 					(unit 1)
@@ -3511,7 +3511,7 @@
 			(uuid "63781bd8-5411-4a30-836f-43249d35bc5d")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "D2")
 					(unit 1)
@@ -3604,7 +3604,7 @@
 			(uuid "5946da12-c9b9-4567-bce2-77e3b97d7cb2")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "R10")
 					(unit 1)
@@ -3697,7 +3697,7 @@
 			(uuid "30ef145e-e8b2-47c8-a9d2-5d0eb9bb2764")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "C22")
 					(unit 1)
@@ -3789,7 +3789,7 @@
 			(uuid "32f17230-d3b4-45fa-a5ad-f20d16778fc4")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "J6")
 					(unit 1)
@@ -3869,7 +3869,7 @@
 			(uuid "aed1f9a7-c574-4cb0-9023-3345541fdba0")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "J5")
 					(unit 1)
@@ -3947,7 +3947,7 @@
 			(uuid "b9d0dcb6-8616-49af-beb9-7392fa5244f2")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR010")
 					(unit 1)
@@ -4026,7 +4026,7 @@
 			(uuid "cb476d83-41e4-442c-86a2-c69c296c3114")
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(reference "#PWR073")
 					(unit 1)
@@ -4172,7 +4172,7 @@
 			)
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(page "3")
 				)
@@ -4398,7 +4398,7 @@
 			)
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(page "2")
 				)
@@ -4554,7 +4554,7 @@
 			)
 		)
 		(instances
-			(project "z80"
+			(project "console"
 				(path "/e635fd40-7872-489d-b4ac-a8bdba56f94e"
 					(page "4")
 				)

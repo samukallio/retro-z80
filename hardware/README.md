@@ -6,7 +6,7 @@
 
 This document describes the hardware design of the machine in detail. Aside from the Z80 CPU, the design uses common 55ns SRAM and 150ns EEPROM memory chips, 74HC and 74AHC series chips for simple glue logic, and ATF22V10C-10PU programmable logics (PLDs) for more complex timing and control logic. The use of PLDs in particular makes the design relatively compact: the breadboard prototype fits on four 63-row solderless breadboards. The ATF22V10 is compatible with the (discontinued) Lattice GAL22V10 introduced in the 1980s. All of the chips used in the project are roughly contemporaneous, which was one of the design goals of the project.
 
-For schematics, see the KiCad project under `kicad/console/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`z80.svg`), the main sheet (`z80-main.svg`), the video sheet (`z80-video.svg`), and the peripheral sheet (`z80-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
+For schematics, see the KiCad project under `kicad/console/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`console.svg`), the main sheet (`console-main.svg`), the video sheet (`console-video.svg`), and the peripheral sheet (`console-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
 
 The KiCad project for the PCB of the controllers is under `kicad/gamepad/`.
 

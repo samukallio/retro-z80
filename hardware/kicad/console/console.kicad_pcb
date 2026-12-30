@@ -3594,7 +3594,7 @@
 		(property ki_fp_filters "BarrelJack*")
 		(path "/eb5b18b6-d6e3-4a7c-91a6-e8a1bd5e2ffb")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -5578,7 +5578,7 @@
 		(property ki_fp_filters "CP_*")
 		(path "/6a08ccb2-1a81-426c-ba88-d3b3534cdd00")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -8018,7 +8018,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/ad92e6ac-ea3d-4d51-8b36-2b79ded24150")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -11206,7 +11206,7 @@
 		(property ki_fp_filters "CP_*")
 		(path "/204fa307-d5dc-4a4c-b3b7-8581fe7eba28")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14166,7 +14166,7 @@
 		(property ki_fp_filters "Connector*:*_1x??_*")
 		(path "/b2f466d0-e298-434b-ab3a-05ceecb7ab12")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -14707,7 +14707,7 @@
 		(property ki_fp_filters "R_*")
 		(path "/a6a88621-0de4-4c3c-b9d9-0f3766ac5bd8")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -16437,7 +16437,7 @@
 		(property ki_fp_filters "LED* LED_SMD:* LED_THT:*")
 		(path "/8d035aab-eb58-4477-9e28-fbc52524a167")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -18566,7 +18566,7 @@
 		(property ki_fp_filters "C_*")
 		(path "/20fb3140-3ad0-4ad3-88f8-277b04de9260")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -18963,7 +18963,7 @@
 		(property ki_fp_filters "D*DO?41*")
 		(path "/8e8ba020-5c0f-4467-88ee-3eb2781cfd8f")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")
@@ -19624,7 +19624,7 @@
 		(property ki_fp_filters "TO?252* TO?263* TO?220*")
 		(path "/62230657-28ad-4982-8f33-c14de6a7a6de")
 		(sheetname "/")
-		(sheetfile "z80.kicad_sch")
+		(sheetfile "console.kicad_sch")
 		(units
 			(unit
 				(name "A")

@@ -472,11 +472,13 @@ void load_state(Machine* m, char const* path)
 	fclose(file);
 }
 
-int main()
+int main(int argc, char** argv)
 {
-	FILE* file = fopen("../software/image.bin", "rb");
+	// The ROM image may be given on the command line.
+	char const* path = argc > 1 ? argv[1] : "../software/image.bin";
+	FILE* file = fopen(path, "rb");
 	if (!file) {
-		printf("cannot open image.bin\n");
+		printf("cannot open %s\n", path);
 		return -1;
 	}
 
@@ -561,7 +563,8 @@ int main()
 			| (keys[SDL_SCANCODE_UP]     << 2)
 			| (keys[SDL_SCANCODE_DOWN]   << 3)
 			| (keys[SDL_SCANCODE_SPACE]  << 4)
-			| (keys[SDL_SCANCODE_RETURN] << 5);
+			| (keys[SDL_SCANCODE_RETURN] << 5)
+			| (keys[SDL_SCANCODE_P]      << 6);
 
 		if (running) {
 			// Run for one frame.

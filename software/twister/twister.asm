@@ -26,7 +26,7 @@ twister_x4:                     ds 1    ; X position of the fourth corner.
 twister_vram_cursor:            ds 2    ; Next VRAM destination address.
 twister_vram_buffer:            ds TWISTER_VRAM_BUFFER_SIZE
 
-TWISTER_RAM_SIZE:               equ $ - PONG_RAM_BASE
+TWISTER_RAM_SIZE:               equ $ - TWISTER_RAM_BASE
 
 if TWISTER_RAM_SIZE > GAME_RAM_SIZE
     .error "Out of game RAM space!"

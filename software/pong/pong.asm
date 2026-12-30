@@ -388,9 +388,9 @@ pong_initialize:
     call draw_rounded_rectangle
 
     ; Clear RAM.
-    ld bc, TETRIS_RAM_SIZE - 1
-    ld de, TETRIS_RAM_BASE + 1
-    ld hl, TETRIS_RAM_BASE
+    ld bc, PONG_RAM_SIZE - 1
+    ld de, PONG_RAM_BASE + 1
+    ld hl, PONG_RAM_BASE
     ld (hl), 0
     ldir
 

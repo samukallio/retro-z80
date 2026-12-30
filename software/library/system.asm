@@ -1,3 +1,11 @@
+;
+;   Everything that a program needs to start: the memory map, the I/O ports, the
+;   character data, the interrupt vectors, and the code that runs after a reset.
+;
+;   Include this file first.  The program follows it, and begins with the label
+;   "main".
+;
+
 ; --- Constants ---------------------------------------------------------------
 
 ; Physical memory map.
@@ -71,7 +79,7 @@ endif
 
 org FONT_BASE
 
-include "font.asm"
+include "library/font.asm"
 
 ; --- Zero Page ---------------------------------------------------------------
 
@@ -198,16 +206,3 @@ endif
 ; --- Program -----------------------------------------------------------------
 
 org PROGRAM_BASE
-
-main:
-    jp tetris_main
-
-include "common.asm"
-include "tetris.asm"
-include "pong.asm"
-include "twister.asm"
-include "sound.asm"
-
-if $ > PROGRAM_BASE + PROGRAM_SIZE
-    .error "Maximum program size exceeded!"
-endif

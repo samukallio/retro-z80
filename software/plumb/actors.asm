@@ -1409,10 +1409,10 @@ touch_player:
     ld a, (ix+O_TYPE)
     cp T_BOSS
     jp z, stomp_boss
+    call kill_enemy
     ld a, (perk_heavy)
     or a
     call nz, shockwave
-    call kill_enemy
     ld a, SFX_STOMP
     jp play_sfx
 _hurt:
@@ -1481,7 +1481,8 @@ _full:
     ld a, SFX_BANK
     jp play_sfx
 
-; Heavy boots: a stomp also hurts whatever is close to it.
+; Heavy boots: a stomp also hurts whatever is close to it.  The enemy IX that was
+; stomped is an explosion by now, so it is left alone.
 shockwave:
     ld e, (ix+O_X)
     ld d, (ix+O_Y)
@@ -1497,7 +1498,6 @@ _enemy:
     jr nc, _next
     ld a, (ix+O_X)
     sub e
-    jr z, _next                 ; This one is being stomped.
     add a, c
     cp 97
     jr nc, _next

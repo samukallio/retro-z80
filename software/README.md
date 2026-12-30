@@ -11,6 +11,7 @@ written directly in Z80 assembly to make efficient use of the limited resources 
 | [`twister/`](twister/) | Twister, an animated graphics effect |
 | [`sound/`](sound/) | Test of the audio hardware |
 | [`plumb/`](plumb/) | Plumb Bob, a falling shooter, which does not use the library and has its own build script |
+| [`shrike/`](shrike/) | Shrike, a vertically scrolling shooter, built like Plumb Bob |
 
 The common library includes routines for basic video handling (clearing the screen, drawing characters
 and numbers), controller input, arithmetic, and pseudorandom number generation.

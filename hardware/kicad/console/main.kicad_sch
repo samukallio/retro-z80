@@ -2064,7 +2064,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Memory_ROM_SK:AT28C64B"
+		(symbol "custom:AT28C256"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -2080,7 +2080,7 @@
 					)
 				)
 			)
-			(property "Value" "AT28C64B"
+			(property "Value" "AT28C256"
 				(at 8.89 19.05 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2090,7 +2090,7 @@
 					)
 				)
 			)
-			(property "Footprint" ""
+			(property "Footprint" "Package_DIP:DIP-28_W15.24mm_Socket_LongPads"
 				(at -27.94 20.32 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2112,7 +2112,7 @@
 					)
 				)
 			)
-			(property "Description" "Parallel EEPROM with Page Write and Software Data Protection"
+			(property "Description" "32K x 8 parallel EEPROM. The AT28C64B also fits, its pins 1 and 26 are not connected."
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2123,16 +2123,34 @@
 					)
 				)
 			)
-			(symbol "AT28C64B_1_1"
+			(symbol "AT28C256_1_1"
 				(rectangle
 					(start -10.16 17.78)
-					(end 10.16 -17.78)
+					(end 10.16 -22.86)
 					(stroke
 						(width 0)
 						(type default)
 					)
 					(fill
 						(type background)
+					)
+				)
+				(pin input line
+					(at -12.7 -20.32 0)
+					(length 2.54)
+					(name "A14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
 					)
 				)
 				(pin input line
@@ -2352,7 +2370,7 @@
 					)
 				)
 				(pin power_in line
-					(at 0 -20.32 90)
+					(at 0 -25.4 90)
 					(length 2.54)
 					(name "VSS"
 						(effects
@@ -2560,6 +2578,24 @@
 						)
 					)
 					(number "25"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 -17.78 0)
+					(length 2.54)
+					(name "A13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "26"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -5465,6 +5501,24 @@
 		(uuid "ef3f8606-dd87-4f3b-90b4-a3ac78af92f6")
 	)
 	(bus_entry
+		(at 45.72 240.03)
+		(size -2.54 -2.54)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7a018be5-1687-4fc6-b9e2-64b6edc61487")
+	)
+	(bus_entry
+		(at 45.72 242.57)
+		(size -2.54 -2.54)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7733ced9-3be1-4a0d-b57e-3639c64eaf3d")
+	)
+	(bus_entry
 		(at 88.9 151.13)
 		(size 2.54 2.54)
 		(stroke
@@ -6089,6 +6143,26 @@
 			(type default)
 		)
 		(uuid "3b00e4ec-944e-47fc-b289-abe0facb5b30")
+	)
+	(bus
+		(pts
+			(xy 43.18 234.95) (xy 43.18 237.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1a181a13-2c0d-4590-bf3f-83557a442ecf")
+	)
+	(bus
+		(pts
+			(xy 43.18 237.49) (xy 43.18 240.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "01b8066c-a213-4cd4-8e46-b627fa7bda07")
 	)
 	(bus
 		(pts
@@ -7509,6 +7583,26 @@
 			(type default)
 		)
 		(uuid "c36df889-d74b-46d8-b11d-b00c9b815302")
+	)
+	(wire
+		(pts
+			(xy 45.72 240.03) (xy 50.8 240.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4d6e79fd-c866-4ce7-8710-05c8b0c6d785")
+	)
+	(wire
+		(pts
+			(xy 45.72 242.57) (xy 50.8 242.57)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "43e2601e-73ac-4d2b-a471-84e54d127bd7")
 	)
 	(bus
 		(pts
@@ -9160,6 +9254,26 @@
 		)
 		(uuid "b2b20595-a07f-4e98-8f17-3f5b837f154c")
 	)
+	(label "A13"
+		(at 45.72 240.03 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c79cc7f0-4065-4aab-881f-4139a1dce4f2")
+	)
+	(label "A14"
+		(at 45.72 242.57 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ebd5cefb-0264-476b-aa77-5713e40467a0")
+	)
 	(label "~{IORQ}"
 		(at 144.78 165.1 180)
 		(effects
@@ -10153,7 +10267,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Memory_ROM_SK:AT28C64B")
+		(lib_id "custom:AT28C256")
 		(at 63.5 222.25 0)
 		(unit 1)
 		(body_style 1)
@@ -10306,6 +10420,12 @@
 		)
 		(pin "17"
 			(uuid "b01cefc5-d39c-4678-8e6b-433beb8b46fb")
+		)
+		(pin "1"
+			(uuid "9ee69351-fe26-456f-97d9-0d67a97d3ebe")
+		)
+		(pin "26"
+			(uuid "7e05ecd3-ef94-4184-ac0b-b4ccee938299")
 		)
 		(instances
 			(project "z80"
@@ -13085,7 +13205,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 63.5 242.57 0)
+		(at 63.5 247.65 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -13095,7 +13215,7 @@
 		(dnp no)
 		(uuid "9aca0a44-06f0-4b64-9475-24ceab569b4e")
 		(property "Reference" "#PWR019"
-			(at 63.5 248.92 0)
+			(at 63.5 254 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13106,7 +13226,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 63.5 246.38 0)
+			(at 63.5 251.46 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -13116,7 +13236,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 63.5 242.57 0)
+			(at 63.5 247.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13127,7 +13247,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 242.57 0)
+			(at 63.5 247.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13138,7 +13258,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 63.5 242.57 0)
+			(at 63.5 247.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

@@ -5727,6 +5727,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C511617"
+			(at 62.23 30.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "b3cc7f13-80e9-4ce3-8893-be0f446feb7e")
 		)
@@ -6120,6 +6131,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C52205054"
+			(at 114.3 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "318508ca-5236-41cd-9d72-a1e1af3deba4")
 		)
@@ -6144,7 +6166,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(fields_autoplaced yes)
 		(uuid "1d2ba90d-3ce1-4c84-a5bf-8053105810e7")
 		(property "Reference" "J2"
@@ -6281,6 +6303,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903232"
+			(at 82.55 130.81 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c3c85145-328a-45dd-97e6-21f14fe02345")
 		)
@@ -6350,6 +6383,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 234.95 35.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2903232"
 			(at 234.95 35.56 0)
 			(hide yes)
 			(show_name no)
@@ -6595,6 +6639,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903232"
+			(at 82.55 143.51 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "284e85ca-a1f4-432c-8ff7-0d9f6e50a122")
 		)
@@ -6674,6 +6729,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903231"
+			(at 176.53 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4b9290b2-da2d-4ba6-b03c-31cd49b61f22")
 		)
@@ -6698,7 +6764,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "461fc7b3-9768-4012-80cf-e8c1aa36cc89")
 		(property "Reference" "J4"
 			(at 250.698 36.576 0)
@@ -6849,6 +6915,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 228.6 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2903231"
 			(at 228.6 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -7095,6 +7172,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903245"
+			(at 101.6 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "ac4843e3-ac43-42f0-9aa5-28043f46e360")
 		)
@@ -7241,6 +7329,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 184.15 35.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2903232"
 			(at 184.15 35.56 0)
 			(hide yes)
 			(show_name no)
@@ -7399,6 +7498,17 @@
 			)
 		)
 		(property "Description" "CHMOS Programmable Interval Timer, PDIP-24"
+			(at 57.15 128.27 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2874015"
 			(at 57.15 128.27 0)
 			(hide yes)
 			(show_name no)
@@ -7709,6 +7819,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903231"
+			(at 228.6 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "722822e4-8f5f-4f2a-bc4a-22501ecd2a5a")
 		)
@@ -7789,6 +7910,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2903231"
+			(at 176.53 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "33814fe0-92f0-4c71-809f-55a378656b79")
 		)
@@ -7813,7 +7945,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "7cf858a5-40a3-4807-8461-9377fd05dfdc")
 		(property "Reference" "U17"
 			(at 59.69 34.29 0)
@@ -8180,7 +8312,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(uuid "887641d5-77dd-436a-80eb-038e35cb4877")
 		(property "Reference" "J3"
 			(at 199.644 36.83 0)
@@ -8576,6 +8708,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C2328"
+			(at 129.54 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "95455566-9889-4c93-a3a3-6e279927f6b0")
 		)
@@ -8787,6 +8930,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C511617"
+			(at 135.89 30.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "02fb84d0-fa24-4f30-9ae0-43af5927dc1e")
 		)
@@ -8856,6 +9010,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 82.55 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2903232"
 			(at 82.55 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -9014,6 +9179,17 @@
 			)
 		)
 		(property "Description" "Polarized capacitor"
+			(at 127 118.11 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C503219"
 			(at 127 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -9258,6 +9434,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C511617"
+			(at 63.5 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "2"
 			(uuid "92052fcb-d093-4a52-af99-9db55c40c112")
 		)
@@ -9404,6 +9591,17 @@
 			)
 		)
 		(property "Description" "Resistor"
+			(at 139.7 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2903230"
 			(at 139.7 127 0)
 			(hide yes)
 			(show_name no)

@@ -2558,6 +2558,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C42378689"
+			(at 133.35 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "ec07dd02-0985-48b2-8e0c-244e96bec3a1")
 		)
@@ -2630,6 +2641,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 120.65 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C3034535"
 			(at 120.65 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -2976,7 +2998,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(fields_autoplaced yes)
 		(uuid "62230657-28ad-4982-8f33-c14de6a7a6de")
 		(property "Reference" "U18"
@@ -3109,6 +3131,17 @@
 			)
 		)
 		(property "Description" "Polarized capacitor"
+			(at 82.55 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C42378689"
 			(at 82.55 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -3369,6 +3402,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C52034660"
+			(at 171.45 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c0b0e864-b32c-4314-8e7f-5990127205b6")
 		)
@@ -3439,6 +3483,17 @@
 			)
 		)
 		(property "Description" "40V 1A Schottky Barrier Rectifier Diode, DO-41"
+			(at 69.85 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C402218"
 			(at 69.85 38.1 0)
 			(hide yes)
 			(show_name no)
@@ -3531,6 +3586,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C713986"
+			(at 171.45 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "e1543cbc-d5e0-482a-b3e6-b87a8d09a3e2")
 		)
@@ -3603,6 +3669,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor"
+			(at 95.25 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C600436"
 			(at 95.25 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -3694,6 +3771,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C293316"
+			(at 55.88 30.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3a3bd0ec-3077-4cd0-9ada-7d7e058de1d9")
 		)
@@ -3718,7 +3806,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp no)
+		(dnp yes)
 		(fields_autoplaced yes)
 		(uuid "eb5b18b6-d6e3-4a7c-91a6-e8a1bd5e2ffb")
 		(property "Reference" "J5"

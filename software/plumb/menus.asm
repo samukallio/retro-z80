@@ -416,9 +416,11 @@ _text:
     pop bc
     inc c
     inc c
+    inc b                       ; Indent the description.
     push bc
     call draw_text
     pop bc
+    dec b
     inc c
     inc c
     inc c

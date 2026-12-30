@@ -1,31 +1,37 @@
 # Software
 
-The software consists of several independent programs and a common library of subroutines, all
-written directly in Z80 assembly to make efficient use of the limited resources on the machine.
+The software is written directly in Z80 assembly to make efficient use of the limited resources on the
+machine.
 
 | Directory | Contents |
 | --- | --- |
-| [`library/`](library/) | Startup code, common subroutines and character data |
-| [`tetris/`](tetris/) | Tetris |
-| [`pong/`](pong/) | Pong |
-| [`twister/`](twister/) | Twister, an animated graphics effect |
-| [`sound/`](sound/) | Test of the audio hardware |
-| [`plumb/`](plumb/) | Plumb Bob, a falling shooter, which does not use the library and has its own build script |
+| [`plumb/`](plumb/) | Plumb Bob, a falling shooter |
 | [`shrike/`](shrike/) | Shrike, a vertically scrolling shooter, built like Plumb Bob |
+| [`library/`](library/) | Character data used by the build scripts of the games |
+| [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
+
+Each game has its own build script, which is described in its `README.md`. The rest of this document is
+about the programs in the archive.
+
+## Archive
+
+The archive contains several programs and a common library of subroutines, which are all assembled into
+one image. `main.asm` contains the startup code, and starts Tetris. To start another program, change the
+jump at the label `main` to `pong_main`, `twister_main` or `sound_main`.
 
 The common library includes routines for basic video handling (clearing the screen, drawing characters
 and numbers), controller input, arithmetic, and pseudorandom number generation.
 
-## Assembling
+### Assembling
 
 The code is developed using the Pasmo Z80 assembler. The assembled binary image corresponds directly
 to the memory map of the system, with the first 8 kilobytes mapped to ROM, and the next 8 kilobytes
 mapped to RAM. The code can be built in two modes: ROM mode or RAM mode. In ROM mode, all of the
 program code is assembled into the ROM section of the image, and the RAM section is left empty. The
 first 8 kilobytes of the image can then be programmed into the EEPROM for standalone operation. To
-assemble a program in ROM mode, do this in the `software/` directory (here for Tetris):
+assemble the code in ROM mode, do this in the `software/archive/` directory:
 ```
-$ pasmo --alocal tetris/main.asm image.bin
+$ pasmo --alocal main.asm ../image.bin
 ```
 
 In RAM mode, most of the code is placed in the RAM section of the image. The ROM section contains only
@@ -35,5 +41,9 @@ bootloader, the ROM section of the image need only be programmed once into the E
 then proceed by using the external programmer to upload the code directly into RAM, without the need to
 remove the EEPROM chip for reprogramming. To assemble the code in RAM mode, do:
 ```
-$ pasmo --alocal --equ USE_LOADER tetris/main.asm image.bin
+$ pasmo --alocal --equ USE_LOADER main.asm ../image.bin
 ```
+
+All of the programs together are too large for RAM mode, so first remove the `include` lines of the
+programs that you don't need from `main.asm`. Also, the bootloader has not been adapted to the current
+controller input hardware yet, so it does not work at the moment.

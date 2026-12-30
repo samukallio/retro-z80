@@ -224,7 +224,7 @@ org $0000
     ld sp, STACK_TOP
     jp boot
 
-org $0066
+    ds $0066 - $
 
 ; The vertical blank interrupt puts a finished frame on the screen, and then
 ; runs the sound.  Everything that touches the VRAM is here.
@@ -354,40 +354,11 @@ _row:
     jr nz, _row
     ret
 
-reverse_bits:
-    push bc
-    ld b, 8
-_loop:
-    rrca
-    rl c
-    djnz _loop
-    ld a, c
-    pop bc
-    ret
+include "../library/reverse_bits.asm"
 
 ; --- Utilities ---------------------------------------------------------------
 
-; Pseudorandom number in A.
-random:
-    push hl
-    ld hl, (seed)
-    ld a, h
-    rra
-    ld a, l
-    rra
-    xor h
-    ld h, a
-    ld a, l
-    rra
-    ld a, h
-    rra
-    xor l
-    ld l, a
-    xor h
-    ld h, a
-    ld (seed), hl
-    pop hl
-    ret
+include "../library/random.asm"
 
 ; Random number from 0 to B - 1 in A (B < 128).
 random_below:
@@ -415,25 +386,7 @@ _skip:
     pop hl
     ret
 
-read_input:
-    in a, (INPUT_LATCH_PORT)
-    ld b, 8
-_bit:
-    in a, (INPUT_DATA_PORT)
-    rra
-    rl c
-    djnz _bit
-    ld a, c
-    cpl
-    ld hl, input_state
-    ld c, (hl)
-    ld (hl), a
-    ld b, a
-    ld a, c
-    cpl
-    and b
-    ld (input_pressed), a
-    ret
+include "../library/read_input.asm"
 
 ; Wait until the finished frame has been shown.
 wait_frame:
@@ -1398,7 +1351,6 @@ include "actors.asm"
 include "sound.asm"
 include "menus.asm"
 include "gfx.asm"
-include "font.asm"
 
 code_end:
 if $ > MIRROR

@@ -1,4 +1,4 @@
-"""Compressor for the format described in loader.asm.  Needs NumPy.
+"""Compressor for the format described in ../loader.asm.  Needs NumPy.
 
 It finds the smallest possible result, in the same way as the optimal parser of
 ZX0: for every offset, it keeps the cheapest path that ends with a copy from there.
@@ -74,6 +74,7 @@ def parse(data):
 
 
 def pack(data):
+    """The format is described in loader.asm."""
     out = bytearray(); position = left = 0
 
     def bit(b):
@@ -82,10 +83,9 @@ def pack(data):
         left -= 1
         out[position] |= b << left
 
-    def gamma(v, skip=0):
-        bits = [b for k in range(v.bit_length() - 2, -1, -1) for b in (0, v >> k & 1)] + [1]
+    def gamma(v, skip=0, invert=0):
+        bits = [b for k in range(v.bit_length() - 2, -1, -1) for b in (0, v >> k & 1 ^ invert)] + [1]
         for b in bits[skip:]: bit(b)
-        return bits[0]
 
     last, literals = 1, True
     for start, length, offset in parse(data):
@@ -95,17 +95,17 @@ def pack(data):
         elif offset == last and literals:
             bit(0); gamma(length)
         else:
-            bit(1); gamma((offset - 1 >> LOW) + 1)
-            if LOW == 7: out.append((offset - 1 & 127) << 1 | (length == 2)); gamma(length - 1, 1)
-            else: out.append(offset - 1 & 255); gamma(length - 1)
+            bit(1); gamma((offset - 1 >> 7) + 1, 0, 1)
+            out.append((~(offset - 1) & 127) << 1 | (length == 2)); gamma(length - 1, 1)
             last = offset
         literals = not offset
-    bit(1); gamma(256 if LOW == 7 else 256)
+    bit(1); gamma(256, 0, 1)
     return bytes(out)
 
 
 def unpack(src):
-    out = bytearray(); pos = buf = left = 0; last = 1
+    """The same steps as in loader.asm."""
+    out = bytearray(); pos = buf = left = 0; last = -1
 
     def bit():
         nonlocal pos, buf, left
@@ -113,22 +113,23 @@ def unpack(src):
         left -= 1
         return buf >> left & 1
 
-    def gamma(first=None):
-        v = 1
-        while not (bit() if first is None else first): v = v * 2 + bit(); first = None
+    def gamma(v, first=None):
+        while not (bit() if first is None else first): v = v << 1 | bit(); first = None
         return v
+
+    def copy(length):
+        for _ in range(length): out.append(out[last])
+
     literals = True
     while True:
         if literals:
-            l = gamma(); out += src[pos:pos + l]; pos += l
+            l = gamma(1); out += src[pos:pos + l]; pos += l
             new = bit()
-            if not new:
-                for _ in range(gamma()): out.append(out[-last])
+            if not new: copy(gamma(1))
         if not literals or new:
-            h = gamma() - 1
-            if h == 255: return bytes(out)
+            high = gamma(-2) + 1
+            if high == -256: return bytes(out)
             low = src[pos]; pos += 1
-            if LOW == 7: last = (h << 7 | low >> 1) + 1; l = gamma(low & 1) + 1
-            else: last = (h << 8 | low) + 1; l = gamma() + 1
-            for _ in range(l): out.append(out[-last])
+            last = (high << 8 | low) >> 1
+            copy(gamma(1, low & 1) + 1)
         literals = not bit()

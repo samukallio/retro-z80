@@ -1,54 +1,21 @@
 """Convert gfx.txt into gfx.asm.  The leftmost pixel is bit 0 of a byte."""
-import os, re, sys
-here = os.path.dirname(os.path.abspath(__file__))
-root = os.path.join(here, "..")
-
-
-def parse(path):
-    items = []
-    for line in open(path):
-        line = line.rstrip("\n")
-        if line.startswith(";") or not line: continue
-        if line.startswith("@"):
-            kind, *name = line[1:].split()
-            items.append((kind, name[0] if name else None, []))
-        else:
-            items[-1][2].append(line)
-    return items
+import os, sys
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
+from convert import db, glyphs, parse, songs, used_characters
 
 
 def pack(row):
     return [sum(1 << i for i, c in enumerate(row[x:x + 8]) if c == "#") for x in range(0, len(row), 8)]
 
 
-def db(bytes_):
-    return "\n".join("    db " + ", ".join("$%02X" % b for b in bytes_[i:i + 16]) for i in range(0, len(bytes_), 16)) + "\n"
-
-
-NOTES = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
-
-
-def note(s):
-    """Semitones above C1."""
-    return NOTES[s[:-1]] + 12 * (int(s[-1]) - 1)
-
-
-def songs(path):
-    out = ["\n; Songs: frames per step, chord roots, bass, arpeggio, melody (0 = none)."]
-    text = "\n".join(l for l in open(path).read().splitlines() if l[:1] != ";")
-    for block in text.split("@song ")[1:]:
-        lines = [l.split() for l in block.splitlines() if l]
-        name, speed = lines[0]
-        d = {l[0]: [t for t in l[1:] if t != "|"] for l in lines[1:]}
-        rel = lambda k: [255 if t == "." else int(t) for t in d[k]]
-        assert len(d["bass"]) == len(d["arp"]) == 16 and len(d["chords"]) == 8, name
-        out.append("song_%s:\n    db %s" % (name, speed))
-        out.append(db([note(t) for t in d["chords"]] + rel("bass") + rel("arp")).rstrip())
-        mel = [255 if t == "." else note(t) for t in d.get("melody", [])]
-        assert len(mel) in (0, 64), (name, len(mel))
-        out.append("    db %d" % bool(mel))
-        if mel: out.append(db(mel).rstrip())
-    return out
+def font():
+    """The characters $20 to $5A of the system font.  Those that the game does not use are left
+    empty, because that makes the packed game smaller."""
+    used = used_characters([os.path.join(root, "menus.asm")]) | set("0123456789X!-")
+    assert all(" " <= c <= "Z" for c in used), used
+    data = [g if chr(c) in used else [0] * 8 for c, g in enumerate(glyphs()) if 0x20 <= c <= 0x5A]
+    return ["\n; Characters $20 to $5A of the system font, without those that are not used.", "font_data:", db(sum(data, []))]
 
 
 def main():
@@ -62,7 +29,7 @@ def main():
         out.append("\n%s_data:" % kind)
         for _, name, rows in sel:
             out.append("    ; " + name)
-            out.append(db([b for r in rows for b in pack(r)]))
+            out.append(db([b for r in rows for b in pack(r)]) + "\n")
     levels = [i[2] for i in items if i[0] == "level"]
     assert len(levels) % 4 == 0
     out.append("LEVELS_PER_AREA: equ %d" % (len(levels) // 4))
@@ -74,8 +41,8 @@ def main():
             assert len(r) == 12, r
             v = sum(".RB=".index(c) << (2 * i) for i, c in enumerate(r))
             data += [v & 255, v >> 8 & 255, v >> 16]
-        out.append(db(data).rstrip())
-    out += songs(os.path.join(root, "music.txt"))
+        out.append(db(data))
+    out += songs(os.path.join(root, "music.txt")) + font()
     open(os.path.join(root, "gfx.asm"), "w", newline="\n").write("\n".join(out) + "\n")
     if len(sys.argv) > 1:       # contact sheet for looking at the art
         import numpy as np

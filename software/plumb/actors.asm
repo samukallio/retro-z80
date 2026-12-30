@@ -355,13 +355,7 @@ _not_platform:
     or a
     ret
 
-; Decrease (HL) down to 0.  Z is set if it is 0 now.
-count_down:
-    ld a, (hl)
-    or a
-    ret z
-    dec (hl)
-    ret
+include "../library/count_down.asm"
 
 ; The player stands on something: reload, and cash in the combo.
 landed:

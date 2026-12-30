@@ -50,7 +50,8 @@ python tools/build.py
 ```
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`. The game is
-larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into the RAM.
+larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into the RAM. The
+loader, the sound engine and most of the build script are in the [library](../library/).
 
 | File | Contents |
 | --- | --- |
@@ -58,9 +59,9 @@ larger than the ROM, so the build script compresses it, and `loader.asm` unpacks
 | `world.asm` | Level generator, map, drawing of the terrain |
 | `actors.asm` | Player, weapons, enemies, boss, gems |
 | `menus.asm` | Title, main loop, upgrades, end screens |
-| `sound.asm` | Music and sound effects |
+| `sound.asm` | Sound effects |
 | `gfx.txt`, `music.txt` | Sprites, tiles, level templates and songs as text |
-| `gfx.asm` | Generated from the two files above |
+| `gfx.asm` | Generated from the two files above and the system font |
 | `loader.asm` | Unpacks the game after a reset |
 
 ## How it works
@@ -76,7 +77,7 @@ enough for 384 groups per frame. All VRAM accesses happen during the vertical bl
 
 ## Testing
 
-`tools/machine.cpp` is a small model of the computer without a window, which runs at about 40 times
+`../library/tools/machine.cpp` is a small model of the computer without a window, which runs at about 40 times
 the normal speed. `tools/bot.py` uses it to play the game, with an adjustable reaction delay, and
 reports how far it gets, what hurts it, and any slow frames or stray VRAM accesses. It also compares
 the picture in the VRAM with what should be there after every frame. It needs Clang and NumPy.

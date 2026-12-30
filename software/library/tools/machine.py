@@ -1,9 +1,13 @@
-"""Python interface to the headless machine model."""
+"""Python interface to the headless model of the computer in machine.cpp.
+
+It is compiled with Clang when it is needed, into library/build, or the directory in the
+variable MACHINE_BUILD.
+"""
 import ctypes, os, re, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD = os.environ.get("PLUMB_BUILD", os.path.join(HERE, "..", "build"))
+BUILD = os.environ.get("MACHINE_BUILD", os.path.join(HERE, "..", "build"))
 DLL = os.path.join(BUILD, "machine.dll")
 Z80EX = os.path.join(HERE, "..", "..", "..", "emulator", "z80ex")
 
@@ -93,6 +97,7 @@ class Machine:
         return np.unpackbits(self.scr.copy(), bitorder="little").reshape(256, 256)
 
     def shadow(self):
+        """The copy of the VRAM in RAM, which is at $4000 in all games."""
         return np.unpackbits(self.ram[0x4000:0x6000].copy(), bitorder="little").reshape(256, 256)
 
     def samples(self):

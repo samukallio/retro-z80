@@ -7,7 +7,7 @@ machine.
 | --- | --- |
 | [`plumb/`](plumb/) | Plumb Bob, a falling shooter |
 | [`shrike/`](shrike/) | Shrike, a vertically scrolling shooter, built like Plumb Bob |
-| [`library/`](library/) | Character data used by the build scripts of the games |
+| [`library/`](library/) | Code, build tools and the font, shared by the games |
 | [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
 
 Each game has its own build script, which is described in its `README.md`. The rest of this document is

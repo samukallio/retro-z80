@@ -1,7 +1,7 @@
-"""Access to SHRIKE in the headless machine model of Plumb Bob, see ../plumb/tools/machine.py."""
+"""Access to SHRIKE in the headless machine model, see ../../library/tools/machine.py."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(HERE, "..", "..", "plumb", "tools"))
+sys.path.append(os.path.join(HERE, "..", "..", "library", "tools"))
 from machine import Machine, save_png, lib, LEFT, RIGHT, UP, DOWN, A, B, START, SELECT
 import numpy as np
 root = os.path.join(HERE, "..")

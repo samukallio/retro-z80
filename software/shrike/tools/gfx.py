@@ -7,27 +7,15 @@ other, because that is the order in which the game copies them.
 """
 import math, os, re, sys
 import numpy as np
-here = os.path.dirname(os.path.abspath(__file__))
-root = os.path.join(here, "..")
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
+from convert import db, glyphs, parse, songs, used_characters
 
 STYLES = ("coast", "canyon", "city")
 # Land is always at least two cells wide and high, so that there are only nine
 # combinations of edges: north 1, east 2, south 4, west 8.
 MASKS = (0, 1, 2, 3, 4, 6, 8, 9, 12)
 CODES = "~S .TBF*"          # Cells of the terrain: from 3 on, it is land.
-
-
-def parse(path):
-    items = []
-    for line in open(path):
-        line = line.rstrip()
-        if line.startswith(";") or not line: continue
-        if line.startswith("@"):
-            kind, *name = line[1:].split()
-            items.append((kind, name[0] if name else None, []))
-        else:
-            items[-1][2].append(line)
-    return items
 
 
 def bits(rows):
@@ -40,10 +28,6 @@ def pack_rows(a):
 
 def pack_tile(a):
     return list(np.packbits(a, axis=1, bitorder="little").T.ravel())
-
-
-def db(data):
-    return "\n".join("    db " + ", ".join("$%02X" % b for b in data[i:i + 16]) for i in range(0, len(data), 16))
 
 
 def edge_tile(style, mask):
@@ -76,46 +60,14 @@ def edge_tile(style, mask):
     return a
 
 
-NOTES = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
-
-
-def note(s):
-    """Semitones above C1."""
-    return NOTES[s[:-1]] + 12 * (int(s[-1]) - 1)
-
-
-def songs(path):
-    out = ["\n; Songs: frames per step, chord roots, bass, arpeggio, melody (0 = none)."]
-    text = "\n".join(l for l in open(path).read().splitlines() if l[:1] != ";")
-    for block in text.split("@song ")[1:]:
-        lines = [l.split() for l in block.splitlines() if l]
-        name, speed = lines[0]
-        d = {l[0]: [t for t in l[1:] if t != "|"] for l in lines[1:]}
-        rel = lambda k: [255 if t == "." else int(t) for t in d[k]]
-        assert len(d["bass"]) == len(d["arp"]) == 16 and len(d["chords"]) == 8, name
-        out.append("song_%s:\n    db %s" % (name, speed))
-        out.append(db([note(t) for t in d["chords"]] + rel("bass") + rel("arp")))
-        mel = [255 if t == "." else note(t) for t in d.get("melody", [])]
-        assert len(mel) in (0, 64), (name, len(mel))
-        out.append("    db %d" % bool(mel))
-        if mel: out.append(db(mel))
-    return out
-
-
 def font():
     """The characters $20 to $5A of the system font that appear in the texts of the game."""
-    used = set("0123456789$ ")
-    for f in ("menus.asm", "game.asm"):
-        if not os.path.exists(os.path.join(root, f)): continue
-        for line in open(os.path.join(root, f)):
-            if re.match(r"(\w+:)?\s*db ", line):
-                for s in re.findall(r'"([^"]*)"', line): used |= set(s)
-    rows = [l for l in open(os.path.join(root, "..", "library", "font.asm")) if l.strip().startswith("db")]
-    glyphs = [[int(v, 16) for v in re.findall(r"\$([0-9A-F]{2})", l.split(";")[0])] for l in rows]
+    used = used_characters(os.path.join(root, f) for f in ("menus.asm", "game.asm")) | set("0123456789$ ")
+    font = glyphs()
     out = ["\n; Characters $30 to $5A of the system font, without those that are not used.  The", "; space, $ and - are in the place of three others, see glyph.", "font_data:"]
     moved = {":": " ", ";": "$", ">": "-", "<": ">"}
     assert not used & set(moved) and all(c in "$ -" or "0" <= c <= "Z" for c in used), used
-    data = [glyphs[ord(moved.get(chr(c), chr(c)))] if chr(c) in used or chr(c) in moved else [0] * 8 for c in range(0x30, 0x5B)]
+    data = [font[ord(moved.get(chr(c), chr(c)))] if chr(c) in used or chr(c) in moved else [0] * 8 for c in range(0x30, 0x5B)]
     return out + [db(sum(data, []))]
 
 

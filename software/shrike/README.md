@@ -55,7 +55,7 @@ python tools/build.py
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
 The game is larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into
-the RAM. The compressor is shared with [Plumb Bob](../plumb/).
+the RAM. The compressor, the loader and the sound engine are in the [library](../library/).
 
 | File | Contents |
 | --- | --- |
@@ -63,7 +63,7 @@ the RAM. The compressor is shared with [Plumb Bob](../plumb/).
 | `world.asm` | Terrain, formations and missions |
 | `game.asm` | Player, weapons, enemies, bosses, pickups |
 | `menus.asm` | Title, main loop, status line, hangar |
-| `sound.asm` | Music and sound effects |
+| `sound.asm` | Sound effects |
 | `gfx.txt`, `levels.txt`, `music.txt` | Sprites, tiles, terrain and songs as text |
 | `gfx.asm` | Generated from the three files above |
 | `loader.asm` | Unpacks the game after a reset |
@@ -90,7 +90,7 @@ of the mission. They are the same every time, but the ground is not.
 ## Testing
 
 `tools/bot.py` plays the game with an adjustable reaction delay, in the headless model of the computer
-from Plumb Bob, which needs Clang and NumPy. It reports how every mission went, how long the enemies
+from the [library](../library/), which needs Clang and NumPy. It reports how every mission went, how long the enemies
 live, how much of the shield is lost, and any slow frames or stray VRAM accesses. It also compares the
 picture and the sprites with what should be there.
 

@@ -19,6 +19,11 @@ using u64 = std::uint64_t;
 i64 const VIDEO_CYCLES = 256 * 512;
 i64 const FRAME_CYCLES = 312 * 512;
 
+// The first byte of a scanline is read from the VRAM at this cycle of the line,
+// and the following ones every 8 cycles.
+i64 const LINE_CYCLES = 512;
+i64 const FETCH_CYCLE = 0xB0;
+
 // The timer is clocked by the pixel counter, at a quarter of the CPU clock.
 i64 const TIMER_CLOCK_CYCLES = 4;
 u32 const TIMER_FREQUENCY = 2000000;
@@ -55,6 +60,10 @@ struct Machine
 	u8 rom[8192];
 	u8 vram[8192];
 	u16 vram_address;
+	// The picture as it is sent to the TV, and the number of bytes that have
+	// been scanned out in the current frame.
+	u8 screen[8192];
+	i32 scan_position;
 	// Set once the program has switched from ROM to RAM.
 	u8 rom_disabled;
 	// Buttons currently held down on each controller (1 = pressed).
@@ -78,13 +87,34 @@ struct Machine
 	float audio_samples[2 * AUDIO_FRAME_SAMPLES];
 };
 
+// Scan out the picture up to the given point within the frame.
+void video_run(Machine* m, i64 cycle)
+{
+	while (m->scan_position < 8192) {
+		i32 line = m->scan_position / 32;
+		i32 column = m->scan_position % 32;
+		if (line * LINE_CYCLES + FETCH_CYCLE + 8 * column >= cycle)
+			break;
+		m->screen[m->scan_position++] = m->vram[m->vram_address];
+		m->vram_address = (m->vram_address + 1) & 0x1FFF;
+	}
+}
+
+// Every access by the CPU loads the address counter of the VRAM, and the
+// picture continues from there.
+void vram_select(Machine* m, Z80EX_WORD addr)
+{
+	video_run(m, m->frame_cycle + z80ex_op_tstate(m->cpu));
+	// The 8K VRAM appears twice.
+	m->vram_address = addr & 0x1FFF;
+}
+
 Z80EX_BYTE memory_read(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, int m1_state, void* user_data)
 {
 	auto m = static_cast<Machine*>(user_data);
 
 	if (addr >= 0xC000) {
-		// The 8K VRAM appears twice.
-		m->vram_address = addr & 0x1FFF;
+		vram_select(m, addr);
 		return m->vram[m->vram_address];
 	}
 	else if (addr >= 0x8000) {
@@ -106,7 +136,7 @@ void memory_write(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, Z80EX_BYTE value, void* u
 	auto m = static_cast<Machine*>(user_data);
 
 	if (addr >= 0xC000) {
-		m->vram_address = addr & 0x1FFF;
+		vram_select(m, addr);
 		m->vram[m->vram_address] = value;
 	}
 	else if (addr >= 0x8000) {
@@ -591,7 +621,9 @@ int main(int argc, char** argv)
 					nmi_accepted = nmi_cycles > 0;
 				}
 			}
+			video_run(m, FRAME_CYCLES);
 			audio_run(m, m->frame_cycle);
+			m->scan_position = 0;
 			m->frame_cycle -= FRAME_CYCLES;
 			m->audio_cycle -= FRAME_CYCLES;
 
@@ -603,16 +635,14 @@ int main(int argc, char** argv)
 
 		if (stepping) running = false;
 
-		// Copy VRAM contents onto the window surface.
+		// Copy the picture onto the window surface.
 		SDL_LockSurface(surface);
 		u32* pixels = (u32*)surface->pixels;
 		for (i32 y = 0; y < 1024; y++) {
 			for (i32 x = 0; x < 32; x++) {
-				i32 vram_offset = (y >> 2) * 32 + x;
-				i32 vram_address = (m->vram_address + vram_offset) & 0x1FFF;
-				u8 vram_byte = m->vram[vram_address];
+				u8 screen_byte = m->screen[(y >> 2) * 32 + x];
 				for (i32 b = 0; b < 8; b++) {
-					u32 color = ((vram_byte >> b) & 1) ? 0xFFFFFFFF : 0x00000000;
+					u32 color = ((screen_byte >> b) & 1) ? 0xFFFFFFFF : 0x00000000;
 					*pixels++ = color;
 					*pixels++ = color;
 					*pixels++ = color;

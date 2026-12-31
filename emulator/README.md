@@ -3,9 +3,11 @@
 ![Tetris](https://github.com/samukallio/retro-z80/blob/main/media/tetris.png?raw=true)
 
 This is a software emulator for the hardware, built using the Z80Ex CPU emulator library.
-The video circuit is emulated in a high-level way, enough to support VRAM scrolling, but
-not cycle-accurate by any means. Both controllers are mapped to the keyboard (see below for the
-keybindings). Simple save-state support is implemented.
+The video circuit reads the VRAM byte by byte, at the right time within the frame. Accesses by
+the CPU change the address from which the picture continues, so scrolling and effects that change
+the address on every scanline work, but the timing is not exact to the cycle.
+Both controllers are mapped to the keyboard (see below for the keybindings). Simple save-state
+support is implemented.
 The three audio voices are emulated, including the filter in the audio mixer, but only modes 2
 and 3 of the timer are supported. Values written to I/O port `$18` are printed to the console
 together with the current cycle within the frame, which is useful for debugging and profiling.

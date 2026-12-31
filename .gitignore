@@ -20,6 +20,7 @@ hardware/**/*.dsn
 hardware/**/*.ses
 hardware/**/*.xml
 hardware/**/*.csv
+!hardware/bom/*.csv
 hardware/**/production/
 
 # WinCUPL

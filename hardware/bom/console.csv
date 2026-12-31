@@ -1,0 +1,76 @@
+﻿Category,Assembly,Qty,Unit,Description,Manufacturer,Part number,Preferred source,Reference,Notes
+PCB,Main board,1,pcs,"Console PCB, 145 x 120 mm, 4 layers, 1.6 mm",,Retro-Z80 Console V1.0,JLCPCB,,Rev B: A13 and A14 are connected to U4.
+PCB,Cartridge deck,1,pcs,"Cartridge deck PCB, 119 x 93 mm, 2 layers, 1.6 mm",,Retro-Z80 Cartridge Deck V1.0 Rev A,JLCPCB,,Color and surface finish not chosen.
+Electronic,Main board,1,pcs,"74HC14 hex Schmitt-trigger inverter, DIP-14",Texas Instruments,SN74HC14N,Mouser,U1,"Must be HC, not AC or AHC. Soldered, no socket."
+Electronic,Main board,1,pcs,"74AHC138 3-to-8 decoder, DIP-16",Texas Instruments,SN74AHC138N,Mouser,U2,"Must be AHC. Soldered, no socket."
+Electronic,Main board,1,pcs,"Z80 CPU, CMOS, 8 MHz, DIP-40",ZiLOG,Z84C0008PEG,Mouser,U3,
+Electronic,Main board,1,pcs,"32K x 8 SRAM, 55 ns, DIP-28 wide",Alliance Memory,AS6C62256-55PCN,Mouser,U5,
+Electronic,Main board,1,pcs,"82C54 timer, DIP-24 wide",,82C54,SP-Elektroniikka,U6,May be sold or marked as D71054. Must have 15.24 mm row spacing.
+Electronic,Main board,1,pcs,"74HC541 octal buffer, DIP-20",Texas Instruments,SN74HC541N,Mouser,U7,
+Electronic,Main board,3,pcs,"ATF22V10C PLD, 10 ns, DIP-24",Microchip,ATF22V10C-10PU,Mouser,"U8, U10, U11","Programs: U8 address_decoder, U10 video_timing, U11 vram_control (hardware/cupl)."
+Electronic,Main board,1,pcs,"74HC4040 12-stage ripple counter, DIP-16",Texas Instruments,SN74HC4040N,Mouser,U9,"Soldered, no socket."
+Electronic,Main board,2,pcs,"74HC163 4-bit counter, DIP-16",Texas Instruments,SN74HC163N,Mouser,"U12, U13",
+Electronic,Main board,1,pcs,"8K x 8 SRAM, 55 ns, DIP-28 wide",Alliance Memory,AS6C6264-55PIN,Mouser,U14,Must be 55 ns.
+Electronic,Main board,1,pcs,"74HC245 bus transceiver, DIP-20",Texas Instruments,SN74HC245N,Mouser,U15,"Soldered, no socket."
+Electronic,Main board,1,pcs,"74HC166 shift register, DIP-16",Texas Instruments,SN74HC166N,Mouser,U16,"Soldered, no socket."
+Electronic,Main board,1,pcs,"74HC377 octal flip-flop, DIP-20",Texas Instruments,SN74HC377N,Mouser,U17,"Soldered, no socket."
+Electronic,Main board,1,pcs,"5 V 2 A switching regulator module, SIP-3",Traco Power,TSR 2-2450N,,U18,"Replaces the L7805 and heatsink in the schematic, which do not fit under the cartridge deck. Its body is off-center on the pins; it fits the board and the case either way. The TSR 2-2450 also fits."
+Electronic,Main board,1,pcs,"8 MHz oscillator, 5 V, DIP-8",CTS,MXO45HS-3C-8M0000,Mouser,X1,
+Electronic,Main board,1,pcs,"BC327 PNP transistor, TO-92",onsemi,BC32725TA,Mouser,Q1,
+Electronic,Main board,1,pcs,"BC337 NPN transistor, TO-92",onsemi,BC33725TA,Mouser,Q2,
+Electronic,Main board,1,pcs,"LED, 5 mm, through-hole",Kingbright,WP7113ID,Mouser,D1,"Red, diffused. Must line up with the light rod in the lid."
+Electronic,Main board,1,pcs,"Schottky diode 1 A, DO-41",onsemi,MBR150G,Mouser,D2,"Used in place of the 1N5819 in the schematic: also a 1 A Schottky diode in DO-41, rated for 50 V."
+Electronic,Main board,18,pcs,"Capacitor 100 nF 50 V X7R, axial, body up to 3.8 x 2.6 mm, 7.62 mm pitch",Vishay,A104K15X7RF5UAA,Mouser,"C1, C2, C4, C5, C6, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20",
+Electronic,Main board,1,pcs,"Film capacitor 22 nF, 5 mm pitch, 7.2 x 2.5 mm",TDK,B32529C1223J,Mouser,C3,
+Electronic,Main board,2,pcs,"Electrolytic capacitor 10 uF 50 V, 5 mm diameter, 2 mm pitch",Nichicon,USR1H100MDD,Mouser,"C7, C25",
+Electronic,Main board,2,pcs,"Electrolytic capacitor 100 uF 25 V, 6.3 mm diameter, 2.5 mm pitch",Nichicon,UVR1E101MED,Mouser,"C21, C24",C21 is at the 9 V input and must be rated at least 25 V.
+Electronic,Main board,1,pcs,"Film capacitor 330 nF, 5 mm pitch, 7.2 x 3.5 mm",TDK,B32529C1334J,Mouser,C22,
+Electronic,Main board,1,pcs,"Film capacitor 100 nF, 5 mm pitch, 7.2 x 2.5 mm",TDK,B32529C1104J,Mouser,C23,
+Electronic,Main board,1,pcs,"Resistor 4.7k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-4K7,Mouser,R1,
+Electronic,Main board,6,pcs,"Resistor 10k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-10K,Mouser,"R2, R11, R12, R13, R20, R21",
+Electronic,Main board,1,pcs,"Resistor 3.3k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-3K3,Mouser,R3,
+Electronic,Main board,1,pcs,"Resistor 1.5k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MF0207FTE52-1K5,Mouser,R4,
+Electronic,Main board,2,pcs,Wire link (0 ohm),,,,"R5, R6",Cut-off resistor leads. Can be replaced with resistors to fine-tune the black and white levels.
+Electronic,Main board,1,pcs,"Resistor 680, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MF0207FTE52-680R,Mouser,R7,
+Electronic,Main board,1,pcs,"Resistor 2.2k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-2K2,Mouser,R8,
+Electronic,Main board,1,pcs,"Resistor 68, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MF0207FTE52-68R,Mouser,R9,
+Electronic,Main board,1,pcs,"Resistor 330, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-330R,Mouser,R10,
+Electronic,Main board,1,pcs,"Resistor 1k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-1K,Mouser,R14,
+Electronic,Main board,1,pcs,"Resistor 100k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-100K,Mouser,R15,
+Electronic,Main board,4,pcs,"Resistor 100, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-100R,Mouser,"R16, R17, R18, R19",
+Electronic,Main board,1,pcs,"RCA jack, yellow, right angle (video)",Kobiconn,156-0099-E,Mouser,J1,
+Electronic,Main board,1,pcs,"RCA jack, black, right angle (audio)",Kobiconn,156-0097-E,Mouser,J2,
+Electronic,Main board,2,pcs,"DE-9 socket, right angle, 4-40 threaded inserts",MH Connectors,MHDR-09FNS-A1,Mouser,"J3, J4",
+Electronic,Main board,1,pcs,"DC barrel jack, 5.5 x 2.1 mm",Same Sky (CUI),PJ-102AH,Mouser,J5,
+Electronic,Main board,2,pcs,"2-pin header, KK 254, 2.54 mm, vertical",Molex,22-27-2021,,"J6, J7","Keyed, so the plug cannot go in backward. A reversed plug on J6 leaves the console always on."
+Electronic,Main board,1,pcs,"IC socket DIP-40 wide, turned pin",Adam Tech,ICM-640-1-GT-HT,Mouser,U3 socket,
+Electronic,Main board,3,pcs,"IC socket DIP-28 wide, turned pin",Mill-Max,110-47-628-41-001000,Mouser,"U4, U5, U14 sockets","The cartridge deck plugs into the U4 socket, so there is no EEPROM on the main board."
+Electronic,Main board,1,pcs,"IC socket DIP-24 wide, turned pin",Mill-Max,110-47-624-41-001000,Mouser,U6 socket,
+Electronic,Main board,3,pcs,"IC socket DIP-24 narrow, turned pin",Mill-Max,110-47-324-41-001000,Mouser,"U8, U10, U11 sockets",
+Electronic,Main board,1,pcs,"IC socket DIP-20, turned pin",Mill-Max,110-47-320-41-001000,Mouser,U7 socket,
+Electronic,Main board,2,pcs,"IC socket DIP-16, turned pin",Mill-Max,110-47-316-41-001000,Mouser,"U12, U13 sockets",
+Electronic,Main board,1,pcs,"9 V 2.5 A DC adapter, 5.5 x 2.1 mm plug, center positive",Triad Magnetics,WSX090-2500,Mouser,Power supply,Not the -R (center negative) or -13 (2.5 mm plug) version.
+Electronic,Cartridge deck,1,pcs,"Capacitor 100 nF 50 V X7R, axial, body up to 3.8 x 2.6 mm, 7.62 mm pitch",Vishay,A104K15X7RF5UAA,Mouser,C1,
+Electronic,Cartridge deck,1,pcs,"Electrolytic capacitor 10 uF, 5 mm diameter, 2 mm pitch, up to 5.5 mm wide and 7 mm tall",Nichicon,USR1H100MDD,Mouser,C2,The can is 7 mm nominal and the limit is 7 mm: measure one before soldering.
+Electronic,Cartridge deck,1,pcs,"Film capacitor 22 nF, 5 mm pitch, 7.2 x 2.5 mm, up to about 7 mm tall",TDK,B32529C1223J,Mouser,C3,Check the height.
+Electronic,Cartridge deck,1,pcs,"P-channel MOSFET, logic level, TO-220F",Alpha & Omega,AOTF409,TME,Q1,
+Electronic,Cartridge deck,5,pcs,"Resistor 10k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-10K,Mouser,"R1, R2, R3, R4, R5",
+Electronic,Cartridge deck,1,pcs,"Resistor 47k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-47K,Mouser,R6,
+Electronic,Cartridge deck,1,pcs,"Resistor 22k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FTE52-22K,Mouser,R7,
+Electronic,Cartridge deck,1,pcs,"Plug for a 28-pin DIP socket, wide",Samtec,APA-628-T-N,Mouser,J1,Plugs into the U4 socket on the main board.
+Electronic,Cartridge deck,1,pcs,"Card edge slot, 2 x 18 contacts, 2.54 mm",EDAC,391-036-522-201,Mouser,J2,
+Electronic,Cartridge deck,1,pcs,"Reset button, 6 mm, 7 mm tall",Schurter,1301.9303,Mouser,SW2,
+Electronic,Cartridge deck,2,pcs,2-pin housing for a KK 254 header,Molex,22-01-3027,,"J4, J5 (plugs)",For the cables to J6 and J7 on the main board.
+Electronic,Cartridge deck,4,pcs,Crimp terminal for the KK 254 housing,Molex,08-50-0114,Mouser,"J4, J5 (contacts)",For 22 to 30 AWG wire.
+Electronic,Cartridge deck,0.6,m,"Stranded wire, flexible, up to 2.1 mm outer diameter",,,,"J4, J5 (wire)","4 pieces of about 140 mm: one pair to J6, carrying the 9 V supply, and one pair to J7. The J6 pair must not be swapped, so use two colors. Must fit the 22 to 30 AWG terminals."
+Mechanical,Case,4,pcs,"Heat-set insert M3, brass, about 5.7 mm long, for a 4.0 mm hole",Bossard,B3/BN1052,TME,"Lid, all four posts","5.8 mm long, 4.6 mm outside. The datasheet gives a 3.9 mm hole for ABS and 4.0 mm for PVC, for ultrasonic installation, and does not list PETG: test one in a printed 4.0 mm hole first."
+Mechanical,Case,1,pcs,"Screw M3 x 12, socket head (ISO 4762)",,M3X12/D912-A4,TME,Front left,"From below: tray, console PCB, lid."
+Mechanical,Case,3,pcs,"Screw M3 x 25, socket head (ISO 4762)",,M3X25/D912-A4,TME,Other three corners,"From below: tray, console PCB, spacer, cartridge deck, lid."
+Mechanical,Case,3,pcs,"Spacer for M3, 13 mm long, about 6 mm outside, no thread",Fix&Fasten,FIX-3-13,TME,"Deck H2, H3, H4","Nylon, 5 mm outside. 13.0 to 13.3 mm is fine, but all must be equal: measure them, no tolerance given."
+Mechanical,Case,6,pcs,"Nylon standoff M2.5, 13 mm, up to 4.5 mm across flats",Fix&Fasten,FIX-TP2.5-13,TME,"Deck H1, H5, H6, H7, H8, H9",Must match the spacers within about 0.2 mm. Has a stud at one end that must be cut off flush.
+Mechanical,Case,6,pcs,"Nylon screw M2.5 x 6, head up to 5 mm wide and 2 mm tall",Dremec,DR8G201M2.5X6,TME,"Deck H1, H5, H6, H7, H8, H9","From above, through the deck into the standoffs. Head is 1.8 mm tall; its width is not listed."
+Mechanical,Case,4,pcs,"Rubber foot, self-adhesive, about 10 x 3 mm",,,,Under the tray,"The recess is 10.6 mm wide and 0.6 mm deep. Candidates: Essentra RBS-12BK (9.6 mm, 3.8 mm tall) or Keystone 780-B (9.5 x 3.2 mm)."
+Mechanical,Case,1,pcs,"Clear rod, 5 mm diameter, 11 mm long",Fix&Fasten,FIX-LEM-97,TME,"Lid, above the power LED","21 mm long, to be cut to 11 mm. Solid with a flat front."
+3D print,Case,1,pcs,Tray,,,Undecided (possibly JLC3DP),,"Red. PETG assumed, not decided."
+3D print,Case,1,pcs,Lid,,,Undecided (possibly JLC3DP),,Cream. PETG assumed.
+3D print,Case,1,pcs,Reset cap,,,Undecided (possibly JLC3DP),,Amber. PETG assumed.

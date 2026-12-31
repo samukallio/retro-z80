@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "cartridge")(type "KiCad")(uri "${KIPRJMOD}/cartridge.kicad_sym")(options "")(descr "Parts for the cartridge"))
+)

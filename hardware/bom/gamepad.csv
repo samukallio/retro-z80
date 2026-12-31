@@ -1,11 +1,13 @@
 ﻿Category,Assembly,Qty,Unit,Description,Manufacturer,Part number,Preferred source,Reference,Notes
-PCB,Board,1,pcs,"Gamepad PCB, 100 x 42 mm, 2 layers, 1.6 mm",,Retro-Z80 Gamepad V1.0 Rev A,JLCPCB,,Color and surface finish not chosen.
+PCB,Board,1,pcs,"Gamepad PCB, 100 x 42 mm, 2 layers, 1.6 mm, blue, lead-free HASL",,Retro-Z80 Gamepad V1.0 Rev A,JLCPCB,,
 Electronic,Board,1,pcs,"74HC165 shift register, DIP-16",Texas Instruments,SN74HC165N,Mouser,U1,"Soldered, no socket."
 Electronic,Board,1,pcs,"Capacitor 100 nF 50 V X7R, axial, body up to 3.8 x 2.6 mm, 7.62 mm pitch",Vishay,A104K15X7RF5UAA,Mouser,C1,
 Electronic,Board,1,pcs,"Resistor network 8 x 10k, bussed, SIP-9",Bourns,4609X-101-103LF,Mouser,RN1,
 Electronic,Board,8,pcs,"Tactile switch, 6 x 6 mm, 5 mm tall, 4 pins",Ninigi,TACT-65K-F,TME,"SW1, SW2, SW3, SW4, SW5, SW6, SW7, SW8",The height matters for the case.
-Electronic,Board,2.3,m,"Cable, 5 x 0.14 mm2, soldered to the board",LAPP,UTR-RB-5X0.14,TME,J1 (cable),Alternative: Helukabel STR-PVC5X0.14. The cable opening in the case depends on the choice.
+Electronic,Board,2.3,m,"Cable, 5 x 0.14 mm2, black, soldered to the board",LAPP,UTR-RB-5X0.14,TME,"J1 (cable, option 1)",Use either option 1 or option 2. The cable opening in the case depends on the choice.
+Electronic,Board,2.3,m,"Cable, 5 x 0.14 mm2, gray, soldered to the board",Helukabel,STR-PVC5X0.14,TME,"J1 (cable, option 2)",Use either option 1 or option 2. The cable opening in the case depends on the choice.
 Electronic,Board,1,pcs,"DE-9 plug with hood, solder cups",MH Connectors,MHDPPK9-DB9P-K,TME,J1 (plug),The grip on a 4 mm cable is not confirmed; heat-shrink tube may be needed.
+Electronic,Board,0.1,m,"Heat-shrink tube, 2 mm",,,,J1 (plug),Insulates the five wires inside the plug. The length is an estimate.
 Mechanical,Case,4,pcs,"Heat-set insert M3, brass, about 5.7 mm long, for a 4.0 mm hole",Bossard,B3/BN1052,TME,Lid,"5.8 mm long, 4.6 mm outside. The datasheet gives a 3.9 mm hole for ABS and 4.0 mm for PVC, for ultrasonic installation, and does not list PETG: test one in a printed 4.0 mm hole first."
 Mechanical,Case,4,pcs,"Screw M3 x 8, socket head (ISO 4762)",,,SP-Elektroniikka,"From below, through the tray","Stainless, head 5.5 mm."
 Mechanical,Case,1,pcs,"Cable tie, 2.5 mm wide",Fix&Fasten,FIX-2.5X100-ST/BK,TME,Cable exit,"Black, 100 mm long. Holds the cable to a slotted wall in the tray."

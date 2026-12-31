@@ -1,6 +1,6 @@
 ﻿Category,Assembly,Qty,Unit,Description,Manufacturer,Part number,Preferred source,Reference,Notes
-PCB,Main board,1,pcs,"Console PCB, 145 x 120 mm, 4 layers, 1.6 mm",,Retro-Z80 Console V1.0,JLCPCB,,Rev B: A13 and A14 are connected to U4.
-PCB,Cartridge deck,1,pcs,"Cartridge deck PCB, 119 x 93 mm, 2 layers, 1.6 mm",,Retro-Z80 Cartridge Deck V1.0 Rev A,JLCPCB,,Color and surface finish not chosen.
+PCB,Main board,1,pcs,"Console PCB, 145 x 120 mm, 4 layers, 1.6 mm, blue, lead-free HASL",,Retro-Z80 Console V1.0,JLCPCB,,Rev B: A13 and A14 are connected to U4.
+PCB,Cartridge deck,1,pcs,"Cartridge deck PCB, 119 x 93 mm, 2 layers, 1.6 mm, blue, lead-free HASL",,Retro-Z80 Cartridge Deck V1.0 Rev A,JLCPCB,,
 Electronic,Main board,1,pcs,"74HC14 hex Schmitt-trigger inverter, DIP-14",Texas Instruments,SN74HC14N,Mouser,U1,"Must be HC, not AC or AHC. Soldered, no socket."
 Electronic,Main board,1,pcs,"74AHC138 3-to-8 decoder, DIP-16",Texas Instruments,SN74AHC138N,Mouser,U2,"Must be AHC. Soldered, no socket."
 Electronic,Main board,1,pcs,"Z80 CPU, CMOS, 8 MHz, DIP-40",ZiLOG,Z84C0008PEG,Mouser,U3,
@@ -69,8 +69,9 @@ Mechanical,Case,3,pcs,"Screw M3 x 25, socket head (ISO 4762)",,M3X25/D912-A4,TME
 Mechanical,Case,3,pcs,"Spacer for M3, 13 mm long, about 6 mm outside, no thread",Fix&Fasten,FIX-3-13,TME,"Deck H2, H3, H4","Nylon, 5 mm outside. 13.0 to 13.3 mm is fine, but all must be equal: measure them, no tolerance given."
 Mechanical,Case,6,pcs,"Nylon standoff M2.5, 13 mm, up to 4.5 mm across flats",Fix&Fasten,FIX-TP2.5-13,TME,"Deck H1, H5, H6, H7, H8, H9",Must match the spacers within about 0.2 mm. Has a stud at one end that must be cut off flush.
 Mechanical,Case,6,pcs,"Nylon screw M2.5 x 6, head up to 5 mm wide and 2 mm tall",Dremec,DR8G201M2.5X6,TME,"Deck H1, H5, H6, H7, H8, H9","From above, through the deck into the standoffs. Head is 1.8 mm tall; its width is not listed."
-Mechanical,Case,4,pcs,"Rubber foot, self-adhesive, about 10 x 3 mm",,,,Under the tray,"The recess is 10.6 mm wide and 0.6 mm deep. Candidates: Essentra RBS-12BK (9.6 mm, 3.8 mm tall) or Keystone 780-B (9.5 x 3.2 mm)."
-Mechanical,Case,1,pcs,"Clear rod, 5 mm diameter, 11 mm long",Fix&Fasten,FIX-LEM-97,TME,"Lid, above the power LED","21 mm long, to be cut to 11 mm. Solid with a flat front."
+Mechanical,Case,4,pcs,"Rubber foot, self-adhesive, about 10 x 3 mm",Keystone,780-B,Mouser,Under the tray,"9.5 mm across, 3.2 mm tall. The recess is 10.6 mm wide and 0.6 mm deep."
+Mechanical,Case,1,pcs,"Clear rod, 5.0 to 5.2 mm diameter, 11 mm long",Maszczyk,FI-32/5/21.4,TME,"Lid, above the power LED","21.4 mm long, to be cut to 11 mm. The tolerance is 0.3 mm and the hole is 5.3 mm: measure the piece, and ream the hole slightly if it is tight."
+Mechanical,Case,1,drop,Clear glue,,,,"Lid, above the power LED",Holds the light rod in the lid.
 3D print,Case,1,pcs,Tray,,,Undecided (possibly JLC3DP),,"Red. PETG assumed, not decided."
 3D print,Case,1,pcs,Lid,,,Undecided (possibly JLC3DP),,Cream. PETG assumed.
 3D print,Case,1,pcs,Reset cap,,,Undecided (possibly JLC3DP),,Amber. PETG assumed.

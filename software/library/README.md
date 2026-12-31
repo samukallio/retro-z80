@@ -13,12 +13,16 @@ Every file describes in a comment what it needs and which registers it changes.
 | File | Contents | Needs |
 | --- | --- | --- |
 | `loader.asm` | Unpacks a game that is larger than the ROM, and starts it | Definitions of the memory areas |
-| `sound.asm` | Music in two voices, and sound effects | `count_down.asm`, ports, variables, `sfx_data` |
+| `sound.asm` | Small sound engine: music in two voices from repeated patterns, and simple sound effects | `count_down.asm`, ports, variables, `sfx_data` |
+| `sound3.asm` | Larger sound engine: music in three voices with free melodies and chords, and sound effects made of several parts | Ports, `add_hl_a`, variables, `sfx_table` |
 | `random.asm` | Pseudorandom numbers | `seed` |
 | `read_input.asm` | Reads one controller | Ports, `input_state`, `input_pressed` |
 | `count_down.asm` | Decreases a counter down to 0 | |
 | `reverse_bits.asm` | Mirrors a byte | |
 | `font.asm` | The system font, which `tools/convert.py` reads | |
+
+A game uses one of the two sound engines. Plumb Bob and Shrike use `sound.asm`, with songs from `songs()` in
+`tools/convert.py`. Tetris and Pong use `sound3.asm`, with songs from `tracks()`.
 
 The Python tools need NumPy. The scripts of the games add `tools/` to their search path.
 

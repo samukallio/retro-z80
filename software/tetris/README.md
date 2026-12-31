@@ -65,7 +65,7 @@ python tools/build.py
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
 The game is larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into
-the RAM. Both are in the [library](../library/). Only a few bytes of the ROM are free.
+the RAM. Both are in the [library](../library/), and so is the sound engine. Only a few bytes of the ROM are free.
 
 | File | Contents |
 | --- | --- |
@@ -73,7 +73,7 @@ the RAM. Both are in the [library](../library/). Only a few bytes of the ROM are
 | `game.asm` | Rules, and drawing the playfields |
 | `cpu.asm` | Computer player |
 | `menus.asm` | Title, main loop, everything around the playfields, records |
-| `sound.asm` | Music in three voices, and sound effects |
+| `sound.asm` | Sound effects |
 | `music.txt` | Songs as text |
 | `tools/gfx.py` | Draws the title picture and the blocks, and writes `data.asm` |
 | `loader.asm` | Unpacks the game after a reset |

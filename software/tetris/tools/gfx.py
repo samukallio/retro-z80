@@ -8,7 +8,7 @@ import math, os, re, sys
 import numpy as np
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.append(os.path.join(root, "..", "library", "tools"))
-from convert import db, glyphs, used_characters
+from convert import db, glyphs, tracks, used_characters
 sources = ("tetris.asm", "game.asm", "cpu.asm", "menus.asm", "sound.asm")
 
 
@@ -167,53 +167,6 @@ def font():
     return sum([g if chr(c) in used else [0] * 8 for c, g in enumerate(glyphs())][0x20:0x60], [])
 
 
-# --- Songs -------------------------------------------------------------------
-
-NOTES = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
-CHORDS = {"": 1, "m": 2, "7": 3, "dim": 4}
-REST, LENGTH, CHORD, AGAIN, STOP = 0x60, 0x60, 0xC0, 0x80, 0x81
-
-
-def songs():
-    """Every voice is a sequence of bytes, see sound.asm."""
-    out, name, voices = [], None, None
-    lines = [l.split(";")[0].split() for l in open(os.path.join(root, "music.txt"))] + [["@end", "x"]]
-    for l in lines:
-        if not l: continue
-        if l[0][0] == "@":
-            if name:
-                streams = [stream(name, k, voices.get(k, []), once) for k in ("lead", "bass", "chords")]
-                assert len({n for _, n in streams if n}) == 1, (name, [n for _, n in streams])
-                out.append("song_%s:\n    db %s" % (name, speed))
-                out += ["    dw _%s" % k for k in ("lead", "bass", "chords")]
-                for k, (s, n) in zip(("lead", "bass", "chords"), streams):
-                    out += ["_%s:" % k, db(s)] + ([] if s[-1] == STOP else ["    dw _%s" % k])
-            if l[0] == "@end": return out
-            name, speed, voices, once = l[1], l[2], {}, "once" in l
-        else: voices.setdefault(l[0], []).extend(t for t in l[1:] if t != "|")
-
-
-def stream(name, kind, tokens, once):
-    """<note>:<steps>, where the steps stay the same until the next ':'.  '.' is a rest."""
-    s, steps, total, length, chord = [], 1, 0, None, 0
-    for t in tokens:
-        what, _, n = t.partition(":")
-        if n: steps = int(n)
-        total += steps
-        if steps != length: length = steps; s.append(LENGTH + steps)
-        if what == ".": s.append(REST); continue
-        m = re.fullmatch(r"([A-G]#?)(\d)(m|7|dim)?", what)
-        assert m and steps < 32, (name, t)
-        note = NOTES[m[1]] + 12 * (int(m[2]) - 1)
-        assert 0 <= note < REST
-        if kind == "chords":
-            c = CHORDS[m[3] or ""]
-            if c != chord: chord = c; s.append(CHORD + c)
-        s.append(note)
-    if not tokens: return [LENGTH + 31, REST, STOP], 0
-    return s + [STOP if once else AGAIN], total
-
-
 # --- Speed -------------------------------------------------------------------
 
 def gravity():
@@ -228,7 +181,7 @@ def main():
                        ("font_data", font()), ("picture_data", np.packbits(pic, axis=1, bitorder="little").T.ravel())):
         out += ["%s:" % name, db([int(b) & 255 for b in data])]
     out += ["gravity_table:\n    dw " + ", ".join(map(str, gravity())), "PICTURE_ROWS: equ %d" % H]
-    out += ["\n; Songs."] + songs()
+    out += ["\n; Songs."] + tracks(os.path.join(root, "music.txt"))
     open(os.path.join(root, "data.asm"), "w", newline="\n").write("\n".join(out) + "\n")
     if len(sys.argv) > 1:
         from PIL import Image

@@ -12,7 +12,7 @@ part "Tray" {
   param floor_t = 2 mm in 1.8..2.4 mm "Floor"
   param split_z = 8.4 mm in 8..9 mm "Height of the seam"
   param board_z = 5 mm in 5..5.4 mm "Height of the board's underside"
-  param cable_d = 5 mm in 4..6 mm "Cable opening"
+  param cable_d = 4.4 mm in 4..6 mm "Cable opening"
   // Screws stay outside the board, which makes the ends of the shell stiff
   let screws_at = [[-55.5 mm, -19.5 mm], [55.5 mm, -19.5 mm], [-55.5 mm, 19.5 mm], [55.5 mm, 19.5 mm]]
   let pegs_at = [[-46 mm, -20 mm], [46 mm, -20 mm], [-46 mm, 14.5 mm], [46 mm, 14.5 mm]]

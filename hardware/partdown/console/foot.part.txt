@@ -3,9 +3,9 @@ part "Rubber foot" {
   material "Rubber" (density: 1200 kg/m3)
   color "#6b6660"
   bought
-  designation "Stick-on rubber foot, 10 x 3 mm"
-  sketch plan on xy { disc = circle(d: 10 mm) }
-  foot = extrude(plan, 3 mm)
+  designation "Keystone 780-B stick-on rubber foot, 9.5 x 3.2 mm"
+  sketch plan on xy { disc = circle(d: 9.5 mm) }
+  foot = extrude(plan, 3.2 mm)
   edge = chamfer(edges(foot.top, foot.sides), 0.6 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, -1])
 }

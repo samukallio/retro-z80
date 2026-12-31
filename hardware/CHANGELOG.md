@@ -11,3 +11,15 @@ Changes that are already in the KiCad files. Planned changes are listed in [TODO
 ### Rev A
 
 * First manufactured version.
+
+## Cartridge deck PCB
+
+### Rev A (not manufactured yet)
+
+* First version, with the cartridge slot, the reset button, and a power switch that is controlled by the cartridge.
+
+## Cartridge PCB
+
+### Rev A (not manufactured yet)
+
+* First version, with an 8K AT28C64B EEPROM.

@@ -8,7 +8,7 @@ This document describes the hardware design of the machine in detail. Aside from
 
 For schematics, see the KiCad project under `kicad/console/`. It consists of a main sheet with the base system, a video sheet, and a peripheral sheet, which are connected together in the top-level sheet. The top-level sheet also contains the power supply. SVG renders are available for the top level (`console.svg`), the main sheet (`console-main.svg`), the video sheet (`console-video.svg`), and the peripheral sheet (`console-peripheral.svg`). The KiCad project also contains a finished PCB design (see [PCB](#pcb)).
 
-The KiCad project for the PCB of the controllers is under `kicad/gamepad/`.
+The KiCad project for the PCB of the controllers is under `kicad/gamepad/`. The projects for the optional cartridge slot and for the cartridges are under `kicad/cartridge_deck/` and `kicad/cartridge/` (see [Cartridges](#cartridges)).
 
 The logic functions performed by the PLDs are expressed in a programming language called CUPL (see the `.pld` files under `cupl/`). These logic description files are compiled into fuse maps (`.jed` files) using the WinCUPL tool, [available for free](https://www.microchip.com/en-us/development-tool/wincupl) from Microchip. The fuse maps are then programmed into an ATF22V10 similar to programming an EEPROM. Both commerical and open source programmers exist for these chips.
 
@@ -126,6 +126,53 @@ The regulator turns the excess voltage into heat, so it needs a heatsink. The bo
 The PCB measures 145x120mm and has four layers. The signals are routed on the two outer layers, and the inner layers are ground and +5V planes. All of the parts are through-hole. The connectors for video, audio, the controllers, and power are along the left edge, and there are four mounting holes for M3 screws.
 
 The project library `kicad/console/custom.pretty/` contains the footprints that KiCad does not have: the RCA jacks for audio and video (Kobiconn 156-009x-E series), the DE-9 sockets (MH Connectors MHDR-09FNS series), the regulator with its heatsink, and 100nF axial capacitors with a 7.62mm lead spacing. 3D models of the RCA jacks, the barrel jack, and the heatsink are in `kicad/console/custom.3dshapes/`.
+
+## Cartridges
+
+The console can be extended with a cartridge slot, so that the program can be changed without opening the case. This takes two more PCBs: the cartridge deck, which stays inside the console, and the cartridges themselves. Neither of them has been manufactured yet.
+
+### Cartridge deck
+
+The cartridge deck plugs into the ROM socket (U4) of the main board in place of the EEPROM. It holds the cartridge slot, the reset button, and a power switch. Two cables connect it to the POWER SW (J6) and RESET SW (J7) connectors of the main board. The power cable takes the place of the jumper on J6.
+
+The power switch is a P-channel MOSFET (Q1) that is controlled by the cartridge. It only turns on when the cartridge connects the `SENSE1` and `SENSE2` contacts of the slot to each other, so the console is off when there is no cartridge. These two contacts are shorter than the others on the cartridge. This way, the power comes on after all of the other contacts have connected, and goes off before they disconnect. If a cartridge is inserted backward, `SENSE1` and `SENSE2` meet contacts that are not connected to anything, and the power stays off.
+
+The two wires of the power cable must not be swapped. If they are, the console is always on, because the current can flow through the body diode of the MOSFET.
+
+### Cartridge
+
+The cartridge holds an AT28C64B EEPROM, which is soldered to the board. An AT28C256 also fits, but the address decoder maps only 8K of ROM. The slot has two rows of 18 contacts. Row A is on the front of the cartridge, which faces the front of the console.
+
+| Contact | Row A | Row B |
+| --- | --- | --- |
+| 1 | GND | `SENSE2` |
+| 2 | +5V | Not connected |
+| 3 | `/EXTSEL` | `/WR` |
+| 4 | `/ROMSEL` | A14 |
+| 5 | A7 | A12 |
+| 6 | A6 | A13 |
+| 7 | A5 | A8 |
+| 8 | A4 | A9 |
+| 9 | A3 | A11 |
+| 10 | A2 | A10 |
+| 11 | A1 | `/RD` |
+| 12 | A0 | D7 |
+| 13 | D0 | D6 |
+| 14 | D1 | D5 |
+| 15 | D2 | D4 |
+| 16 | D3 | `/RESET` |
+| 17 | `SENSE1` | +5V |
+| 18 | Not connected | GND |
+
+Contacts A18 and B2 must stay unconnected on every cartridge, because they are the ones that `SENSE1` and `SENSE2` meet when the cartridge is backward. `/EXTSEL` and `/RESET` are not available at the ROM socket. They are reserved for future use. The cartridge deck pulls them up to +5V, and has room for a pin header (J3) where they can be connected.
+
+The main board holds `/WR` at +5V, which protects the EEPROM from being written to by the console. To write to it, plug the cartridge into an EEPROM programmer through a second cartridge deck, which only needs the ROM socket plug (J1), the slot (J2), and one capacitor (C1).
+
+On Rev A of the main board, address lines A13 and A14 are not connected to the ROM socket. Resistors on the cartridge deck hold them low.
+
+### PCBs
+
+The cartridge deck measures 119x93mm, and the cartridge 61x44mm. Both PCBs have two layers, and all of the parts are through-hole. The cartridge must be 1.6mm thick to fit the slot, and needs gold-plated contacts with a beveled edge. Both projects have their own libraries with the footprints that KiCad does not have, such as the slot (EDAC 391-036-522-201) and the ROM socket plug (Samtec APA-628-T-N).
 
 ## Video Timing
 

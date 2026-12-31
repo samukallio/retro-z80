@@ -1,0 +1,19 @@
+; Songs.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
+
+; Title.  16 steps per bar.
+@song title 7
+lead E4:3 G4 A4:2 E4:4 D4 | E4:3 G4 B4:2 A4:8 | E4:3 G4 A4:2 C5:4 B4 | A4:3 G4 D4:2 E4:8
+lead C5:3 B4 A4:2 G4:4 E4 | A4:3 G4 F#4:2 D4:8 | E4:3 G4 B4:2 D5:4 C5 | B4:3 A4 F#4:2 E4:8
+bass E2:2 E2 E3 E2 E2 D3 E3 D3 | E2 E2 E3 E2 E2 D3 E3 B2 | E2 E2 E3 E2 A2 A2 A3 A2 | D2 D2 D3 D2 E2 E2 E3 B2
+bass C2 C2 C3 C2 C2 G2 C3 G2 | D2 D2 D3 D2 D2 A2 D3 A2 | E2 E2 E3 E2 G2 G2 G3 G2 | B1 B1 B2 B1 E2 E2 E3 B2
+chords .:2 E3m . E3m . E3m . E3m | . E3m . E3m . E3m . E3m | . E3m . E3m . A3m . A3m | . D3 . D3 . E3m . E3m
+chords . C3 . C3 . C3 . C3 | . D3 . D3 . D3 . D3 | . E3m . E3m . G3 . G3 | . B2m . B2m . E3m . E3m
+
+@song won 6 once
+lead E4:2 G4 B4 E5:4 D5:2 E5:10
+bass E3:6 D3 E3:10
+chords E3m:6 D3 E3m:10

@@ -1,0 +1,66 @@
+; Graphics for BURROW.  tools/gfx.py turns this into data.asm.  '#' is a lit pixel.
+;
+;   @worm <n>       worm of player n, 7 x 8 pixels, looking to the right.  First it stands, and
+;                   then the second phase of walking follows.  It gets a black outline.
+;   @small <name>   something without an outline, up to 4 pixels wide
+@worm 1
+..###..
+.#####.
+.###.#.
+.######
+.####..
+.####..
+.#####.
+######.
+@worm 1
+..###..
+.#####.
+.###.#.
+.######
+.####..
+..###..
+.####..
+######.
+@worm 2
+.#####.
+.#...#.
+.#.#.#.
+.#...##
+.#..#..
+.#..#..
+.#...#.
+######.
+@worm 2
+.#####.
+.#...#.
+.#.#.#.
+.#...##
+.#..#..
+..#.#..
+.#..#..
+######.
+@small cross1
+.#.
+###
+.#.
+@small cross2
+#.#
+.#.
+#.#
+@small dot
+##
+##
+@small bullet
+##
+##
+@small rocket
+###
+###
+###
+@small grenade
+.##.
+####
+####
+.##.
+@small debris
+#

@@ -1,0 +1,35 @@
+; Songs.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
+
+; Title.  16 steps per bar.
+@song title 6
+lead A4:4 C5 F5:6 E5:2 | D5:4 B4 G4:8 | G4:4 B4 E5:6 D5:2 | C5:4 A4 E4:8
+lead A4:4 C5 F5:6 G5:2 | G5:4 F5 D5 B4 | C5:12 G4:4 | C5:12 .:4
+bass F2:4 C3 F3 C3 | G2 D3 G3 D3 | E2 B2 E3 B2 | A2 E3 A3 E3
+bass F2 C3 F3 C3 | G2 D3 G3 D3 | C3 G2 E3 G2 | C3 G2 C3 .
+chords .:2 F3 . F3 . F3 . F3 | . G3 . G3 . G3 . G3 | . E3m . E3m . E3m . E3m | . A3m . A3m . A3m . A3m
+chords . F3 . F3 . F3 . F3 | . G3 . G3 . G37 . G37 | . C4 . C4 . C4 . C4 | . C4 . C4 C4:4 .
+
+; Match.  The bass has to be enough on its own at the start of a rally, then the chords and
+; the melody follow.  16 steps per bar.
+@song match 7
+lead A4:3 C5 E5:2 D5:3 C5 D5:2 | C5:3 A4 F4:2 A4:8 | G4:3 C5 E5:2 G5:3 E5 C5:2 | D5:3 B4 G4:2 B4:4 D5
+lead E5:3 E5 C5:2 A4:3 C5 E5:2 | F5:3 E5 C5:2 A4:8 | D5:3 F5 A5:2 G5:3 F5 D5:2 | E5:3 D5 B4:2 G#4:4 B4
+bass A2:2 A2:1 A2 A3:2 A2 A2:1 A2 A3:2 A2 A3 | F2:2 F2:1 F2 F3:2 F2 F2:1 F2 F3:2 F2 F3
+bass C3:2 C3:1 C3 C4:2 C3 C3:1 C3 C4:2 C3 C4 | G2:2 G2:1 G2 G3:2 G2 G2:1 G2 G3:2 G2 B2
+bass A2:2 A2:1 A2 A3:2 A2 A2:1 A2 A3:2 A2 A3 | F2:2 F2:1 F2 F3:2 F2 F2:1 F2 F3:2 F2 F3
+bass D2:2 D2:1 D2 D3:2 D2 D2:1 D2 D3:2 D2 D3 | E2:2 E2:1 E2 E3:2 E2 E2:1 E2 E3:2 E2 G#2
+chords .:2 A3m . A3m . A3m A3m . | . F3 . F3 . F3 F3 . | . C4 . C4 . C4 C4 . | . G3 . G3 . G3 G3 .
+chords . A3m . A3m . A3m A3m . | . F3 . F3 . F3 F3 . | . D4m . D4m . D4m D4m . | . E3 . E3 . E37 E37 .
+
+@song won 5 once
+lead C5:2 E5 G5 C6:4 G5:2 C6:10
+bass C3:6 G2 C3:10
+chords C4:6 G3 C4:10
+
+@song lost 6 once
+lead E5:4 D#5 D5 C#5:10
+bass A2:4 G#2 G2 F#2:10

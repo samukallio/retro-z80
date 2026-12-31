@@ -5,7 +5,7 @@ Electronic,Main board,1,pcs,"74HC14 hex Schmitt-trigger inverter, DIP-14",Texas 
 Electronic,Main board,1,pcs,"74AHC138 3-to-8 decoder, DIP-16",Texas Instruments,SN74AHC138N,Mouser,U2,"Must be AHC. Soldered, no socket."
 Electronic,Main board,1,pcs,"Z80 CPU, CMOS, 8 MHz, DIP-40",ZiLOG,Z84C0008PEG,Mouser,U3,
 Electronic,Main board,1,pcs,"32K x 8 SRAM, 55 ns, DIP-28 wide",Alliance Memory,AS6C62256-55PCN,Mouser,U5,
-Electronic,Main board,1,pcs,"82C54 timer, DIP-24 wide",,82C54,SP-Elektroniikka,U6,May be sold or marked as D71054. Must have 15.24 mm row spacing.
+Electronic,Main board,1,pcs,"82C54 timer, DIP-24 wide",Toshiba,TMP82C54P-2,SP-Elektroniikka,U6,Must have 15.24 mm row spacing.
 Electronic,Main board,1,pcs,"74HC541 octal buffer, DIP-20",Texas Instruments,SN74HC541N,Mouser,U7,
 Electronic,Main board,3,pcs,"ATF22V10C PLD, 10 ns, DIP-24",Microchip,ATF22V10C-10PU,Mouser,"U8, U10, U11","Programs: U8 address_decoder, U10 video_timing, U11 vram_control (hardware/cupl)."
 Electronic,Main board,1,pcs,"74HC4040 12-stage ripple counter, DIP-16",Texas Instruments,SN74HC4040N,Mouser,U9,"Soldered, no socket."

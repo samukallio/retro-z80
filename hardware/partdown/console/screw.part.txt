@@ -1,6 +1,6 @@
 partdown 3
 part "M3 screw" {
-  param length = 12 mm in 10..16 mm "Length"
+  param length = 12 mm in 10..30 mm "Length"
   material "304 stainless"
   color "#b4b8bd"
   bought

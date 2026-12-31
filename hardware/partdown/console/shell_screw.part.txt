@@ -1,0 +1,16 @@
+partdown 3
+part "Cartridge screw" {
+  // rough: the thread is drawn at its core size, since it cuts its own way into the plastic
+  param length = 10 mm in 8..12 mm "Length under the head"
+  material "304 stainless"
+  color "#b4b8bd"
+  bought
+  designation "Thread-forming screw for plastic, M3 x {length:mm}, pan head"
+  sketch head_plan on xy { head = circle(d: 5.6 mm) }
+  head = extrude(head_plan, 2.2 mm, down: true)
+  sketch shank_plan on xy(-0.1 mm) { shank = circle(d: 2.45 mm) }
+  shank = extrude(shank_plan, length + 0.1 mm)
+  sketch socket_plan on xy(-1 mm) { socket = circle(d: 2 mm) }
+  socket = cut(socket_plan, depth: 2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

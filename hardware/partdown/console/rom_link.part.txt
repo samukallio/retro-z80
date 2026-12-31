@@ -1,0 +1,30 @@
+partdown 3
+part "ROM socket plug" {
+  // Lengths from the maker's drawing. The thin ends that go down into the socket aren't drawn
+  use spacer = part("spacer.part")
+  material "PBT" (density: 1300 kg/m3)
+  color "#3f5d55"
+  bought
+  designation "Samtec APA-628-T-N, 28-pin plug with round pins"
+  let deck = 9.6 mm + spacer.length
+  // why: the thick posts are 8.51 mm long with the body, and the board rests on them
+  let low = deck - 8.51 mm
+  // rough: the body's outline is a guess
+  sketch body_plan on xy(low) { body = rect(17.8 mm, 35.6 mm, center: [40.64 mm, 118.16 mm]) - rect(12.6 mm, 30 mm, center: [40.64 mm, 118.16 mm]) }
+  body = extrude(body_plan, 2.54 mm)
+  // Thick posts that the cartridge board rests on
+  sketch post_plan on xy(low + 2 mm) {
+    left_posts = repeat(circle(d: 1.27 mm), at: row(from: [33.02 mm, 101.65 mm], to: [33.02 mm, 134.67 mm], count: 14))
+    right_posts = repeat(circle(d: 1.27 mm), at: row(from: [48.26 mm, 101.65 mm], to: [48.26 mm, 134.67 mm], count: 14))
+  }
+  posts = extrude(post_plan, 6.51 mm)
+  color posts "#c9a24a"
+  // Thin upper ends, soldered into the cartridge board
+  sketch pin_plan on xy(deck - 0.5 mm) {
+    left_pins = repeat(circle(d: 0.46 mm), at: row(from: [33.02 mm, 101.65 mm], to: [33.02 mm, 134.67 mm], count: 14))
+    right_pins = repeat(circle(d: 0.46 mm), at: row(from: [48.26 mm, 101.65 mm], to: [48.26 mm, 134.67 mm], count: 14))
+  }
+  pins = extrude(pin_plan, 3.68 mm)
+  color pins "#c9a24a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

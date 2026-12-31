@@ -1,53 +1,97 @@
 partdown 3
 part "Lid" {
   use tray = part("tray.part")
+  use cards = part("cartridge_board.part")
+  use cart = part("cartridge_shell.part")
+  use caps = part("reset_cap.part")
   material "PETG"
   color "#e6dfcd"
   made by print(walls: 3, infill: 20)
   or made by print(process: "SLS"), material "PA12"
 
-  param top_z = 30.5 mm in 30.5..40 mm "Overall height"
+  param front_z = 35.5 mm in 34.5..38 mm "Height at the front"
+  param back_z = 35.5 mm in 34.5..38 mm "Height at the back"
+  param fit_gap = 0.4 mm in 0.3..0.6 mm "Gap around the cartridge"
   param roof_t = 2.6 mm in 2..2.6 mm "Roof thickness"
-  param bevel = 4.4 mm in 3..4.4 mm "Sloped front edge"
+  param bevel = 8 mm in 4..8 mm "Sloped front edge"
   param insert_d = 4 mm in 3.8..4.6 mm "Hole for the M3 heat-set inserts"
   param light_d = 5.3 mm in 5..6 mm "Hole for the light rod"
   let z0 = tray.split_z
   let y0 = -tray.front
   let back = tray.depth_back
   let half = tray.width / 2
-  let inner_z = top_z - roof_t
-  let screws_at = [[-55 mm, 15.72 mm], [55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]]
+  // why: a flat roof at 35.5 mm just clears the slot connector. Equal heights at the front and back keep it level
+  let rise = (back_z - front_z) / (back - y0)
+  let tilt = atan(rise)
+  let roof = formula(y, is: front_z + rise * (y - y0))
+  let on_roof = formula(y, is: (y - y0) / cos(tilt))
+  // Top of the cartridge board, which the three tall posts press on
+  let deck_z = cards.z0 + 1.6 mm
+  let tall_posts = [[55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]]
+  let slot_y = cards.slot_y
+  let well_w = cart.width + 2 * fit_gap
+  let well_t = cart.thick + 2 * fit_gap
 
   // Same outline as the tray, so the walls run on
   sketch plan on xy(z0) { outline = rect(tray.width, back - y0, center: [0, (back + y0) / 2], corner: 4 mm) }
-  lid = extrude(plan, top_z - z0)
+  lid = extrude(plan, back_z + 1 mm - z0)
+  // Flat roof
+  sketch roof_plan on yz { above = polygon([[y0 - 5 mm, roof(y0 - 5 mm)], [back + 5 mm, roof(back + 5 mm)], [back + 5 mm, back_z + 20 mm], [y0 - 5 mm, back_z + 20 mm]]) }
+  slant = cut(roof_plan)
   // Bevel that prints cleanly with the roof on the bed
-  rim = chamfer(edges(lid.top, lid.sides), 1.5 mm)
+  rim = chamfer(edges(slant.walls, lid.sides), 1.5 mm)
   // Slope above the sockets, which makes the front look low
-  sketch slope_plan on yz { slope = polygon([[y0 - 3 mm, top_z - bevel - 3 mm], [y0 + bevel + 3 mm, top_z + 3 mm], [y0 - 3 mm, top_z + 3 mm]]) }
+  sketch slope_plan on yz { slope = polygon([[y0 - 3 mm, front_z - bevel - 3 mm], [y0 + bevel + 3 mm, front_z + 3 mm], [y0 - 3 mm, front_z + 3 mm]]) }
   slope = cut(slope_plan)
 
   // Hollow inside, open below, with an even wall behind the slope
-  let fall = y0 - (top_z - bevel) + roof_t * sqrt(2)
+  let corner_y = bevel - 1.4 mm
   sketch inner_view on yz {
-    inner = polygon([[-0.4 mm, z0 - 5 mm], [-0.4 mm, -0.4 mm - fall], [inner_z + fall, inner_z], [back - tray.side_t, inner_z], [back - tray.side_t, z0 - 5 mm]])
+    inner = polygon([[-0.4 mm, z0 - 5 mm], [-0.4 mm, front_z - bevel - 1.1 mm], [corner_y, roof(corner_y) - roof_t], [back - tray.side_t, roof(back - tray.side_t) - roof_t], [back - tray.side_t, z0 - 5 mm]])
   }
   hollow = cut(inner_view, depth: tray.width - 2 * tray.side_t, both: true)
 
-  // Posts that clamp the board, and take the screws from below
-  sketch boss_plan on xy(9.7 mm) { bosses = repeat(circle(d: 7.6 mm), at: screws_at) }
-  bosses = extrude(boss_plan, top_z - 1.6 mm - 9.7 mm)
+  // Short post at the front left, on the main board
+  sketch short_post_plan on xy(9.7 mm) { post = circle(d: 7.6 mm, center: [-55 mm, 15.72 mm]) }
+  short_post = extrude(short_post_plan, roof(12 mm) - 1 mm - 9.7 mm)
+  short_insert = hole(short_post.start, at: [-55 mm, 15.72 mm, 9.7 mm], d: insert_d, depth: 8 mm)
+  // Tall posts that clamp the cartridge board on its spacers
+  sketch right_post_plan on xy(deck_z + 0.1 mm) { post = circle(d: 7.6 mm, center: tall_posts[0]) }
+  right_post = extrude(right_post_plan, roof(55 mm) - 1 mm - deck_z)
+  sketch back_post_plan on xy(deck_z + 0.1 mm) { posts = repeat(circle(d: 7.6 mm), at: [tall_posts[1], tall_posts[2]]) }
+  back_posts = extrude(back_post_plan, roof(136 mm) - 1 mm - deck_z)
+  // Short stub over the corner support, so that corner can't lift either
+  // why: it stops 0.6 mm above the support's screw, so it never presses on the board
+  sketch corner_stub_plan on xy(deck_z + 2.3 mm) { stub = circle(d: 7.6 mm, center: cards.corner_at) }
+  corner_stub = extrude(corner_stub_plan, roof(55 mm) - 1 mm - deck_z - 2.3 mm)
   // Webs that tie the posts to the side walls
-  sketch web_plan on xy(19.8 mm) { webs = repeat(rect(8 mm, 2 mm), at: [[-58 mm, 15.72 mm], [58 mm, 59.055 mm], [-58 mm, 140 mm], [58 mm, 140 mm]]) }
-  webs = extrude(web_plan, top_z - 1.6 mm - 19.8 mm)
-  insert_holes = hole(bosses.start, at: [[-55 mm, 15.72 mm, 9.7 mm], [55 mm, 59.055 mm, 9.7 mm], [-55 mm, 140 mm, 9.7 mm], [55 mm, 140 mm, 9.7 mm]], d: insert_d, depth: 8 mm)
+  sketch front_web_plan on xy(19.8 mm) { web = rect(8 mm, 2 mm, center: [-58 mm, 15.72 mm]) }
+  front_web = extrude(front_web_plan, roof(12 mm) - 1 mm - 19.8 mm)
+  sketch web_plan on xy(deck_z + 1 mm) { webs = repeat(rect(8 mm, 2 mm), at: [[58 mm, 59.055 mm], [-58 mm, 140 mm], [58 mm, 140 mm]]) }
+  webs = extrude(web_plan, roof(55 mm) - 2 mm - deck_z)
+  // Drilled after the webs, which would fill them
+  tall_inserts = hole(right_post.start, at: [[55 mm, 59.055 mm, deck_z], [-55 mm, 140 mm, deck_z], [55 mm, 140 mm, deck_z]], d: insert_d, depth: 7 mm)
+
+  // Walled well that guides the cartridge onto the slot, and keeps things out of the case
+  let well = formula(e, is: polygon([[-well_w / 2 + cart.key - e / 2, -well_t / 2 - e], [well_w / 2 - cart.key + e / 2, -well_t / 2 - e], [well_w / 2 + e, -well_t / 2 + cart.key - e / 2], [well_w / 2 + e, well_t / 2 + e], [-well_w / 2 - e, well_t / 2 + e], [-well_w / 2 - e, -well_t / 2 + cart.key - e / 2]]))
+  // why: its lower edge sits just above the cartridge board, so pulling a cartridge out can't lift the board far
+  sketch well_wall_plan on xy(deck_z + 0.3 mm) { wall = move(well(2 mm), by: [0, slot_y]) }
+  well_wall = extrude(well_wall_plan, roof(slot_y - 12 mm) - 0.6 mm - deck_z - 0.3 mm)
+  sketch well_plan on xy(back_z + 5 mm) { opening = move(well(0 mm), by: [0, slot_y]) }
+  well_opening = cut(well_plan, depth: back_z + 5 mm - deck_z)
+
+  // Notches in the well's lower edge, over the soldered pins of the ROM plug
+  sketch pin_room_plan on xy(deck_z + 2.6 mm) { room = rect(3.2 mm, 24 mm, center: [33.02 mm, slot_y]) }
+  pin_room = cut(pin_room_plan, depth: 2.6 mm)
 
   // Guide for a short clear rod that carries the board's LED to the roof
   sketch light_plan on xy(23 mm) { guide = circle(d: 7.8 mm, center: [34.29 mm, 24.77 mm]) }
-  light_guide = extrude(light_plan, top_z - 1.6 mm - 23 mm)
-  light_bore = hole(lid.top, at: [34.29 mm, 24.77 mm], d: light_d, depth: top_z - 24.5 mm)
+  light_guide = extrude(light_plan, roof(20 mm) - 1 mm - 23 mm)
+  sketch light_bore_plan on xy(back_z) { bore = circle(d: light_d, center: [34.29 mm, 24.77 mm]) }
+  light_bore = cut(light_bore_plan, depth: back_z - 24.5 mm)
   // Small step that stops the rod above the LED
-  light_eye = hole(lid.top, at: [34.29 mm, 24.77 mm], d: 4 mm)
+  sketch light_eye_plan on xy(back_z) { eye = circle(d: 4 mm, center: [34.29 mm, 24.77 mm]) }
+  light_eye = cut(light_eye_plan, depth: back_z - 20 mm)
 
   // Room for the tray's lip
   sketch lip_room_plan on xy(z0 + 3.4 mm) {
@@ -56,28 +100,30 @@ part "Lid" {
     back_room = rect(118 mm, 1.7 mm, center: [0, back - tray.side_t + 0.55 mm])
   }
   lip_room = cut(lip_room_plan, depth: 4 mm)
-  // Notch that drops over the tray's switch panel, 0.2 mm larger all round
-  sketch notch_plan on yz(half) { notch = rect(tray.panel_w + 0.4 mm, tray.panel_z + 0.2 mm - z0 + 5 mm, center: [tray.panel_y, (tray.panel_z + 0.2 mm + z0 - 5 mm) / 2]) }
-  notch = cut(notch_plan, depth: tray.side_t + 0.4 mm)
-
+  // The roof's own plane, for vents and lettering
+  frame roof_face = place(origin: [0, y0, front_z], z: [0, -sin(tilt), cos(tilt)], x: [1, 0, 0])
   // Warm air leaves through the roof
-  sketch roof_vent_plan on xy(top_z) {
-    front_left = repeat(slot(from: [-49 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, 34 mm], to: [0, 56 mm], count: 5))
-    front_right = repeat(slot(from: [4 mm, 0], to: [45 mm, 0], width: 2.6 mm), at: row(from: [0, 34 mm], to: [0, 56 mm], count: 5))
-    rear_left = repeat(slot(from: [-49 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, 110 mm], to: [0, 137.5 mm], count: 6))
-    rear_right = repeat(slot(from: [4 mm, 0], to: [49 mm, 0], width: 2.6 mm), at: row(from: [0, 110 mm], to: [0, 137.5 mm], count: 6))
+  sketch roof_vent_plan on roof_face {
+    front_left = repeat(slot(from: [-49 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(34 mm)], to: [0, on_roof(56 mm)], count: 5))
+    front_right = repeat(slot(from: [4 mm, 0], to: [45 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(34 mm)], to: [0, on_roof(56 mm)], count: 5))
+    beside_left = repeat(slot(from: [0, on_roof(112 mm)], to: [0, on_roof(131 mm)], width: 2.6 mm), at: row(from: [-55 mm, 0], to: [-43 mm, 0], count: 3))
+    beside_right = repeat(slot(from: [0, on_roof(112 mm)], to: [0, on_roof(131 mm)], width: 2.6 mm), at: row(from: [43 mm, 0], to: [55 mm, 0], count: 3))
   }
-  roof_vents = cut(roof_vent_plan, depth: roof_t + 0.5 mm)
-  // Cool air enters through both sides and the back
-  sketch left_vent_plan on yz(-half + tray.side_t + 0.4 mm) { vents = repeat(slot(from: [0, 22 mm], to: [0, 25.4 mm], width: 2.6 mm), at: row(from: [34 mm, 0], to: [124 mm, 0], count: 16)) }
+  roof_vents = cut(roof_vent_plan, depth: roof_t + 0.8 mm)
+  // why: tall slots let air in both under and over the cartridge board
+  sketch left_vent_plan on yz(-half + tray.side_t + 0.4 mm) { vents = repeat(slot(from: [0, 21.6 mm], to: [0, 27 mm], width: 2.6 mm), at: row(from: [34 mm, 0], to: [124 mm, 0], count: 16)) }
   left_vents = cut(left_vent_plan, depth: tray.side_t + 1 mm)
   sketch right_vent_plan on yz(half) {
-    front_vents = repeat(slot(from: [0, 22 mm], to: [0, 25.4 mm], width: 2.6 mm), at: row(from: [22 mm, 0], to: [52 mm, 0], count: 6))
-    rear_vents = repeat(slot(from: [0, 22 mm], to: [0, 25.4 mm], width: 2.6 mm), at: row(from: [110 mm, 0], to: [128 mm, 0], count: 4))
+    front_vents = repeat(slot(from: [0, 21.6 mm], to: [0, 25.4 mm], width: 2.6 mm), at: row(from: [22 mm, 0], to: [52 mm, 0], count: 6))
+    rear_vents = repeat(slot(from: [0, 21.6 mm], to: [0, 27 mm], width: 2.6 mm), at: row(from: [68 mm, 0], to: [128 mm, 0], count: 11))
   }
   right_vents = cut(right_vent_plan, depth: tray.side_t + 0.4 mm)
-  sketch back_vent_plan on xz(-back + tray.side_t + 0.4 mm) { vents = repeat(slot(from: [0, 22 mm], to: [0, 25.4 mm], width: 2.6 mm), at: row(from: [-45 mm, 0], to: [45 mm, 0], count: 16)) }
+  sketch back_vent_plan on xz(-back + tray.side_t + 0.4 mm) { vents = repeat(slot(from: [0, 21.6 mm], to: [0, 30 mm], width: 2.6 mm), at: row(from: [-45 mm, 0], to: [45 mm, 0], count: 16)) }
   back_vents = cut(back_vent_plan, depth: tray.side_t + 1 mm)
+
+  // Hole for the reset cap, whose flange stays under the roof
+  sketch reset_plan on xy(back_z + 5 mm) { opening = circle(d: caps.cap_d + 1 mm, center: cards.reset_at) }
+  reset_opening = cut(reset_plan, depth: back_z + 5 mm - deck_z)
 
   // Upper halves of the connector openings
   sketch pad_recess_plan on xz(tray.front) { recess = rect(69 mm, 17.4 mm, center: [6.985 mm, 15.85 mm], corner: 2 mm) }
@@ -93,25 +139,25 @@ part "Lid" {
   }
   openings = cut(opening_plan, depth: tray.front - 0.2 mm)
 
-  // Names of the sockets and switches, on the roof where they can be read from above
-  sketch label_plan on xy(top_z) {
-    l_video = text("VIDEO", height: 3 mm, font: bold, at: [-51 mm, 5.6 mm], align: center)
-    l_audio = text("AUDIO", height: 3 mm, font: bold, at: [-34.6 mm, 5.6 mm], align: center)
-    l_a = text("PAD A", height: 3 mm, font: bold, at: [-10.16 mm, 5.6 mm], align: center)
-    l_b = text("PAD B", height: 3 mm, font: bold, at: [24.13 mm, 5.6 mm], align: center)
-    l_dc = text("9V DC", height: 3 mm, font: bold, at: [50.8 mm, 5.6 mm], align: center)
-    l_power = text("POWER", height: 3 mm, font: bold, at: [52 mm, tray.power_y - 1.5 mm], align: center)
-    l_reset = text("RESET", height: 3 mm, font: bold, at: [52 mm, tray.reset_y - 1.5 mm], align: center)
+  // Names of the sockets and the reset button, on the roof where they can be read from above
+  sketch label_plan on roof_face {
+    l_video = text("VIDEO", height: 3 mm, font: bold, at: [-51 mm, on_roof(8.6 mm)], align: center)
+    l_audio = text("AUDIO", height: 3 mm, font: bold, at: [-34.6 mm, on_roof(8.6 mm)], align: center)
+    l_a = text("PAD A", height: 3 mm, font: bold, at: [-10.16 mm, on_roof(8.6 mm)], align: center)
+    l_b = text("PAD B", height: 3 mm, font: bold, at: [24.13 mm, on_roof(8.6 mm)], align: center)
+    l_dc = text("9V DC", height: 3 mm, font: bold, at: [50.8 mm, on_roof(8.6 mm)], align: center)
+    l_reset = text("RESET", height: 3 mm, font: bold, at: [cards.reset_at[0], on_roof(cards.reset_at[1] + 8.5 mm)], align: center)
   }
   labels = cut(label_plan, depth: 0.5 mm)
   // Name of the machine, over three pinstripes
-  sketch name_plan on xy(top_z) {
-    name = text("RETRO-Z80", height: 10 mm, font: bold, at: [-12 mm, 82 mm], align: center)
-    stripes = repeat(slot(from: [-54 mm, 0], to: [30 mm, 0], width: 1.8 mm), at: row(from: [0, 68 mm], to: [0, 76 mm], count: 3))
+  sketch name_plan on roof_face {
+    name = text("RETRO-Z80", height: 10 mm, font: bold, at: [-12 mm, on_roof(82 mm)], align: center)
+    stripes = repeat(slot(from: [-54 mm, 0], to: [30 mm, 0], width: 1.8 mm), at: row(from: [0, on_roof(68 mm)], to: [0, on_roof(76 mm)], count: 3))
   }
   name = cut(name_plan, depth: 0.6 mm)
 
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
   frame light_seat = place(origin: [34.29 mm, 24.77 mm, 24.5 mm], z: [0, 0, 1])
-  frame print_bed = place(lid.top, at: [0, 0])
+  frame well_rest = place(origin: [0, slot_y, deck_z + 2.3 mm], z: [0, 0, 1])
+  frame print_bed = place(origin: [0, back / 2, roof(back / 2)], z: [0, -sin(tilt), cos(tilt)], x: [1, 0, 0])
 }

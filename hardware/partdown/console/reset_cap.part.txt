@@ -1,0 +1,28 @@
+partdown 3
+part "Reset cap" {
+  // Sits on the reset switch and shows through the roof. Its flange stays under the roof
+  use cards = part("cartridge_board.part")
+  material "PETG"
+  color "#e2a33b"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param cap_d = 11 mm in 9..13 mm "Cap width"
+  param top_z = 35.3 mm in 34.9..36 mm "Top of the cap, about level with the roof"
+  param slack = 0.3 mm in 0.1..0.4 mm "Gap above the switch, so it never rests pressed"
+  let deck_z = cards.z0 + 1.6 mm
+  // why: 0.5 mm under the roof and 0.3 mm over the switch, so a rough print still moves freely
+  let low_z = 28.9 mm
+  let x = cards.reset_at[0]
+  let y = cards.reset_at[1]
+  // why: a tall flange ends 0.5 mm below the roof, so the cap can't rise off its switch
+  sketch flange_plan on xy(low_z) { flange = circle(d: cap_d + 3 mm, center: [x, y]) }
+  flange = extrude(flange_plan, 3.5 mm)
+  sketch cap_plan on xy(low_z) { cap = circle(d: cap_d, center: [x, y]) }
+  cap = extrude(cap_plan, top_z - low_z)
+  soft_edge = chamfer(edges(cap.end, cap.sides), 0.4 mm)
+  // Blind hole that fits over the switch's plunger
+  sketch socket_plan on xy(deck_z + cards.button_h + slack) { socket = circle(d: 4.4 mm, center: [x, y]) }
+  socket = cut(socket_plan, depth: deck_z + cards.button_h + slack - low_z)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame print_bed = place(origin: [x, y, top_z], z: [0, 0, 1])
+}

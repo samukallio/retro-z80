@@ -1,0 +1,15 @@
+partdown 3
+part "Cartridge slot" {
+  // Sizes from the drawing of the EDAC connector. Its long solder tails must be trimmed
+  material "PBT" (density: 1300 kg/m3)
+  color "#2f5f8a"
+  bought
+  designation "EDAC 391-036-522-201 card edge connector, 2 x 18 contacts, 2.54 mm"
+  param length = 52.71 mm in 50..62 mm "Length"
+  param height = 11.1 mm in 11..16 mm "Height"
+  sketch plan on xy { body = rect(length, 8.38 mm, corner: 0.8 mm) }
+  body = extrude(plan, height)
+  sketch card_plan on body.top { card = rect(48.26 mm, 2.0 mm) }
+  card_slot = cut(card_plan, depth: 7.49 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

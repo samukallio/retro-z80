@@ -1,0 +1,12 @@
+partdown 3
+part "Board spacer" {
+  material "360 brass"
+  color "#c9a24a"
+  bought
+  designation "Unthreaded spacer for M3, {length:mm} long, 6 mm across"
+  // why: the ROM plug holds the boards 12.7 mm apart when fully seated, and it only fits with 0.3 mm less
+  param length = 13 mm in 13..15 mm "Gap between the two boards"
+  sketch plan on xy { ring = circle(d: 6 mm) - circle(d: 3.2 mm) }
+  spacer = extrude(plan, length)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

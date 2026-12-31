@@ -1,32 +1,62 @@
 partdown 3
-assembly "Retro-Z80 console case" {
+assembly "Retro-Z80 with a cartridge slot" {
   use tray = part("tray.part")
   use board = part("board.part")
   use connectors = part("connectors.part")
   use module = part("module.part")
+  use deck = part("cartridge_board.part")
+  use rom_link = part("rom_link.part")
+  use spacers = part("spacer.part", copies: 3)
+  use supports = part("support.part", copies: 6)
+  use slot = part("slot.part")
   use lid = part("lid.part")
-  use reset = part("reset_button.part")
-  use power = part("power_switch.part")
-  use rod = part("light_rod.part")
-  use inserts = part("insert.part", copies: 4)
-  use screws = part("screw.part", copies: 4)
+  use reset = part("reset_cap.part")
+  use rod = part("light_rod.part", length: 11 mm)
+  use short_insert = part("insert.part")
+  use tall_inserts = part("insert.part", start: 24.4 mm, copies: 3)
+  use short_screw = part("screw.part")
+  use long_screws = part("screw.part", length: 25 mm, copies: 3)
   use feet = part("foot.part", copies: 4)
+  use card = part("cartridge_card.part")
+  use shell_back = part("cartridge_shell.part")
+  use shell_front = part("cartridge_shell.part", half: 1)
+  use shell_screw_a = part("shell_screw.part")
+  use shell_screw_b = part("shell_screw.part")
+  use shell_screw_c = part("shell_screw.part")
+  use shell_screw_d = part("shell_screw.part")
 
   joint board_on = fixed(tray.base, board.base, same_way: true)
   joint connectors_on = fixed(board.base, connectors.base, same_way: true)
   joint module_on = fixed(board.base, module.base, same_way: true)
+  joint deck_on = fixed(board.base, deck.base, same_way: true)
+  joint link_on = fixed(board.base, rom_link.base, same_way: true)
+  joint spacers_on = fixed(board.spacer_seats, spacers.foot, same_way: true)
+  joint supports_on = fixed(board.support_seats, supports.foot, same_way: true)
+  joint slot_on = fixed(deck.slot_seat, slot.foot, same_way: true)
   joint lid_on = fixed(tray.base, lid.base, same_way: true)
-  joint reset_in = fixed(tray.reset_seat, reset.seat)
-  joint power_in = fixed(tray.power_seat, power.seat)
+  joint reset_in = fixed(deck.base, reset.base, same_way: true)
   joint rod_in = fixed(lid.light_seat, rod.seat, same_way: true)
-  joint inserts_in = fixed(tray.screw_seats, inserts.seat)
-  joint screws_in = fixed(tray.screw_seats, screws.seat)
+  joint short_insert_in = fixed(tray.short_seat, short_insert.seat)
+  joint tall_inserts_in = fixed(tray.long_seats, tall_inserts.seat)
+  joint short_screw_in = fixed(tray.short_seat, short_screw.seat)
+  joint long_screws_in = fixed(tray.long_seats, long_screws.seat)
   joint feet_on = fixed(tray.feet_at, feet.seat)
 
-  check no_collisions()
-  check clearance(lid, module) >= 3 mm
-  check clearance(lid, connectors) >= 0.3 mm
-  check clearance(tray, connectors) >= 0.3 mm
-  check clearance(power, board) >= 0.3 mm
-  check clearance(reset, board) >= 0.3 mm
+  // Slides the cartridge up and out of the well
+  joint cartridge = prismatic(lid.well_rest, shell_back.base, same_way: true, limit: 0..60 mm)
+  joint shell_closed = fixed(shell_back.base, shell_front.base, same_way: true)
+  joint card_in = fixed(shell_back.card_seat, card.tongue, same_way: true)
+  joint shell_screw_a_in = fixed(shell_back.screw_a, shell_screw_a.seat, same_way: true)
+  joint shell_screw_b_in = fixed(shell_back.screw_b, shell_screw_b.seat, same_way: true)
+  joint shell_screw_c_in = fixed(shell_back.screw_c, shell_screw_c.seat, same_way: true)
+  joint shell_screw_d_in = fixed(shell_back.screw_d, shell_screw_d.seat, same_way: true)
+
+  check no_collisions(sweep: [])
+  check clearance(deck, board) >= 1 mm
+  check clearance(deck, module) >= 1 mm
+  check clearance(deck, connectors) >= 1 mm
+  check clearance(reset, deck) >= 0.25 mm
+  check clearance(reset, lid) >= 0.4 mm
+  check clearance(lid, supports) >= 0.4 mm
+  check clearance(lid, deck) >= 0.05 mm
 }

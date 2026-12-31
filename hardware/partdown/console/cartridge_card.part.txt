@@ -1,0 +1,36 @@
+partdown 3
+part "Cartridge circuit board" {
+  // rough: one ROM chip, soldered to the front without a socket. Its contacts start 0.4 mm above the slot's floor
+  material "FR4" (density: 1850 kg/m3)
+  color "#2f6b4a"
+  made by "PCB fabrication"
+  param height = 44 mm in 40..60 mm "Height"
+  // why: the slot is 48.26 mm long, so a 47.8 mm tongue goes in at a board maker's usual tolerance, and keeps the contacts lined up with its pins
+  sketch plan on xz(0.8 mm) {
+    outline = rect(47.8 mm, 12 mm, center: [0, 6 mm]) + rect(61 mm, height - 11 mm, center: [0, 11 mm + (height - 11 mm) / 2])
+    // Relief cuts beside the tongue, so the cutter's round corners don't catch on the bulkheads
+    relief = repeat(rect(2.2 mm, 1.5 mm) + circle(d: 2.2 mm, center: [0, 0.75 mm]), at: [[-25 mm, 10.75 mm], [25 mm, 10.75 mm]])
+    card = outline - repeat(circle(d: 3.4 mm), at: [[-26 mm, 36 mm], [26 mm, 36 mm], [-26 mm, 16.5 mm], [26 mm, 16.5 mm]]) - relief
+  }
+  card = extrude(plan, 1.6 mm, down: true)
+  sketch contact_plan on xz(0.8 mm) { contacts = repeat(rect(1.78 mm, 7.4 mm, center: [0, 4.7 mm]), at: row(from: [-21.59 mm, 0], to: [21.59 mm, 0], count: 18)) }
+  // Gold contacts, on both faces in reality
+  contacts = extrude(contact_plan, 0.05 mm)
+  color contacts "#d9b24a"
+  // From the datasheet the chip is at most 4.83 mm tall, legs' shoulders included
+  sketch chip_plan on xz(0.8 mm) { chip = rect(35.6 mm, 14 mm, center: [0, 24 mm]) }
+  chip = extrude(chip_plan, 4.83 mm)
+  // A 100 nF capacitor and a 10k resistor, lying flat where the routed KiCad board has them
+  sketch cap_plan on xz(0.8 mm) { cap = rect(2.6 mm, 8.4 mm, center: [-20.32 mm, 27.8 mm]) }
+  cap = extrude(cap_plan, 2.6 mm)
+  color cap "#c98a3a"
+  sketch resistor_plan on xz(0.8 mm) { resistor = rect(10.8 mm, 2.5 mm, center: [-8.89 mm, 35.4 mm]) }
+  resistor = extrude(resistor_plan, 2.5 mm)
+  color resistor "#6f9fc0"
+  // Soldered pins behind the card, trimmed to 3 mm
+  sketch pin_plan on xz(-0.8 mm) { pins = repeat(circle(d: 0.8 mm), at: row(from: [-16.51 mm, 16.38 mm], to: [16.51 mm, 16.38 mm], count: 14)) + repeat(circle(d: 0.8 mm), at: row(from: [-16.51 mm, 31.62 mm], to: [16.51 mm, 31.62 mm], count: 14)) + repeat(circle(d: 0.8 mm), at: [[-20.32 mm, 31.6 mm], [-20.32 mm, 24 mm], [-13.97 mm, 35.4 mm], [-3.81 mm, 35.4 mm]]) }
+  pins = extrude(pin_plan, 3 mm, down: true)
+  color pins "#c9ccd1"
+  color chip "#3a3d42"
+  frame tongue = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

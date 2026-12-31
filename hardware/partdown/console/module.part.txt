@@ -3,10 +3,12 @@ part "Regulator module" {
   mass 2.6 g
   color "#3d4146"
   bought
-  designation "Traco Power TSR 2-2450, 5 V 2 A"
-  // Body sizes from the datasheet, centered on the pins of U18
-  sketch plan on xy(9.6 mm) { body = rect(7.5 mm, 14 mm, center: [49.6 mm, 38.1 mm]) }
-  body = extrude(plan, 10.1 mm)
+  designation "Traco Power TSR 2-2450N, 5 V 2 A"
+  // rough: the body sits 2.3 mm off its pins, and which side is not confirmed. Both sides have room
+  param shift = 2.3 mm in -2.4..2.4 mm "Body, off the pins toward the side wall"
+  // Body sizes from the datasheet, next to the pins of U18
+  sketch plan on xy(9.6 mm) { body = rect(7.6 mm, 14 mm, center: [49.53 mm + shift, 38.1 mm]) }
+  body = extrude(plan, 10.2 mm)
   // Dot that marks pin 1, toward the front
   sketch dot_plan on body.right { dot = circle(d: 1.2 mm, center: [35.56 mm, 12 mm]) }
   dot = extrude(dot_plan, 0.1 mm)

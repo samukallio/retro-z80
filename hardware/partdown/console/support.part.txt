@@ -1,0 +1,16 @@
+partdown 3
+part "Slot support" {
+  // rough: a round nylon standoff with its screw drawn in one piece
+  material "PA66" (density: 1140 kg/m3)
+  color "#e9e6dc"
+  bought
+  designation "Nylon standoff M2.5, {spacer.length:mm} long, 4.5 mm across, with an M2.5 nylon screw"
+  use spacer = part("spacer.part")
+  sketch post_plan on xy { post = circle(d: 4.5 mm) }
+  post = extrude(post_plan, spacer.length)
+  sketch shank_plan on xy(spacer.length - 1 mm) { shank = circle(d: 2.4 mm) }
+  shank = extrude(shank_plan, 3 mm)
+  sketch head_plan on xy(spacer.length + 1.6 mm) { head = circle(d: 4.7 mm) }
+  head = extrude(head_plan, 1.7 mm)
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,89 @@
+partdown 3
+part "Cartridge shell" {
+  material "PETG"
+  color "#4d6f8f"
+  made by print(walls: 3, infill: 20)
+  or made by print(process: "SLS"), material "PA12"
+  param half: count = 0 in 0..1
+  param width = 70 mm in 68..72 mm "Width"
+  param thick = 16 mm in 15..17 mm "Thickness"
+  param height = 50 mm in 48..70 mm "Height"
+  param wall = 2 mm in 1.6..2.4 mm "Wall"
+  param key = 4 mm in 3..5 mm "Slanted corners that stop it going in backward"
+  param card_fit = 0.2 mm in 0.05..0.3 mm "Gap between the circuit board and what holds it, each side"
+  // The circuit board's lower edge, and its 1.6 mm thickness with the gaps
+  let card_z = 1.7 mm
+  let slit = 1.6 mm + 2 * card_fit
+  let screws_at = [[-26 mm, 37.7 mm], [26 mm, 37.7 mm], [-26 mm, 18.2 mm], [26 mm, 18.2 mm]]
+  let w = width / 2
+  let t = thick / 2
+
+  // why: only the front corners are slanted, so a turned cartridge doesn't fit the well
+  let shape = formula(e, is: polygon([[-w + key + e / 2, -t + e], [w - key - e / 2, -t + e], [w - e, -t + key + e / 2], [w - e, t - e], [-w + e, t - e], [-w + e, -t + key + e / 2]]))
+  sketch plan on xy { outline = shape(0 mm) }
+  shell = extrude(plan, height)
+  top_edge = chamfer(edges(shell.top, shell.sides), 1.5 mm)
+  lead_in = chamfer(edges(shell.bottom, shell.sides), 0.8 mm)
+  // Open below, so it goes over the slot
+  sketch room_plan on xy(height - wall) { room = shape(wall) }
+  room = cut(room_plan, depth: height)
+  // why: the soldered ROM nearly fills the room in front of the card, so the wall is 0.3 mm thinner there. With the label bed outside, 1.3 mm is left
+  sketch rom_pocket_plan on xz(t - wall + 0.3 mm) { pocket = rect(38 mm, 20 mm, center: [0, 25.7 mm]) }
+  rom_pocket = cut(rom_pocket_plan, depth: 1 mm)
+  // Four bosses that clamp the circuit board, with a screw through each
+  // why: the lower pair sits just above the contacts, so the open bottom edge can't be pulled apart. Webs tie it to the bulkhead
+  sketch boss_plan on xz(-t + 0.5 mm) { bosses = repeat(circle(d: 7 mm), at: screws_at) + repeat(rect(5 mm, 4 mm), at: [[-26 mm, 15.2 mm], [26 mm, 15.2 mm]]) }
+  bosses = extrude(boss_plan, thick - 1 mm)
+  // Wider in the back half, around the screw heads
+  sketch head_boss_plan on xz(-t + 0.5 mm) { bosses = repeat(circle(d: 9 mm), at: screws_at) }
+  head_bosses = extrude(head_boss_plan, 5 mm)
+  // Gap between the bosses for the circuit board
+  sketch card_gap_plan on xz(slit / 2) { gap = rect(62 mm, 44 mm, center: [0, 25 mm]) }
+  card_gap = cut(card_gap_plan, depth: slit)
+  // Wall across the inside, just above the slot and the gold contacts, with a slit for the circuit board
+  // why: it holds the board close to its contacts from both sides, so the edge can't swing. It starts above the bare copper, 9 mm up the board
+  sketch bulkhead_plan on xy(card_z + 9.2 mm) { bulkhead = shape(wall - 0.4 mm) - rect(48.6 mm, slit) }
+  // why: 2.8 mm leaves a 1.1 mm rim behind the shoulders, wide enough to print cleanly, and ends where the circuit board's clear band does
+  bulkhead = extrude(bulkhead_plan, 2.8 mm)
+  // The board's two shoulders rest on it here, so it carries the pull when the cartridge comes out
+  sketch shoulder_plan on xy(card_z + 14 mm) { shoulders = rect(62 mm, slit) }
+  shoulder_room = cut(shoulder_plan, depth: 3 mm + card_fit)
+  // Stops above the board's top edge, so the screws don't carry the push when plugging in
+  sketch stop_plan on xy(card_z + 44 mm + card_fit) { stops = repeat(rect(10 mm, 2 * (t - wall) + 0.8 mm), at: [[-25 mm, 0], [25 mm, 0]]) }
+  stops = extrude(stop_plan, height - wall + 0.4 mm - card_z - 44 mm - card_fit)
+  // Screws from the back: M3 x 10 mm thread-forming screws for plastic, with heads up to 6 mm across and 2.5 mm tall
+  sketch pilot_plan on xz(6.4 mm) { pilots = repeat(circle(d: 2.5 mm), at: screws_at) }
+  pilot_holes = cut(pilot_plan, depth: 6.4 mm)
+  sketch clear_plan on xz { holes = repeat(circle(d: 3.4 mm), at: screws_at) }
+  clear_holes = cut(clear_plan, depth: 4.5 mm)
+  sketch recess_plan on xz(-4 mm) { recesses = repeat(circle(d: 6.4 mm), at: screws_at) }
+  head_recesses = cut(recess_plan, depth: 6 mm)
+  // why: two 0.2 mm steps let the printer bridge straight across each recess, so its floor needs no supports
+  sketch step_plan on xz(-3.8 mm) { steps = repeat(rect(3.4 mm, 5.4 mm), at: screws_at) }
+  bridge_steps = cut(step_plan, depth: 0.4 mm)
+  sketch step2_plan on xz(-3.6 mm) { steps = repeat(rect(3.4 mm, 3.4 mm), at: screws_at) }
+  bridge_steps2 = cut(step2_plan, depth: 0.4 mm)
+  // Shallow bed for a label
+  sketch label_plan on xz(t) { label = rect(52 mm, 24 mm, center: [0, 27 mm], corner: 1.5 mm) }
+  label_bed = cut(label_plan, depth: 0.4 mm)
+  // Ridges to pull it out by
+  sketch grip_plan on xz(t) { grips = repeat(slot(from: [-24 mm, 0], to: [24 mm, 0], width: 1.4 mm), at: [[0, 42.4 mm], [0, 45.4 mm]]) }
+  front_grips = cut(grip_plan, depth: 0.7 mm)
+  sketch back_grip_plan on xz(-t + 0.7 mm) { grips = repeat(slot(from: [-24 mm, 0], to: [24 mm, 0], width: 1.4 mm), at: [[0, 42.4 mm], [0, 45.4 mm]]) }
+  back_grips = cut(back_grip_plan, depth: 2 mm)
+  seam = split(by: xz, half: half)
+  // Tabs on the front half that reach 2 mm behind the back half's side walls, so the halves line up and can't shift
+  // why: in the back half the same shapes lie inside the walls and change nothing. The gap to the wall is 0.25 mm, so they needn't print exactly
+  let f = half
+  let tab = formula(s, is: polygon([[s * (33.4 mm - 2.2 mm * f), 1.5 mm + 0.5 mm * f], [s * (34.6 mm - 2.1 mm * f), 1.5 mm + 0.5 mm * f], [s * (34.6 mm - 1.85 mm * f), 3 mm - 1.8 mm * f], [s * (34.4 mm - 1.65 mm * f), 3.2 mm - 3.2 mm * f], [s * (34.4 mm - 1 mm * f), 3.4 mm - 3.4 mm * f], [s * (34.4 mm - 1 mm * f), 6 mm - 11 mm * f], [s * (33.4 mm - 2.2 mm * f), 6 mm - 11 mm * f]]))
+  sketch tab_plan on xy(23 mm) { tabs = tab(1) + tab(-1) }
+  upper_tabs = extrude(tab_plan, 11 mm)
+  sketch low_tab_plan on xy(1.5 mm) { tabs = tab(1) + tab(-1) }
+  lower_tabs = extrude(low_tab_plan, 8 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+  frame screw_a = place(origin: [-26 mm, 4 mm, 37.7 mm], z: [0, -1, 0])
+  frame screw_b = place(origin: [26 mm, 4 mm, 37.7 mm], z: [0, -1, 0])
+  frame screw_c = place(origin: [-26 mm, 4 mm, 18.2 mm], z: [0, -1, 0])
+  frame screw_d = place(origin: [26 mm, 4 mm, 18.2 mm], z: [0, -1, 0])
+  frame card_seat = place(origin: [0, 0, 1.7 mm], z: [0, 0, 1])
+}

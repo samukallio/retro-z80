@@ -9,6 +9,7 @@ machine.
 | [`shrike/`](shrike/) | Shrike, a vertically scrolling shooter, built like Plumb Bob |
 | [`tetris/`](tetris/) | Tetris with music, for one or two players, or against the computer |
 | [`pong/`](pong/) | Pong with items, courts and a tournament, for one or two players |
+| [`fold/`](fold/) | Fold, a puzzle platformer on a sheet of paper that can be folded |
 | [`library/`](library/) | Code, build tools and the font, shared by the games |
 | [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
 

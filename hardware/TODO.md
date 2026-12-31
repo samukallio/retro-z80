@@ -29,3 +29,42 @@ Software:
 * All other writes to the control register, such as those in the sound code, must preserve the bit.
 
 The emulator and the hardware README also need to be updated.
+
+## Horizontal blank interrupt
+
+An interrupt after every visible scanline would let a program set the VRAM scan position for each line separately, by doing a dummy read from VRAM before the next line starts. This allows fixed status bars, parallax scrolling, vertical stretching, repeated or mirrored lines, and wave effects. Horizontal movement is in steps of 8 pixels, since the VRAM address counts whole bytes.
+
+Schematic and PCB:
+
+* Connect `/SCAN` (U10 pin 15, U11 pin 15) to U8 pin 2, which is currently grounded.
+* Connect U8 pin 18, which is currently unused, to `/INT` (U3 pin 16), and disconnect `/INT` from +5V.
+* Add a 4.7k&Omega; pull-up resistor from `/INT` to +5V.
+
+Address decoder PLD (U8):
+
+```
+pin 2  = !SCAN;
+pin 18 = !INT;
+
+/* Set during the visible part of a line, until the CPU acknowledges it. */
+INT.D  = SCAN # (INT & !(IORQ & !RD & !WR));
+
+/* Only show it to the CPU once the visible part has ended. */
+INT.OE = !SCAN;
+```
+
+* The CPU acknowledges an interrupt by activating `/IORQ` without `/RD` or `/WR`. On a normal I/O access, `/IORQ` and `/RD` or `/WR` become active almost at the same time. Check that the PLD cannot mistake this for an acknowledge.
+* `/SCAN` stays inactive during the vertical blanking interval, so there are exactly 256 interrupts per frame.
+* The same PLD should also work on Rev A boards, where pin 2 is grounded and the output therefore stays off.
+* This has not been compiled or simulated yet.
+
+Software:
+
+* There are 256 clock cycles between the visible parts of two lines. In interrupt mode 1, the dummy read can be done after about 105 cycles. A short handler takes about 150 of the 512 cycles of each line in total (estimated).
+* The interrupt after line N sets the address for line N + 1. The NMI handler sets the address for line 0, and starts over from the first line.
+* The rest of the program still cannot access the VRAM during the visible part of the frame, because this moves the scan position.
+* Interrupts can only be disabled for a short time. A late interrupt affects one line, and a missed one shifts the rest of the frame.
+* Code that uses the stack pointer to read data needs a handler that repairs the two bytes overwritten by the return address, like the NMI handler of Shrike does.
+* Programs that never enable interrupts are not affected.
+
+The emulator and the hardware README also need to be updated.

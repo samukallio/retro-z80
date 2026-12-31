@@ -2998,7 +2998,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "62230657-28ad-4982-8f33-c14de6a7a6de")
 		(property "Reference" "U18"
@@ -3806,7 +3806,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "eb5b18b6-d6e3-4a7c-91a6-e8a1bd5e2ffb")
 		(property "Reference" "J5"

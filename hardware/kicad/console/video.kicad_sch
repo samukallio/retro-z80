@@ -9778,7 +9778,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(fields_autoplaced yes)
 		(uuid "0fe5ee9a-ff99-45d3-a2c2-22148061e34a")
 		(property "Reference" "J1"
@@ -12010,7 +12010,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "7971722e-90d2-4777-97a4-e714130edc42")
 		(property "Reference" "U16"
 			(at 207.264 100.33 0)
@@ -12699,7 +12699,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "a9f96bfb-2af9-4452-9e20-48afa319663c")
 		(property "Reference" "U9"
 			(at 36.83 29.21 0)
@@ -13530,7 +13530,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(in_pos_files yes)
-		(dnp yes)
+		(dnp no)
 		(uuid "d8069ab5-a002-465f-9702-8f24ce263bde")
 		(property "Reference" "U15"
 			(at 144.78 156.21 0)

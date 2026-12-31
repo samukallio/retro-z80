@@ -12,6 +12,4 @@ The parts for **one** console, gamepad or cartridge.
 
 These lists show the parts that are really fitted. Where they differ from the value in the schematic, the notes say so.
 
-Where the 3D-printed parts will be printed is not decided; JLC3DP is one option. The material depends on that choice: the designs assume PETG, which was not on JLC3DP's lists when they were checked on 2026-12-30. Nylon (MJF PA12, or PAC-HP for color) is the alternative there.
-
-"Preferred source" is only a suggestion, and is empty when any shop will do.
+The 3D-printed parts are designed for PETG, but the material is not decided yet.

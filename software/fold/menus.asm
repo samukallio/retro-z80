@@ -107,8 +107,11 @@ _count:
 
 ; --- Page transitions --------------------------------------------------------
 
-; Fold up the whole page.
+; Fold up the whole page, unless it is closed already.  Only then is band_scale 0.
 close_page:
+    ld a, (band_scale)
+    or a
+    ret z
     ld b, 15
 _close:
     push bc
@@ -165,6 +168,67 @@ show_level:
     ld b, 0
     call list_rows
     call draw_player
+    ret
+
+; Go back to the start of the current level.  The page is still in the VRAM, so only the
+; things that can change are drawn again.
+restart_level:
+    call close_page
+    ; Remove the player: they are on one or two rows of the page.
+    ld a, (old_y)
+    rrca
+    rrca
+    rrca
+    rrca
+    and 15
+    ld l, a
+    call _clean
+    ld a, l
+    inc a
+    and 15
+    ld l, a
+    call _clean
+    ld a, (level)
+    call find_level
+    call skip_text
+    call skip_text
+    call read_level
+    call place_player
+    call present
+    ld c, 0
+_cell:
+    ld b, CELLS / 256
+    ld a, (bc)
+    cp CELL_KEY
+    jr z, _again
+    cp CELL_DOOR
+    jr nz, _next
+_again:
+    push bc
+    call update_cell
+    pop bc
+_next:
+    inc c
+    ld a, c
+    cp ROWS * 16
+    jr c, _cell
+    xor a
+    call show_message
+    call draw_counters
+    call show_text
+    call present
+    jp draw_player
+; Show row L of VMAP without the player.
+_clean:
+    ld h, VMAP / 256
+    ld a, (hl)
+    cp MAP_CEILING
+    ret nc
+    push hl
+    add a, PAGE_TOP
+    ld b, 16
+    call list_rows
+    pop hl
     ret
 
 ; --- Records -----------------------------------------------------------------
@@ -372,8 +436,7 @@ _again:
     ld b, 12
     call present_many
 _restart:
-    ld a, (level)
-    call show_level
+    call restart_level
     jr _again
 _solved:
     ld a, SFX_WIN

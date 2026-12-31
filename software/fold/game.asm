@@ -4,15 +4,7 @@
 ; A level contains its name, a hint, and LEVEL_SIZE bytes: number of folds at the same time,
 ; largest number of rows, par, X and row of the start, and 4 bits for every cell.
 load_level:
-    ld l, a
-    ld h, 0
-    add hl, hl
-    ld de, level_table
-    add hl, de
-    ld a, (hl)
-    inc hl
-    ld h, (hl)
-    ld l, a
+    call find_level
     push hl
     ; Text above the hint.
     ld hl, TEXT1
@@ -30,6 +22,24 @@ load_level:
     ld (hint), hl
     ld de, TEXT3 + 1
     call draw_text
+    call read_level
+    jr draw_page
+
+; HL = level A.
+find_level:
+    ld l, a
+    ld h, 0
+    add hl, hl
+    ld de, level_table
+    add hl, de
+    ld a, (hl)
+    inc hl
+    ld h, (hl)
+    ld l, a
+    ret
+
+; Set everything to the start of the level, without drawing it.  HL = data after the texts.
+read_level:
     ld de, folds_free
     ld bc, 3
     ldir
@@ -97,31 +107,6 @@ _row:
     inc l
     djnz _row
     ld (hl), MAP_BELOW
-    ; Draw it: white paper with an empty margin.
-    ld hl, SHADOW + PAGE_TOP * 32
-    ld b, ROWS * 16
-_paper:
-    push bc
-    ld (hl), 0
-    inc hl
-    ld b, COLUMNS * 2
-_white:
-    ld (hl), $FF
-    inc hl
-    djnz _white
-    ld (hl), b
-    inc hl
-    pop bc
-    djnz _paper
-    ld c, 0
-_draw:
-    push bc
-    call draw_cell
-    pop bc
-    inc c
-    ld a, c
-    cp ROWS * 16
-    jr c, _draw
     ret
 
 ; Count the keys in C.
@@ -129,6 +114,44 @@ _count:
     cp CELL_KEY
     ret nz
     inc c
+    ret
+
+; Draw the page into SHADOW: white paper with an empty margin, and a dot in the corner of
+; every cell.
+draw_page:
+    ld hl, SHADOW + PAGE_TOP * 32
+    ld b, ROWS * 16
+_paper:
+    ld (hl), 0
+    inc l
+    ld a, b
+    and 15                          ; 0 in the first row of a cell.
+    ld a, $FF
+    jr nz, _white
+    dec a
+_white:
+    rept COLUMNS
+    ld (hl), a
+    inc l
+    ld (hl), $FF
+    inc l
+    endm
+    ld (hl), 0
+    inc hl
+    dec b
+    jp nz, _paper
+    ld c, b
+_draw:
+    push bc
+    ld b, CELLS / 256
+    ld a, (bc)
+    or a
+    call nz, draw_cell
+    pop bc
+    inc c
+    ld a, c
+    cp ROWS * 16
+    jr c, _draw
     ret
 
 ; Draw cell C into SHADOW.
@@ -1351,6 +1374,12 @@ _no_fold:
     ld a, (de)
     or a
     jr z, _move
+    ; There may be nothing below the player after the page has changed.
+    ld a, (player_y)
+    add a, 16
+    ld b, a
+    call solid_row
+    jr nz, _move
     xor a
     ld (de), a
     ld (jump_wait), a
@@ -1375,5 +1404,5 @@ _move:
     call present
     ld a, (result)
     or a
-    jr z, play
+    jp z, play
     ret

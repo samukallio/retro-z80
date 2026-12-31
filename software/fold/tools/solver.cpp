@@ -3,8 +3,10 @@
 // It moves the player pixel by pixel in exactly the same way as game.asm, so that it finds
 // everything that is possible in a level, and not only what was planned.
 //
-//   solver solve <file>            For every level: name, least number of folds, inputs
-//   solver search <seed> <seconds> <folds> <max rows> <target> <keys> <pins>
+//   solver solve <file>            For every level: name, least number of folds, the same with
+//                                  simple movements only, inputs
+//   solver search <seed> <seconds> <folds> <max rows> <target> <keys> <pins> [<file>]
+//                                  starting with random pages, or the first level of the file
 
 #include <algorithm>
 #include <chrono>
@@ -145,6 +147,12 @@ struct Solver {
 		memset(place, 255, sizeof place);
 		for (int i = 0; i < n; i++) place[now[i]] = i;
 	}
+	// Is there ground under a standing player?  Not always, after the page has changed.  They
+	// can only fold if there is.
+	bool supported(Node const& s) const {
+		int r = place[s.y] + 2;
+		return cell(r, s.x + 3) == '#' || cell(r, s.x + 12) == '#';
+	}
 	// One frame.  y is the position in the view + 16.  Returns 0 = dead, 1 = alive, 2 = at the door.
 	int step(int& x, int& y, int& p, int& keys, int a) const {
 		if (a >= 3) p = 0, y &= 0xF0;
@@ -182,7 +190,7 @@ struct Solver {
 		for (size_t i = 0; i < queue.size() && goal < 0; i++) {
 			Node s = nodes[queue[i]];
 			bool standing = s.phase == GROUND;
-			if (standing) reached.push_back(queue[i]);
+			if (standing && supported(s)) reached.push_back(queue[i]);
 			int y0 = standing ? place[s.y] * 16 + 16 : s.y;
 			for (int a = 0; a < (s.phase >= GROUND ? 6 : 3); a++) {
 				int x = s.x, y = y0, p = s.phase, keys = s.keys;
@@ -204,11 +212,11 @@ struct Solver {
 		for (int k : touched) air[k] = 0;
 		touched.clear();
 	}
-	// For the search: only some of the possible movements, and no path.  A level may need fewer
-	// folds than this finds, but never more.
+	// Only simple movements, without a path: jumps from the ground, with at most one change of the
+	// direction.  A level may need fewer folds than this finds, but never more.
 	void run_fast(vector<int>& queue, vector<int>& reached) {
 		for (size_t i = 0; i < queue.size(); i++) {
-			Node s = nodes[queue[i]]; reached.push_back(queue[i]);
+			Node s = nodes[queue[i]]; if (supported(s)) reached.push_back(queue[i]);
 			// Walk, or jump with one direction on the way up and another one on the way down.
 			for (int a = 0; a < 12; a++) {
 				if (a == 0 || a == 1 || a == 2) { if (!a) continue; }
@@ -269,8 +277,9 @@ int main(int argc, char** argv) {
 	Solver s;
 	if (argc >= 3 && !strcmp(argv[1], "solve")) {
 		for (auto& l : read(argv[2])) {
-			int r = s.solve(l, 12, 60000000);
-			printf("%s|%d|%s\n", l.name.c_str(), r, r >= 0 ? s.path().c_str() : "");
+			s.fast = true; int simple = s.solve(l, 12, 60000000);
+			s.fast = false; int r = s.solve(l, 12, 60000000);
+			printf("%s|%d|%d|%s\n", l.name.c_str(), r, simple, r >= 0 ? s.path().c_str() : "");
 		}
 		return 0;
 	}
@@ -342,11 +351,13 @@ int main(int argc, char** argv) {
 		Level best; best.folds = folds; best.most = most;
 		for (auto& r : best.c) memcpy(r, "...............", W + 1);
 		fill(best, 0, H - 1, W, 1, '#');
-		double score = -1e9;
+		if (argc > 9) best = read(argv[9])[0];
+		double score = argc > 9 ? rate(best) : -1e9;
 		for (int k = 0; k < 3000 && score < -1e8 && time() < seconds; k++) {
 			Level l = best;
-			for (int i = 0; i < 9; i++) mutate(l);
-			remove(l, 'S', true); remove(l, 'D', true); remove(l, 'k', true); spot(l, 'S'); spot(l, 'D'); for (int i = 0; i < keys; i++) spot(l, 'k');
+			for (int i = argc > 9 ? 1 + rnd(3) : 9; i--;) mutate(l);
+			if (argc <= 9) remove(l, 'S', true), remove(l, 'D', true), remove(l, 'k', true), spot(l, 'S'), spot(l, 'D');
+			for (int n = argc > 9 ? keys : 0; n < keys; n++) spot(l, 'k');
 			double r = rate(l); if (r > score) score = r, best = l;
 		}
 		int stale = 0;

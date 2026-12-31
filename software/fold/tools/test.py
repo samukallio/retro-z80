@@ -4,6 +4,9 @@
                                         player must be exactly where the solver expects them, all the time.
   python tools/test.py random [rom]     Press random buttons.
   python tools/test.py grace            Jump some frames after running over an edge.
+  python tools/test.py again [rom]      Start every level again just before the door.
+  python tools/test.py change [rom]     Watch the page between two levels.
+  python tools/test.py air              Try to fold just when the ground vanishes.
   python tools/test.py timing           Solve some levels with the kernel starting early and late.
 
 All of them also check that nothing disturbs the picture, that the picture shows what the state of the
@@ -66,6 +69,26 @@ class Game:
         self.press(A); self.hold(0, lambda: m.b("ticks"))
         assert m.b("level") == n, "Level %d started instead of %d" % (m.b("level"), n)
 
+    def snapshot(self):
+        """Everything that must be the same whenever the level starts."""
+        m = self.m
+        return {"VRAM": m.vram.copy(), "SHADOW": m.ram[0x4000:0x6000].copy(), **{
+            n: m.ram[m.sym[n]:][:l].copy() for n, l in (("VMAP", 16), ("CELLS", 256), ("folds_free", 1), ("folds_made", 2),
+                                                       ("keys_left", 2), ("visible", 1), ("player_x", 3))}}
+
+    def restart(self):
+        """Try again from the pause menu.  Returns after the first step of the game."""
+        m = self.m
+        for _ in range(40):                 # Leave the choice of a fold first.
+            if m.b("message") == 4: break
+            self.press(START); self.run(20)
+        else: assert 0, "Could not pause"
+        m.poke("ticks", 0); self.press(A); self.hold(0, lambda: m.b("ticks"))
+
+    def check_restart(self, start):
+        for name, now in self.snapshot().items():
+            assert (now == start[name]).all(), "%s is different after a restart: %s" % (name, np.flatnonzero(now != start[name])[:8])
+
     def check_picture(self, at):
         """The page in the VRAM is SHADOW with the player, and the screen shows the visible rows.
         at = X and Y of the player, and SHADOW, when this picture was made."""
@@ -111,7 +134,7 @@ class Game:
 
 
 def solve(args):
-    n, rom, delay, (name, par, least, inputs) = args
+    n, rom, delay, (name, par, least, simple, inputs) = args
     g = Game(n + 1, rom, delay); m = g.m
     try:
         assert least >= 0, "There is no solution"
@@ -153,12 +176,59 @@ def grace(late):
     except AssertionError as e: return late, "grace", "FAILED: %s" % (e,)
 
 
+def air(ground):
+    """Press B in the same step in which the ground below the player vanishes, or does not."""
+    g = Game(); m = g.m; g.select_level(5); g.tick(0)
+    row = (m.b("player_y") // 16 + 1) * 16
+    for x in range(0 if ground else 15): m.poke("CELLS", 0, row - 16 + x)
+    g.tick(B); g.run(20)
+    folds = m.b("band_gap") != 0
+    return ground, "air", "ok" if folds == bool(ground) else "FAILED: Choosing a fold: %s" % folds
+
+
+def again(args):
+    """Solve a level up to the door, and start it again: nothing may be left of the first try."""
+    n, rom, _, (name, par, least, simple, inputs) = args
+    g = Game(1, rom); m = g.m
+    try:
+        g.select_level(n); start = g.snapshot()
+        for a in inputs[:-12]:
+            if a[0] == "F": g.fold(*map(int, a[1:].split(",")))
+            elif a == "U": g.unfold()
+            else: a = int(a.split("/")[0]); g.tick([0, LEFT, RIGHT][a % 3] | (A if a >= 3 else 0))
+        g.restart(); g.check_restart(start)
+        return n, name, "ok"
+    except AssertionError as e: return n, name, "FAILED: %s" % (e,)
+
+
+def change(args):
+    """The page must close once and open once between two levels, whatever the reason is."""
+    why, rom = args
+    g = Game(1, rom); m = g.m; g.select_level({"end": len(names) - 3}.get(why, 5)); g.run(5)
+    try:
+        if why in ("solved", "end"): m.poke("keys_left", 0); m.poke("CELLS", 4, (m.b("player_y") // 16 - 1) * 16 + m.b("player_x") // 16)
+        if why == "dead": m.poke("CELLS", 2, (m.b("player_y") // 16 - 1) * 16 + m.b("player_x") // 16)
+        if why in ("again", "leave"): g.press(START); g.run(5)
+        heights = []
+        for i in range(260):
+            g.run(1, {"again": A, "leave": B}.get(why, 0) if i < 3 else 0)
+            page = np.flatnonzero(m.image()[:228, 8:248].any(1))
+            heights.append(int(page[-1] - page[0]) + 1 if len(page) else 0)
+            if 0 in heights and heights[-1] >= 224: break
+        closed = heights.index(0) if 0 in heights else 0; opened = len(heights) - heights[::-1].index(0) if closed else 0
+        assert closed, "The page does not close"
+        assert not any(heights[closed:opened]), "The page flashes: %s" % [h for h in heights[closed:opened] if h]
+        assert heights[:closed] == sorted(heights[:closed])[::-1] and heights[opened:] == sorted(heights[opened:]), "Not smooth: %s" % heights
+        return 0, why, "ok, closed for %d frames" % (opened - closed)
+    except AssertionError as e: return 0, why, "FAILED: %s" % (e,)
+
+
 def noise(args):
     seed, rom = args
-    g = Game(seed, rom); r = random.Random(seed); m = g.m; seen = set()
+    g = Game(seed, rom); r = random.Random(seed); m = g.m; seen = set(); restarts = 0
     try:
         for _ in range(16):
-            n = r.randrange(len(names) - 2); g.select_level(n); seen.add(n)
+            n = r.randrange(len(names) - 2); g.select_level(n); seen.add(n); start = g.snapshot()
             for _ in range(60):
                 b = r.choice([LEFT, RIGHT, RIGHT | A, LEFT | A, B, B, A, UP, DOWN, SELECT, 0, START if r.random() < .1 else RIGHT])
                 if m.b("message") == 4 and b == B: b = A        # Try again rather than leave.
@@ -169,7 +239,8 @@ def noise(args):
                 if m.b("level") < len(names) - 2 and m.b("band_size") == 0:
                     assert v[0] == CEILING and sorted(v[1:k + 1]) == v[1:k + 1] and set(v[k + 1:]) <= {0xF0}, ("Bad map", v, k)
                     assert k + hidden == 14, "Rows were lost"
-        return seed, "noise", "ok, levels %s" % " ".join(str(n + 1) for n in sorted(seen))
+            if m.b("level") == n: g.restart(); g.check_restart(start); restarts += 1
+        return seed, "noise", "ok, %d restarts, levels %s" % (restarts, " ".join(str(n + 1) for n in sorted(seen)))
     except AssertionError as e:
         save_png(m.image(), os.path.join(root, "build", "fail_noise%d.png" % seed), 2)
         return seed, "noise", "FAILED: %s" % (e,)
@@ -180,12 +251,14 @@ def main():
     Game()                                      # Compiles the model if needed.
     with ProcessPoolExecutor(8) as pool:
         if what == "random": out = list(pool.map(noise, [(s, rom) for s in range(1, 17)]))
+        elif what == "change": out = list(pool.map(change, [(w, rom) for w in ("solved", "end", "dead", "again", "leave")]))
+        elif what == "air": out = list(pool.map(air, range(2)))
         elif what == "grace": out = list(pool.map(grace, range(7)))
         else:
             todo = [(n, rom, None, s) for n, s in enumerate(levels.solve_all())]
             if what == "timing": todo = [(n, rom, d, s) for n, rom, _, s in todo[::5] for d in (197, 203)]
-            out = list(pool.map(solve, todo))
-    for n, name, text in out: print("%2d %-18s %s" % (n + (what not in ("random", "grace")), name, text))
+            out = list(pool.map(again if what == "again" else solve, todo))
+    for n, name, text in out: print("%2d %-18s %s" % (n + (what in ("solve", "timing", "again")), name, text))
     bad = sum("FAILED" in t for _, _, t in out)
     print("%d of %d failed" % (bad, len(out)) if bad else "All %d are fine" % len(out)); sys.exit(bad > 0)
 

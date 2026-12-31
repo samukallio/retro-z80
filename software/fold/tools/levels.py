@@ -1,4 +1,5 @@
-"""Check the levels: every one has a solution, and its par is the least number of folds.
+"""Check the levels: par is the least number of folds, and enough with simple movements, without jumps
+from the last pixel or steering back and forth in the air.
 
   python tools/levels.py [seconds folds rows par keys pins [seed]]
 
@@ -21,15 +22,15 @@ def solver():
 
 
 def solve_all(jobs=6):
-    """For every level: (name, par, least number of folds, inputs)."""
+    """For every level: (name, par, least number of folds, the same with simple movements, inputs)."""
     exe, pages = solver(), gfx.levels()[:-2]
 
     def one(i):
-        path = os.path.join(root, "build", "level%d.txt" % i); l = pages[i]
+        path = os.path.join(root, "build", "level%d_%d.txt" % (os.getpid(), i)); l = pages[i]
         open(path, "w").write("@level %d %d %d %s\n" % (l[0], l[1], l[2], l[3]) + "\n".join(l[5]) + "\n")
-        name, least, inputs = subprocess.check_output([exe, "solve", path], text=True).strip().split("|")
+        name, least, simple, inputs = subprocess.check_output([exe, "solve", path], text=True).strip().split("|")
         os.remove(path)
-        return name, l[2], int(least), inputs.split()
+        return name, l[2], int(least), int(simple), inputs.split()
     return list(ThreadPoolExecutor(jobs).map(one, range(len(pages))))
 
 
@@ -38,7 +39,8 @@ if __name__ == "__main__":
         a = sys.argv[1:]
         sys.exit(subprocess.call([solver(), "search", a[6] if len(a) > 6 else "1", *a[:6]]))
     bad = 0
-    for i, (name, par, least, inputs) in enumerate(solve_all()):
-        print("%2d %-18s par %d, needs %d %s" % (i + 1, name, par, least, "" if par == least else "  <-- WRONG"))
-        bad += par != least
+    for i, (name, par, least, simple, inputs) in enumerate(solve_all()):
+        good = par == least == simple
+        print("%2d %-18s par %d, needs %d, simple %d %s" % (i + 1, name, par, least, simple, "" if good else "  <-- WRONG"))
+        bad += not good
     sys.exit(bad)

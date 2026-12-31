@@ -29,7 +29,7 @@ part that can be folded moves a little.
 
 * **Folding** takes whole rows out of the page, and everything below moves up. You stay on your part of
   the page, so you can walk over a crease, open the page again, and be somewhere else.
-* You can only fold while **standing**, and not the row that you stand in.
+* You can only fold while **standing** on something, and not the row that you stand in.
 * **Creases** is the number of folds that you can still make at the same time, and **rows** the largest
   size of one.
 * **Jumps** still work for a few frames after running over an edge.
@@ -99,7 +99,10 @@ VRAM accesses that disturb it, stray memory accesses and slow steps.
 ```
 python tools/test.py solve            # Solve every level, and compare every step with the solver
 python tools/test.py random           # Press random buttons
+python tools/test.py air              # Try to fold just when the ground vanishes
 python tools/test.py grace            # Jump a little too late
+python tools/test.py again            # Start every level again just before the door
+python tools/test.py change           # Watch the page between two levels
 python tools/test.py timing           # Solve some levels with the kernel too early and too late
 python tools/test.py solve rom        # Use the finished ROM image
 ```

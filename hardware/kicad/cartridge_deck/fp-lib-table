@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "cartridge_deck")(type "KiCad")(uri "${KIPRJMOD}/cartridge_deck.pretty")(options "")(descr "Parts for the cartridge deck"))
+)

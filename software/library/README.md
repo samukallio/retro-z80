@@ -22,7 +22,7 @@ Every file describes in a comment what it needs and which registers it changes.
 | `font.asm` | The system font, which `tools/convert.py` reads | |
 
 A game uses one of the two sound engines. Plumb Bob and Shrike use `sound.asm`, with songs from `songs()` in
-`tools/convert.py`. Tetris, Pong and Burrow use `sound3.asm`, with songs from `tracks()`.
+`tools/convert.py`. Tetris, Pong, Burrow and Perigee use `sound3.asm`, with songs from `tracks()`.
 
 The Python tools need NumPy. The scripts of the games add `tools/` to their search path.
 

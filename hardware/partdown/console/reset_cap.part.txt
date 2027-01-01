@@ -8,9 +8,8 @@ part "Reset cap" {
   or made by print(process: "SLS"), material "PA12"
   param cap_d = 11 mm in 9..13 mm "Cap width"
   param top_z = 35.3 mm in 34.9..36 mm "Top of the cap, about level with the roof"
-  param slack = 0.3 mm in 0.1..0.4 mm "Gap above the switch, so it never rests pressed"
   let deck_z = cards.z0 + 1.6 mm
-  // why: 0.5 mm under the roof and 0.3 mm over the switch, so a rough print still moves freely
+  // why: the rim stays 0.5 mm under the roof, so the lid never presses the switch
   let low_z = 28.9 mm
   let x = cards.reset_at[0]
   let y = cards.reset_at[1]
@@ -20,9 +19,10 @@ part "Reset cap" {
   sketch cap_plan on xy(low_z) { cap = circle(d: cap_d, center: [x, y]) }
   cap = extrude(cap_plan, top_z - low_z)
   soft_edge = chamfer(edges(cap.end, cap.sides), 0.4 mm)
-  // Blind hole that fits over the switch's plunger
-  sketch socket_plan on xy(deck_z + cards.button_h + slack) { socket = circle(d: 4.4 mm, center: [x, y]) }
-  socket = cut(socket_plan, depth: deck_z + cards.button_h + slack - low_z)
+  // Blind hole with no gap over the switch's round button, so the cap doesn't rattle.
+  // Printed holes come out a little small: clear it with a 3.5 mm drill bit by hand until the cap pushes on
+  sketch socket_plan on xy(deck_z + cards.button_h) { socket = circle(d: cards.button_d, center: [x, y]) }
+  socket = cut(socket_plan, depth: deck_z + cards.button_h - low_z)
   frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
   frame print_bed = place(origin: [x, y, top_z], z: [0, 0, 1])
 }

@@ -80,10 +80,6 @@ part "Lid" {
   sketch well_plan on xy(back_z + 5 mm) { opening = move(well(0 mm), by: [0, slot_y]) }
   well_opening = cut(well_plan, depth: back_z + 5 mm - deck_z)
 
-  // Notches in the well's lower edge, over the soldered pins of the ROM plug
-  sketch pin_room_plan on xy(deck_z + 2.6 mm) { room = rect(3.2 mm, 24 mm, center: [33.02 mm, slot_y]) }
-  pin_room = cut(pin_room_plan, depth: 2.6 mm)
-
   // Guide for a short clear rod that carries the board's LED to the roof
   sketch light_plan on xy(23 mm) { guide = circle(d: 7.8 mm, center: [34.29 mm, 24.77 mm]) }
   light_guide = extrude(light_plan, roof(20 mm) - 1 mm - 23 mm)
@@ -104,10 +100,10 @@ part "Lid" {
   frame roof_face = place(origin: [0, y0, front_z], z: [0, -sin(tilt), cos(tilt)], x: [1, 0, 0])
   // Warm air leaves through the roof
   sketch roof_vent_plan on roof_face {
-    front_left = repeat(slot(from: [-49 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(34 mm)], to: [0, on_roof(56 mm)], count: 5))
-    front_right = repeat(slot(from: [4 mm, 0], to: [45 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(34 mm)], to: [0, on_roof(56 mm)], count: 5))
-    beside_left = repeat(slot(from: [0, on_roof(112 mm)], to: [0, on_roof(131 mm)], width: 2.6 mm), at: row(from: [-55 mm, 0], to: [-43 mm, 0], count: 3))
-    beside_right = repeat(slot(from: [0, on_roof(112 mm)], to: [0, on_roof(131 mm)], width: 2.6 mm), at: row(from: [43 mm, 0], to: [55 mm, 0], count: 3))
+    front_left = repeat(slot(from: [-49 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(31.5 mm)], to: [0, on_roof(46.5 mm)], count: 4))
+    front_right = repeat(slot(from: [4 mm, 0], to: [45 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(31.5 mm)], to: [0, on_roof(46.5 mm)], count: 4))
+    rear_left = repeat(slot(from: [-45 mm, 0], to: [-4 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(108 mm)], to: [0, on_roof(132 mm)], count: 5))
+    rear_right = repeat(slot(from: [4 mm, 0], to: [45 mm, 0], width: 2.6 mm), at: row(from: [0, on_roof(108 mm)], to: [0, on_roof(132 mm)], count: 5))
   }
   roof_vents = cut(roof_vent_plan, depth: roof_t + 0.8 mm)
   // why: tall slots let air in both under and over the cartridge board
@@ -151,8 +147,8 @@ part "Lid" {
   labels = cut(label_plan, depth: 0.5 mm)
   // Name of the machine, over three pinstripes
   sketch name_plan on roof_face {
-    name = text("RETRO-Z80", height: 10 mm, font: bold, at: [-12 mm, on_roof(82 mm)], align: center)
-    stripes = repeat(slot(from: [-54 mm, 0], to: [30 mm, 0], width: 1.8 mm), at: row(from: [0, on_roof(68 mm)], to: [0, on_roof(76 mm)], count: 3))
+    name = text("RETRO-Z80", height: 10 mm, font: bold, at: [-12 mm, on_roof(64.5 mm)], align: center)
+    stripes = repeat(slot(from: [-54 mm, 0], to: [30 mm, 0], width: 1.8 mm), at: row(from: [0, on_roof(51.9 mm)], to: [0, on_roof(59.9 mm)], count: 3))
   }
   name = cut(name_plan, depth: 0.6 mm)
 

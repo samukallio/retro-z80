@@ -10,7 +10,7 @@ part "Circuit board" {
   // The three mounting holes that also carry the cartridge board
   spacer_marks = hole(board.top, at: [[55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]], d: 3.2 mm)
   // rough: tiny marks where the cartridge board's supports stand. The real board has no holes here
-  support_marks = hole(board.top, at: [[-29.2 mm, 112.5 mm], [-13.95 mm, 112.5 mm], [-29.2 mm, 139.3 mm], [-6 mm, 139.3 mm], [14.5 mm, 139.3 mm], [-55 mm, 59.06 mm]], d: 1 mm, depth: 0.1 mm)
+  support_marks = hole(board.top, at: [[-29.2 mm, 74 mm], [-14 mm, 74 mm], [36.85 mm, 74 mm], [-29.2 mm, 102 mm], [8.85 mm, 102 mm], [-55 mm, 59.06 mm]], d: 1 mm, depth: 0.1 mm)
   // rough: 9 mm is an estimate for a chip in its socket
   sketch socketed_chips_plan on xy(9.5 mm) {
     u3 = rect(17.8 mm, 50.8 mm, center: [-2.54 mm, 110.49 mm])
@@ -69,7 +69,7 @@ part "Circuit board" {
   sketch rom_socket_plan on xy(9.5 mm) { rom_socket = rect(17.8 mm, 35.6 mm, center: [40.64 mm, 118.11 mm]) }
   rom_socket = extrude(rom_socket_plan, 4.29 mm)
   color switch_plugs "#eeeade"
-  sketch solder_plan on xy(8.1 mm) { zone = rect(112 mm, 60 mm, center: [0, 95 mm]) - repeat(circle(d: 7 mm), at: [[-29.2 mm, 112.5 mm], [-13.95 mm, 112.5 mm]]) }
+  sketch solder_plan on xy(8.1 mm) { zone = rect(112 mm, 60 mm, center: [0, 95 mm]) - repeat(circle(d: 7 mm), at: [[-29.2 mm, 74 mm], [-14 mm, 74 mm], [36.85 mm, 74 mm], [-29.2 mm, 102 mm], [8.85 mm, 102 mm]]) }
   // Longest solder tails under the pads' sockets, 2.2 mm below the board
   solder = extrude(solder_plan, 2.3 mm, down: true)
   color solder "#b9bcc0"

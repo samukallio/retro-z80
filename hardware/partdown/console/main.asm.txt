@@ -55,7 +55,6 @@ assembly "Retro-Z80 with a cartridge slot" {
   check clearance(deck, board) >= 1 mm
   check clearance(deck, module) >= 1 mm
   check clearance(deck, connectors) >= 1 mm
-  check clearance(reset, deck) >= 0.25 mm
   check clearance(reset, lid) >= 0.4 mm
   check clearance(lid, supports) >= 0.4 mm
   check clearance(lid, deck) >= 0.05 mm

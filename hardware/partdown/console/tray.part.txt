@@ -36,7 +36,7 @@ part "Base tray" {
   sketch prop_plan on xy(floor_t - 0.2 mm) { props = repeat(circle(d: 5 mm), at: [[-22 mm, 3.2 mm], [7 mm, 3.2 mm], [55.5 mm, 4 mm]]) }
   props = extrude(prop_plan, board_z - floor_t + 0.2 mm)
   // Props under the main board, right below the cartridge board's supports
-  let supports_at = [[-29.2 mm, 112.5 mm], [-13.95 mm, 112.5 mm], [-29.2 mm, 139.3 mm], [-6 mm, 139.3 mm], [14.5 mm, 139.3 mm], [-55 mm, 59.06 mm]]
+  let supports_at = [[-29.2 mm, 74 mm], [-14 mm, 74 mm], [36.85 mm, 74 mm], [-29.2 mm, 102 mm], [8.85 mm, 102 mm], [-55 mm, 59.06 mm]]
   sketch support_prop_plan on xy(floor_t - 0.2 mm) { props = repeat(circle(d: 3.6 mm), at: supports_at) }
   support_props = extrude(support_prop_plan, board_z - floor_t + 0.2 mm)
   // Short screw at the front left, through the main board only

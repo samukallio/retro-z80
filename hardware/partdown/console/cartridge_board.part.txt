@@ -1,24 +1,26 @@
 partdown 3
 part "Cartridge board" {
-  // rough: a layout study with no schematic yet. Heights of its parts are typical ones
+  // rough: a layout study with the slot moved forward. The KiCad board still has it at 126 mm, and its parts are only placed roughly here
   use spacer = part("spacer.part")
   material "FR4" (density: 1850 kg/m3)
   color "#2f6b4a"
   made by "PCB fabrication"
-  param slot_y = 126 mm in 125..127 mm "Middle of the slot, from the main board's front edge"
+  param slot_y = 88 mm in 87..89 mm "Middle of the slot, from the main board's front edge"
   param button_h = 7 mm in 6..8 mm "Reset switch, height above the board"
+  param button_d = 3.5 mm in 3..4 mm "Reset switch, width of its round button"
   let z0 = 9.6 mm + spacer.length
   let screws_at = [[55 mm, 59.055 mm], [-55 mm, 140 mm], [55 mm, 140 mm]]
   // Fourth corner hole. The main board has no hole below it, so a support stands there instead of a long screw
   let corner_at = [-55 mm, 59.06 mm]
-  let supports_at = [[-29.2 mm, 112.5 mm], [-13.95 mm, 112.5 mm], [-29.2 mm, 139.3 mm], [-6 mm, 139.3 mm], [14.5 mm, 139.3 mm]]
+  // why: in front of and behind the slot, in gaps between the main board's chips
+  let supports_at = [[-29.2 mm, 74 mm], [-14 mm, 74 mm], [36.85 mm, 74 mm], [-29.2 mm, 102 mm], [8.85 mm, 102 mm]]
 
   // why: close to a screw, so pressing it hardly bends the board
-  let reset_at = [43 mm, 68 mm]
-  let cap_at = [-21.59 mm, 106.68 mm]
-  let big_cap_at = [-21.6 mm, 111.76 mm]
+  let reset_at = [43.5 mm, 68 mm]
+  let cap_at = [-12 mm, 101.6 mm]
+  let big_cap_at = [-21 mm, 102.5 mm]
   // Middle of the transistor, lying flat, that switches the 9 V
-  let q_at = [26.67 mm, 73.54 mm]
+  let q_at = [20 mm, 60 mm]
 
   // why: it stops behind the regulator, and carries the reset switch
   sketch plan on xy(z0) {
@@ -39,22 +41,22 @@ part "Cartridge board" {
   sketch reset_plan on xy(z0 + 1.5 mm) { body = rect(6 mm, 6 mm, center: reset_at) }
   reset_switch = extrude(reset_plan, 3.6 mm)
   color reset_switch "#3a3d42"
-  sketch plunger_plan on xy(z0 + 5 mm) { plunger = circle(d: 3.5 mm, center: reset_at) }
+  sketch plunger_plan on xy(z0 + 5 mm) { plunger = circle(d: button_d, center: reset_at) }
   reset_plunger = extrude(plunger_plan, button_h - 3.4 mm)
   color reset_plunger "#b9bcc0"
   // Parts that switch the 9 V when a cartridge is in: transistor, film capacitor and two resistors, in front of the slot
   // rough: plain blocks at their largest sizes. The transistor is a TO-220 bent flat on the board, up to 4.9 mm tall
-  sketch q_plan on xy(z0 + 1.5 mm) { q = rect(10.4 mm, 20.4 mm, center: q_at) }
+  sketch q_plan on xy(z0 + 1.5 mm) { q = rect(20.4 mm, 10.4 mm, center: q_at) }
   power_transistor = extrude(q_plan, 5 mm)
   color power_transistor "#3a3d42"
-  sketch film_plan on xy(z0 + 1.5 mm) { film = rect(7.3 mm, 2.5 mm, center: [26.71 mm, 86.4 mm]) }
+  sketch film_plan on xy(z0 + 1.5 mm) { film = rect(7.3 mm, 2.5 mm, center: [21 mm, 70 mm]) }
   film_cap = extrude(film_plan, 6.6 mm)
   color film_cap "#3b6fb0"
-  sketch res_plan on xy(z0 + 1.5 mm) { bodies = repeat(rect(10.6 mm, 2.5 mm), at: [[24.13 mm, 90.17 mm], [24.13 mm, 93.98 mm], [8.25 mm, 90.17 mm], [8.25 mm, 86.36 mm], [-44.45 mm, 128.27 mm], [-44.45 mm, 132.08 mm], [-44.45 mm, 135.89 mm]]) }
+  sketch res_plan on xy(z0 + 1.5 mm) { bodies = repeat(rect(10.6 mm, 2.5 mm), at: [[1 mm, 57 mm], [1 mm, 61 mm], [1 mm, 65 mm], [1 mm, 69 mm], [-43 mm, 102 mm], [-43 mm, 106 mm], [-43 mm, 110 mm]]) }
   resistors = extrude(res_plan, 2.6 mm)
   color resistors "#c9b48a"
   // rough: the two cables' wires, 2.1 mm and 1.7 mm across, from their solder pads to the holes they go down through
-  sketch power_wire_plan on xy(z0 + 1.5 mm) { wires = repeat(rect(14.7 mm, 2.1 mm), at: [[12.75 mm, 82.55 mm], [12.75 mm, 77.95 mm]]) }
+  sketch power_wire_plan on xy(z0 + 1.5 mm) { wires = repeat(rect(2.1 mm, 14.7 mm), at: [[-9 mm, 62 mm], [-13.6 mm, 62 mm]]) }
   power_wires = extrude(power_wire_plan, 3 mm)
   color power_wires "#a8443a"
   sketch reset_wire_plan on xy(z0 + 1.5 mm) { wires = repeat(rect(1.7 mm, 11.9 mm), at: [[45.28 mm, 81.3 mm], [41.08 mm, 81.3 mm]]) }

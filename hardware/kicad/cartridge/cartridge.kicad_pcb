@@ -636,7 +636,7 @@
 				)
 			)
 		)
-		(property "Value" "AT28C64B"
+		(property "Value" "AT28C64B/AT28C256"
 			(at 7.62 35.35 90)
 			(layer "F.Fab")
 			(uuid "7a5817cd-0eaf-43f3-95e5-167c7cd165e6")
@@ -2223,7 +2223,7 @@
 		(layer "Edge.Cuts")
 		(uuid "0902a700-8963-4352-ab93-1142eb1d8440")
 	)
-	(gr_text "Retro-Z80 8K Cartridge V1.0 Rev A"
+	(gr_text "Retro-Z80 Cartridge V1.0 Rev A"
 		(at 100.33 76.2 0)
 		(layer "F.SilkS")
 		(uuid "b12b86fc-0ca0-49c7-a28f-8aaa034b5264")

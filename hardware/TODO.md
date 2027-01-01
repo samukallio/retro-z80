@@ -4,7 +4,7 @@ Ideas for the next revision of the console PCB (Rev B).
 
 ## Let software disable the NMI
 
-The NMI at the start of the vertical blanking interval cannot be turned off, so the startup code needs a working NMI handler and stack while it is still copying the ROM into RAM. A bit in the control register that disables the NMI would solve this, and would let a program finish its setup before the first NMI. It would also make a 32K ROM easier to support.
+The NMI at the start of the vertical blanking interval cannot be turned off, so the startup code needs a working NMI handler and stack while it is still copying the ROM into RAM. A bit in the control register that disables the NMI would solve this, and would let a program finish its setup before the first NMI.
 
 Schematic and PCB:
 

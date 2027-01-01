@@ -5,7 +5,7 @@
 	(uuid "de7e146f-ed79-45f6-990c-313040514b22")
 	(paper "A4")
 	(title_block
-		(title "Retro-Z80 8K Cartridge V1.0")
+		(title "Retro-Z80 Cartridge V1.0")
 		(date "2026-12-31")
 		(rev "A")
 	)
@@ -2099,7 +2099,7 @@
 		)
 		(uuid "44eb22c1-e286-40b1-b6e4-503a65ab3ead")
 	)
-	(text "An AT28C256 also fits. The main board maps\nonly 8K, so the rest of it is not used.\nSoldered to the board, without a socket."
+	(text "AT28C64B for 8K, or AT28C256 for 32K.\n32K needs Rev B of the main board: Rev A\nonly uses the first 8K of the chip.\nSoldered to the board, without a socket."
 		(exclude_from_sim no)
 		(at 147.32 90.17 0)
 		(effects
@@ -2123,7 +2123,7 @@
 		)
 		(uuid "8e3abdca-198a-45a2-acda-ce2f1511c854")
 	)
-	(text "~{WR} is at +5V in the console, and is\nonly driven when the cartridge is\nplugged into a programmer through\na cartridge slot board."
+	(text "~{WR} is at +5V in the console, and is\nonly driven when the cartridge is\nplugged into a programmer through\na second cartridge deck."
 		(exclude_from_sim no)
 		(at 222.25 49.53 0)
 		(effects
@@ -4027,8 +4027,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "AT28C64B"
-			(at 167.64 59.69 90)
+		(property "Value" "AT28C64B/AT28C256"
+			(at 167.64 68.58 90)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects

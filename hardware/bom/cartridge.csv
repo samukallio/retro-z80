@@ -1,6 +1,7 @@
 ﻿Category,Assembly,Qty,Unit,Description,Manufacturer,Part number,Reference,Notes
-PCB,Board,1,pcs,"Cartridge PCB, 61 x 44 mm, 2 layers, 1.6 mm, blue, ENIG, gold fingers with a beveled edge",,Retro-Z80 8K Cartridge V1.0 Rev A,,"The thickness must be 1.6 mm, and the PCB maker must not change the outline."
-Electronic,Board,1,pcs,"AT28C64B 8K EEPROM, 150 ns, DIP-28",Microchip,AT28C64B-15PU,U1,Soldered without a socket.
+PCB,Board,1,pcs,"Cartridge PCB, 61 x 44 mm, 2 layers, 1.6 mm, blue, ENIG, gold fingers with a beveled edge",,Retro-Z80 Cartridge V1.0 Rev A,,"The thickness must be 1.6 mm, and the PCB maker must not change the outline."
+Electronic,Board,1,pcs,"AT28C64B 8K EEPROM, 150 ns, DIP-28 wide",Microchip,AT28C64B-15PU,U1 (option 1),For games up to 8K. Use either option 1 or option 2. Soldered without a socket.
+Electronic,Board,1,pcs,"AT28C256 32K EEPROM, 150 ns, DIP-28 wide",Microchip,AT28C256-15PU,U1 (option 2),"For games up to 32K, which need a Rev B main board. Use either option 1 or option 2. Soldered without a socket."
 Electronic,Board,1,pcs,"Capacitor 100 nF 50 V X7R, axial, body up to 3.8 x 2.6 mm, 7.62 mm pitch",Vishay,A104K15X7RF5UAA,C1,
 Electronic,Board,1,pcs,"Resistor 10k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-10K,R1,
 Mechanical,Case,4,pcs,"Thread-forming screw for plastic, M3 x 10 (2.9 to 3.0 mm), pan head up to 6.0 mm wide and 2.5 mm tall",Bossard,B30X10/BN13265,Corners,"From the back: back half, cartridge PCB, front half. Head 5.6 x 2.1 mm, Torx Plus 10IP."

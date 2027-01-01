@@ -28,6 +28,7 @@ enum MenuCommand
 	MENU_REPEAT_POWER_UP,
 	MENU_MUTE,
 	MENU_FULL_SCREEN,
+	MENU_DEBUG,
 	MENU_CONTROLS,
 	MENU_ABOUT,
 
@@ -43,6 +44,7 @@ struct MenuState
 	bool has_rom;
 	bool paused;
 	bool muted;
+	bool debug_visible;
 	// Size of a pixel: 2 to 4.
 	int scale;
 	// Selected slot for the saved states, from 0, and which slots are in use.

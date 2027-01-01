@@ -77,6 +77,8 @@ void menu_create(SDL_Window* window)
 	add_item(view, MENU_SIZE + 4, "Size &4x");
 	add_separator(view);
 	add_item(view, MENU_FULL_SCREEN, "&Full Screen\tF11");
+	add_separator(view);
+	add_item(view, MENU_DEBUG, "&Debug Window\tF3");
 
 	HMENU help = CreatePopupMenu();
 	add_item(help, MENU_CONTROLS, "&Controls");
@@ -112,6 +114,7 @@ void menu_update(MenuState const& state)
 
 	check_item(MENU_PAUSE, state.paused);
 	check_item(MENU_MUTE, state.muted);
+	check_item(MENU_DEBUG, state.debug_visible);
 	CheckMenuRadioItem(menu_bar, MENU_SIZE + 2, MENU_SIZE + 4, MENU_SIZE + state.scale, MF_BYCOMMAND);
 
 	while (DeleteMenu(slot_menu, 0, MF_BYPOSITION));

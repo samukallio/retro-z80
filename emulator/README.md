@@ -4,7 +4,7 @@
 
 This is a software emulator for the hardware, built using the Z80Ex CPU emulator library.
 The model of the hardware is in `machine.cpp`, the window, sound output, keyboard and save states
-are in `emulator.cpp`, and the menu bar is in `menu.cpp`. The automated tests of the games use the same model, through
+are in `emulator.cpp`, the menu bar is in `menu.cpp`, and the debug window is in `debug.cpp`. The automated tests of the games use the same model, through
 `software/library/tools/`, so a change to it affects them too.
 
 The video circuit reads the VRAM byte by byte, at the right time within the frame. Accesses by
@@ -60,9 +60,22 @@ The menu bar is only available on Windows. On other systems, use the keyboard sh
 | Power Cycle | F5 | Reads the ROM image again, and starts with new random data in the memories. |
 | Repeat Power-Up | | The same, but with the same data as the last time. |
 | Full Screen | F11 | Escape also returns to the window. |
+| Debug Window | F3 | See below. |
 
 The size of the window, the sound setting and the recent ROM images are kept in `settings.txt`, next to
 the program.
+
+## Debug window
+
+The debug window shows the registers and flags of the CPU, the next instructions, the stack, and the
+contents of the VRAM. They are from the end of the last frame, when the vertical blank starts and before
+the CPU handles the NMI. To look at one frame at a time, use Next Frame.
+
+Point at the picture of the VRAM to see the address and value of a byte. Click on it to list the bytes
+from there on, or scroll through them with the mouse wheel.
+
+The red line and dot mark the address where the last scan-out of the picture started. It should be at the
+top left corner, unless the program scrolls the picture.
 
 ## Building
 

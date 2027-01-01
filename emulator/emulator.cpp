@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <SDL.h>
+#include "debug.h"
 #include "machine.h"
 #include "menu.h"
 
@@ -395,6 +396,7 @@ static void update_menu(Emulator* e)
 	state.has_rom = e->machine != nullptr;
 	state.paused = e->paused;
 	state.muted = e->muted;
+	state.debug_visible = debug_visible();
 	state.scale = e->scale;
 	state.slot = e->slot;
 	for (int i = 0; i < STATE_SLOTS; i++) {
@@ -533,6 +535,9 @@ static void run_command(Emulator* e, int command)
 	case MENU_FULL_SCREEN:
 		set_full_screen(e, !e->full_screen);
 		break;
+	case MENU_DEBUG:
+		debug_show(e->window, !debug_visible());
+		break;
 	case MENU_CONTROLS:
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Controls",
 			"Controller 1\n"
@@ -619,6 +624,7 @@ static int key_command(Emulator* e, SDL_KeyboardEvent const& key)
 	switch (key.keysym.scancode) {
 	case SDL_SCANCODE_F1: return MENU_SAVE_STATE;
 	case SDL_SCANCODE_F2: return MENU_LOAD_STATE;
+	case SDL_SCANCODE_F3: return MENU_DEBUG;
 	case SDL_SCANCODE_F5: return MENU_POWER_CYCLE;
 	case SDL_SCANCODE_F10: return MENU_PAUSE;
 	case SDL_SCANCODE_F11: return MENU_FULL_SCREEN;
@@ -766,6 +772,12 @@ int main(int argc, char** argv)
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_QUIT)
 				e->exit = true;
+			debug_event(event);
+			if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE) {
+				// Closing the debug window does not end the program.
+				if (event.window.windowID == SDL_GetWindowID(e->window)) e->exit = true;
+				update_menu(e);
+			}
 			if (event.type == SDL_KEYDOWN)
 				run_command(e, key_command(e, event.key));
 			run_command(e, menu_command(event));
@@ -784,6 +796,7 @@ int main(int argc, char** argv)
 		e->next_frame = false;
 
 		draw_picture(e);
+		debug_draw(e->machine, e->frame);
 		update_title(e);
 
 		// Windows stops the program while a menu or a dialog is open, or while the

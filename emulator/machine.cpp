@@ -13,6 +13,7 @@ static void put_pixel(Machine* m)
 	i32 position = m->scan_position++;
 	u8* byte = &m->screen[position / 8];
 	if (position % 8 == 0) *byte = 0;
+	if (position == 0) m->statistics.scan_address = m->vram_address;
 	// Bit 0 is the leftmost pixel.
 	*byte |= (m->pixel_shift & 1) << (position % 8);
 }
@@ -29,6 +30,7 @@ static void video_run(Machine* m, i64 cycle)
 		i32 slot = m->scan_position % 8;
 		if (slot == 0 && start + 8 <= cycle) {
 			// Nothing disturbs this byte.
+			if (m->scan_position == 0) m->statistics.scan_address = m->vram_address;
 			m->screen[m->scan_position / 8] = m->vram[m->vram_address];
 			m->vram_address = (m->vram_address + 1) & 0x1FFF;
 			m->pixel_shift = 0;
@@ -396,6 +398,7 @@ Machine* machine_new(u8 const* rom, size_t size, u32 seed)
 
 	// Nothing is scanned out until the first vertical blank.
 	m->scan_position = SCREEN_PIXELS;
+	m->statistics.scan_address = -1;
 
 	audio_reset(m);
 

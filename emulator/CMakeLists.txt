@@ -10,7 +10,7 @@ add_subdirectory(sdl2)
 set(Z80EX_STATIC_ONLY true)
 add_subdirectory(z80ex)
 
-add_executable(emulator emulator.cpp machine.cpp menu.cpp)
+add_executable(emulator emulator.cpp machine.cpp menu.cpp debug.cpp)
 
 set_target_properties(
 	emulator PROPERTIES
@@ -25,7 +25,8 @@ target_include_directories(
 
 target_link_libraries(emulator
 	PRIVATE SDL2::SDL2-static
-	PRIVATE z80ex-static)
+	PRIVATE z80ex-static
+	PRIVATE z80ex_dasm-static)
 
 # The file dialog.
 if(WIN32)

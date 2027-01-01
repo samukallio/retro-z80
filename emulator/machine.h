@@ -71,6 +71,9 @@ struct MachineStatistics
 	i32 vram_accesses;
 	// VRAM accesses that disturb the visible picture.
 	i32 glitches;
+	// Address in the VRAM, from 0, where the scan-out of the picture started, or
+	// -1 before the first one.
+	i32 scan_address;
 	// Program counter when the NMI was accepted.
 	i32 nmi_pc;
 	// The lowest stack pointer above $4000.

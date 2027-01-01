@@ -32,6 +32,8 @@ u32 const TITLE = 0x60C0FF;
 u32 const LABEL = 0x909090;
 u32 const TEXT = 0xFFFFFF;
 u32 const DIM = 0x687078;
+u32 const BAR = 0x60C0FF;
+u32 const BAR_EMPTY = 0x404850;
 // The background of the bytes that are listed below the picture.
 u32 const SELECTED = 0x204880;
 // The line where the scan-out started, and the pixels on it that are lit.
@@ -195,7 +197,16 @@ static void draw_cpu(Machine* m, u64 frame)
 	item("Frame", "%llu", (unsigned long long)frame);
 	item("$0000-$3FFF", "%s", m->rom_off ? "RAM" : "ROM");
 	item("Control register", "$%02X", m->control_register);
-	item("Time in HALT", "%d%%", (i32)(100 * (i64)s.halted_cycles / FRAME_CYCLES));
+
+	// The CPU is in use when it is not waiting in a HALT instruction.
+	i64 used_cycles = FRAME_CYCLES - s.halted_cycles;
+	if (used_cycles < 0) used_cycles = 0;
+	SDL_Rect bar = { x + 23 * CHAR_WIDTH, y + 2, 11 * CHAR_WIDTH, CHAR_HEIGHT - 4 };
+	SDL_FillRect(canvas, &bar, BAR_EMPTY);
+	bar.w = (i32)(bar.w * used_cycles / FRAME_CYCLES);
+	SDL_FillRect(canvas, &bar, BAR);
+	item("CPU usage", "%d%%", (i32)(100 * used_cycles / FRAME_CYCLES));
+
 	item("VRAM accesses", "%d", s.vram_accesses);
 	item("Glitches", "%d", s.glitches);
 }

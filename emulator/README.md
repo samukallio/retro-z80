@@ -71,6 +71,9 @@ The debug window shows the registers and flags of the CPU, the next instructions
 contents of the VRAM. They are from the end of the last frame, when the vertical blank starts and before
 the CPU handles the NMI. To look at one frame at a time, use Next Frame.
 
+The CPU usage is the part of the last frame that the CPU did not spend waiting in a HALT instruction. It
+is always 100% in a program that waits in a loop instead.
+
 Point at the picture of the VRAM to see the address and value of a byte. Click on it to list the bytes
 from there on, or scroll through them with the mouse wheel.
 

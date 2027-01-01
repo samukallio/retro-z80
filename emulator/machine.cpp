@@ -2,16 +2,49 @@
 
 #include <cstring>
 
-// Scan out the picture up to the given point within the frame.
+// Cycle within the frame at which a pixel leaves the shift register.
+static i64 pixel_cycle(i32 position)
+{
+	return (position / 256) * LINE_CYCLES + FETCH_CYCLE + position % 256;
+}
+
+static void put_pixel(Machine* m)
+{
+	i32 position = m->scan_position++;
+	u8* byte = &m->screen[position / 8];
+	if (position % 8 == 0) *byte = 0;
+	// Bit 0 is the leftmost pixel.
+	*byte |= (m->pixel_shift & 1) << (position % 8);
+}
+
+// Scan out the picture up to the given point within the frame, while the CPU
+// does not use the VRAM.
 static void video_run(Machine* m, i64 cycle)
 {
-	while (m->scan_position < 8192) {
-		i32 line = m->scan_position / 32;
-		i32 column = m->scan_position % 32;
-		if (line * LINE_CYCLES + FETCH_CYCLE + 8 * column >= cycle)
+	while (m->scan_position < SCREEN_PIXELS) {
+		i64 start = pixel_cycle(m->scan_position);
+		if (start >= cycle)
 			break;
-		m->screen[m->scan_position++] = m->vram[m->vram_address];
-		m->vram_address = (m->vram_address + 1) & 0x1FFF;
+
+		i32 slot = m->scan_position % 8;
+		if (slot == 0 && start + 8 <= cycle) {
+			// Nothing disturbs this byte.
+			m->screen[m->scan_position / 8] = m->vram[m->vram_address];
+			m->vram_address = (m->vram_address + 1) & 0x1FFF;
+			m->pixel_shift = 0;
+			m->scan_position += 8;
+			continue;
+		}
+
+		// The shift register loads a byte on the first cycle, and the address
+		// counter advances on the second.
+		if (slot == 0)
+			m->pixel_shift = m->vram[m->vram_address];
+		else
+			m->pixel_shift >>= 1;
+		if (slot == 1)
+			m->vram_address = (m->vram_address + 1) & 0x1FFF;
+		put_pixel(m);
 	}
 }
 
@@ -22,19 +55,39 @@ static i64 current_cycle(Machine* m)
 }
 
 // Every access by the CPU loads the address counter of the VRAM, and the
-// picture continues from there.
-static void vram_select(Machine* m, Z80EX_WORD addr)
+// picture continues from there.  The VRAM is selected on two clock edges, the
+// first of them one cycle after the start of the access.  On these edges, the
+// picture does not load its next byte or advance the address.  A read also
+// loads the shift register, so the byte appears in the picture.
+static void vram_select(Machine* m, Z80EX_WORD addr, bool read)
 {
-	i64 cycle = current_cycle(m);
-	video_run(m, cycle);
+	i64 first = current_cycle(m) + 1;
+	video_run(m, first);
 	// The 8K VRAM appears twice.
 	m->vram_address = addr & 0x1FFF;
 
+	bool visible = false;
+	for (i64 cycle = first; cycle < first + 2; cycle++) {
+		if (m->scan_position >= SCREEN_PIXELS || pixel_cycle(m->scan_position) != cycle)
+			continue;
+		visible = true;
+		if (read)
+			m->pixel_shift = m->vram[m->vram_address];
+		else if (m->scan_position % 256 == 0)
+			m->pixel_shift = 0;	// It is cleared between the lines.
+		else
+			m->pixel_shift >>= 1;
+		put_pixel(m);
+	}
+
 	m->statistics.vram_accesses++;
-	i64 line = cycle / LINE_CYCLES;
-	i64 column = cycle % LINE_CYCLES;
-	if (line < 256 && column >= FETCH_CYCLE - 4 && column < FETCH_CYCLE + 256)
-		m->statistics.glitches++;
+	if (visible) m->statistics.glitches++;
+}
+
+// The ROM is slow, so every access to it has a wait state.
+static bool is_rom(Machine* m, Z80EX_WORD addr)
+{
+	return (addr >= 0x8000 && addr < 0xC000) || (addr < 0x4000 && !m->rom_off);
 }
 
 static Z80EX_BYTE memory_read(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, int m1_state, void* user_data)
@@ -42,7 +95,7 @@ static Z80EX_BYTE memory_read(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, int m1_state,
 	auto m = static_cast<Machine*>(user_data);
 
 	if (addr >= 0xC000) {
-		vram_select(m, addr);
+		vram_select(m, addr, true);
 		return m->vram[m->vram_address];
 	}
 	else if (addr >= 0x8000) {
@@ -67,7 +120,7 @@ static void memory_write(Z80EX_CONTEXT* cpu, Z80EX_WORD addr, Z80EX_BYTE value, 
 	auto m = static_cast<Machine*>(user_data);
 
 	if (addr >= 0xC000) {
-		vram_select(m, addr);
+		vram_select(m, addr, false);
 		m->vram[m->vram_address] = value;
 	}
 	else if (addr >= 0x8000) {
@@ -342,7 +395,7 @@ Machine* machine_new(u8 const* rom, size_t size, u32 seed)
 	m->rom_has_upper_half = size > 0x4000;
 
 	// Nothing is scanned out until the first vertical blank.
-	m->scan_position = sizeof(m->screen);
+	m->scan_position = SCREEN_PIXELS;
 
 	audio_reset(m);
 
@@ -383,7 +436,9 @@ void machine_run_frame(Machine* m)
 			int cycles = z80ex_nmi(m->cpu);
 			if (cycles) {
 				s->nmi_pc = pc;
-				m->frame_cycle += cycles;
+				// The CPU first fetches an opcode that it ignores.  The library
+				// leaves out the wait state of this fetch.
+				m->frame_cycle += cycles + is_rom(m, pc);
 				nmi = false;
 			}
 		}

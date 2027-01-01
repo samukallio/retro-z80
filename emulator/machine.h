@@ -20,10 +20,14 @@ using u64 = std::uint64_t;
 i64 const LINE_CYCLES = 512;
 i64 const FRAME_CYCLES = 312 * LINE_CYCLES;
 
-// The first byte of a scanline is read from the VRAM at this cycle of the line,
-// and the following ones every 8 cycles: /SCAN goes low at H=$0A8, and the next
-// slot for reading is at H=$0B0.
-i64 const FETCH_CYCLE = 0xB0;
+// The first byte of a scanline is loaded from the VRAM at this cycle of the line,
+// and the following ones every 8 cycles.  /SCAN goes low at H=$0A8, which is also
+// the first slot for reading, and the byte is loaded at the end of that cycle.
+// This is 3 less than H, because the cycles are counted from the NMI: the CPU
+// starts to handle it 3 cycles after /VBLANK falls, at the earliest.
+i64 const FETCH_CYCLE = 0xA6;
+
+i32 const SCREEN_PIXELS = 256 * 256;
 
 // /VBLANK causes the NMI.  It falls when bit 3 of the pixel counter rises at the
 // end of line 255.
@@ -111,10 +115,12 @@ struct Machine
 	u8 rom_off;
 	// The address counter of the VRAM.
 	u16 vram_address;
-	// The picture as it is sent to the TV, and the number of bytes that have
+	// The picture as it is sent to the TV, and the number of pixels that have
 	// been scanned out in the current frame.
 	u8 screen[8192];
 	i32 scan_position;
+	// The shift register that turns the bytes into pixels.
+	u8 pixel_shift;
 	// Buttons currently held down on each controller (1 = pressed): left, right,
 	// up, down, A, B, start, select.
 	u8 controller_buttons[2];

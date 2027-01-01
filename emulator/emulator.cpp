@@ -156,7 +156,7 @@ void load_state(Machine* m, char const* path)
 
 	// Older versions saved the state at the top of the picture, instead of the
 	// start of the vertical blank.
-	m->scan_position = m->frame_cycle >= NMI_CYCLE ? sizeof(m->screen) : 0;
+	m->scan_position = m->frame_cycle >= NMI_CYCLE ? SCREEN_PIXELS : 0;
 
 	fclose(file);
 }

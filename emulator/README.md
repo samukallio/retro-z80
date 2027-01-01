@@ -9,7 +9,8 @@ are in `emulator.cpp`. The automated tests of the games use the same model, thro
 
 The video circuit reads the VRAM byte by byte, at the right time within the frame. Accesses by
 the CPU change the address from which the picture continues, so scrolling and effects that change
-the address on every scanline work, but the timing is not exact to the cycle.
+the address on every scanline work. An access in the middle of a visible line also disturbs the
+picture in the same way as on the real hardware, with timing that is exact to the cycle.
 Both controllers are mapped to the keyboard (see below for the keybindings). Simple save-state
 support is implemented.
 The three audio voices are emulated, including the filter in the audio mixer, but only modes 2

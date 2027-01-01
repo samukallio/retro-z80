@@ -200,11 +200,17 @@ _late:
 LIST_SPACE:         equ $0400       ; For anything between two checks: 6 bytes for every row, or a sprite
 LIST_MAX:           equ 1060 * 6    ; What fits into the vertical blank, in bytes.
 
-; Wait until the last list is done, and start a new one.
-begin_list:
+; Wait until the last list is done.  Changes A.
+wait_list:
     ld a, (frame_ready)
     or a
-    jr nz, begin_list
+    ret z
+    halt                            ; Until the interrupt
+    jr wait_list
+
+; Wait until the last list is done, and start a new one.
+begin_list:
+    call wait_list
     pop hl
     ld (sp_save), sp
     ld sp, LIST_END
@@ -231,10 +237,7 @@ flush_list:
     push bc
     push de
     call show_list
-_wait:
-    ld a, (frame_ready)
-    or a
-    jr nz, _wait
+    call wait_list
     pop de
     pop bc
     ld sp, LIST_END

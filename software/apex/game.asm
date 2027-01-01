@@ -89,9 +89,7 @@ _normal:
     jr z, _wait
     dec (hl)
 _wait:
-    ld a, (frame_ready)
-    or a
-    jr nz, _wait
+    call wait_list
     call show_player
     call draw_sprites
     call begin_list

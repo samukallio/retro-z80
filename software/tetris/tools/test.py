@@ -6,7 +6,7 @@
   Add "rom" to use the finished ROM image.
 
 While it plays, the picture is compared with what should be there, and slow frames, stray VRAM
-accesses and writes to the program are counted.
+accesses, writes to the program and accesses to addresses without memory are counted.
 """
 import random, sys
 from play import *
@@ -118,7 +118,8 @@ def rules():
     print("ALL OK" if ok else "FAILED")
 
 
-def errors(g): return "slow %d/%d, picture %d/%d, glitches %d, stray writes %d" % (g.slow, g.m.frames, g.bad, g.checks, g.glitches, g.m.stat(5))
+def errors(g): return "slow %d/%d, picture %d/%d, glitches %d, writes to the program %d, bad addresses %d" % (
+    g.slow, g.m.frames, g.bad, g.checks, g.glitches, g.m.stat(5), g.m.bad_accesses)
 
 
 def alone(a):

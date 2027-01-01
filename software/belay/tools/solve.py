@@ -6,23 +6,20 @@ The climbers start on the ledge below the piece, and both have to get to the led
 One player controls both of them, which is also possible with two controllers.  Every piece is
 solved by its own process.
 """
-import ctypes, multiprocessing, os, subprocess, sys, time
+import ctypes, multiprocessing, os, sys, time
 import numpy as np
-from play import HERE, new, root
-from machine import Z80EX, BUILD, lib
+from play import HERE, image, new, root
+from machine import BUILD
 import machine
 
 DLL = os.path.join(BUILD, "solve.dll")
 NAMES = "game_step MAP _ VARS _ climber1 climber2 top_height camera active rope_length lost inputs presses new_row scrolled players wind camp_reached rope_distance".split()
-PROCESSES = 7
+PROCESSES = 2
 LIMIT = 4000
+LIFT, BRANCH = 14, 15
 
 
-def build():
-    lib(); src = os.path.join(HERE, "solve.cpp")
-    if os.path.exists(DLL) and os.path.getmtime(DLL) > os.path.getmtime(src): return
-    subprocess.check_call(["clang++", "-O2", "-shared", "-std=c++17", "-D_CRT_SECURE_NO_WARNINGS", "-I" + Z80EX + "/include", src,
-                           os.path.join(BUILD, "z80ex.o"), "-o", DLL])
+def build(): machine.build_dll(DLL, os.path.join(HERE, "solve.cpp"), "-D_CRT_SECURE_NO_WARNINGS")
 
 
 _solver = None
@@ -40,7 +37,7 @@ def solver():
 class Solver:
     """A machine that only runs subroutines of the game, with a copy of the RAM."""
     def __init__(s, ram, sym):
-        s.l = solver(); s.m = s.l.machine_create(b"\0", 1, 1); s.sym = sym
+        s.l = solver(); rom = open(image(), "rb").read(); s.m = s.l.machine_create(rom, len(rom), 1); s.sym = sym
         s.ram = np.ctypeslib.as_array(s.l.machine_ram(s.m), (32768,)); s.ram[:] = ram
         v = [sym.get(n, 0) for n in NAMES]
         v[2] = 0x700                            # MAP and PIECE
@@ -69,9 +66,10 @@ def height(s, c): return s.w("top_height") - ((s.b(c, 3) - s.b("camera")) & 255)
 
 def field(grid, goal):
     """Estimate of the way from every cell to the ledge in the row of the goal, in cells.  The first row is the one above it."""
-    y, x = np.nonzero((grid > 0) & (grid < 10) & ~((grid == 8) & ((np.arange(32) < 2) | (np.arange(32) > 29))))
+    y, x = np.nonzero(((grid > 0) & (grid < 10) | (grid == LIFT) | (grid == BRANCH)) & ~((grid == 8) & ((np.arange(32) < 2) | (np.arange(32) > 29))))
     up = y[:, None] - y; dx = abs(x[:, None] - x); far = dx + abs(up)           # From the first index to the second one.
     step = np.where((up <= 5) & (dx <= 6 + np.maximum(0, -up) // 2), 2 + far, np.where((up <= 3) & (dx <= 10), 14 + far, 1e6))
+    step = np.where((grid[y, x] == BRANCH)[:, None] & (up > 0) & (up <= 7) & (dx <= 7), 2 + far, step)
     step = np.where(far == 1, 1, step)
     cost = np.where(y == goal, 0, 1e9)
     for _ in range(40): cost = np.minimum(cost, (step + cost).min(1))
@@ -124,7 +122,7 @@ def describe(s):
         at[(y + cam) // 8 % 32, x // 8] = "12"[i]
         out.append("climber %d: %d,%d state %d grip %d" % (i + 1, x, y, s.b(c, 8), s.b(c, 10)))
     for k in range(31):
-        r = (cam // 8 + k) % 32; out.append("".join(at.get((r, x), ".=-~o|*c#KTtFf"[m[r, x]]) for x in range(32)))
+        r = (cam // 8 + k) % 32; out.append("".join(at.get((r, x), (".=-~o|*c#KTtFfY^" + "?" * 80)[m[r, x]]) for x in range(32)))
     return "\n".join(out + ["rope %d, active %d" % (s.b("rope_length"), s.b("active") + 1)])
 
 
@@ -137,9 +135,9 @@ def task(job):
 def main():
     sys.path.insert(0, HERE); from gfx import load_mountain
     only = [int(a) for a in sys.argv[1:]]; jobs = []
-    for i, (name, cross, rows) in enumerate(load_mountain()):
+    for i, (name, cross, rows, _) in enumerate(load_mountain()):
         if name == "sky" or only and i not in only: continue
-        zone = int(name) - 1 if name.isdigit() else 4 if name == "summit" else 0
+        zone = int(name) - 1 if name.isdigit() else 4 if name == "summit" else 5 + int(name[1:]) if name[0] == "p" else 0
         jobs += [(i, side, zone, name) for side in (0, 1)]
     build(); bad = 0
     with multiprocessing.Pool(PROCESSES) as pool:

@@ -2,6 +2,8 @@
 
 ; Draw everything that has changed since the last frame.
 draw_game:
+    ld hl, cheer
+    call count_down
     call erase_all
     call draw_new_row
     call draw_looses
@@ -16,12 +18,7 @@ draw_game:
 
 ; --- Climbers ----------------------------------------------------------------
 
-POSE_STAND:         equ 0
-POSE_WALK:          equ 1
-POSE_BRACE:         equ 2           ; Holds on, on a ledge.
-POSE_HANG:          equ 3           ; Two of them.
-POSE_AIR:           equ 5
-POSE_COUNT:         equ 6
+; The poses are POSE_*, in data.asm.
 
 gfx_arrow:
     db $7C, $38, $10, 0, 0, 0, 0, 0
@@ -47,27 +44,21 @@ draw_climber:
     ld de, gfx_arrow
     call draw_small
 _no_arrow:
+    ; The sprites in the ROM: climber, pose, direction.  56 bytes for each.
     call choose_pose
-    ld b, a
-    ld a, (ix + C_NUMBER)
-    or a
-    ld a, b
+    add a, a
+    add a, (ix + C_LEFT)
+    bit 0, (ix + C_NUMBER)
     jr z, _first
-    add a, POSE_COUNT
+    add a, POSE_COUNT * 2
 _first:
-    ld hl, mirrored                 ; Which way this sprite looks at the moment.
-    ld e, a
-    ld d, 0
-    add hl, de
-    push hl
-    ; 56 bytes for each.
-    add a, a
-    add a, a
-    add a, a
-    ld e, a
-    ld d, 0
     ld l, a
-    ld h, d
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld d, h
+    ld e, l
     add hl, hl
     add hl, hl
     add hl, hl
@@ -76,11 +67,6 @@ _first:
     ld de, gfx_climbers
     add hl, de
     ex de, hl
-    pop hl
-    ld a, (ix + C_LEFT)
-    cp (hl)
-    ld (hl), a
-    call nz, mirror_sprite
     ld a, (ix + C_Y + 1)
     sub 7
     ld b, a
@@ -115,14 +101,49 @@ choose_pose:
     jr z, _stands
     dec a
     jr z, _climbs
+    ld a, (ix + C_STUN)
+    or a
+    ld a, POSE_STUN
+    ret nz
     ld a, (rope_taut)
     or a
     jr z, _flies
     ld a, (ix + C_INPUT)
     and 1 << BTN_UP | 1 << BTN_DOWN
     jr nz, _climbs
+    ; He swings: the legs go first.
+    ld l, (ix + C_VX)
+    ld h, (ix + C_VX + 1)
+    ld de, $0060
+    add hl, de
+    ld a, h
+    or a
+    ld a, POSE_DANGLE
+    jr nz, _swings
+    ld a, l
+    cp $C0
+    ld a, POSE_DANGLE
+    ret c
+_swings:
+    ld a, (ix + C_VX + 1)
+    rlca
+    xor (ix + C_LEFT)
+    and 1
+    add a, POSE_SWING
+    ret
 _flies:
+    ld l, (ix + C_VY)
+    ld h, (ix + C_VY + 1)
+    ld de, -$0180
+    add hl, de
+    bit 7, h
     ld a, POSE_AIR
+    ret nz
+    ld a, (blink)
+    rra
+    rra
+    and 1
+    add a, POSE_FALL
     ret
 _climbs:
     ld a, (ix + C_STEP)
@@ -133,6 +154,10 @@ _climbs:
     add a, POSE_HANG
     ret
 _stands:
+    ld a, (cheer)
+    and 8
+    ld a, POSE_CHEER
+    ret nz
     ld a, (players)
     dec a
     jr nz, _two
@@ -155,7 +180,13 @@ _moves:
     ld a, (ix + C_STEP)
     rra
     rra
+    rra
+    jr nc, _between
     and 1
+    add a, POSE_WALK
+    ret
+_between:
+    xor a                           ; POSE_STAND
     ret
 
 ; --- Rope --------------------------------------------------------------------

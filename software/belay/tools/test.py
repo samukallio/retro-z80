@@ -2,9 +2,10 @@
 
   python tools/test.py rules            Situations that are set up by hand
   python tools/test.py random [seeds]   Random buttons, one game of 3 minutes per seed
+  python tools/test.py practice         The solver does the practice climb, started from the menu
   python tools/test.py climb [seeds]    The solver climbs the whole mountain, and the game is played
                                         again from the title with its buttons
-  Add "rom" to use the finished ROM image.
+  Add "rom" to use the finished ROM image.  Two seeds run at the same time.
 
 All the time, the picture is compared with what should be there, and slow frames, climbers inside
 of walls, a rope that is too long, stray VRAM accesses and writes to the program are counted.
@@ -18,16 +19,18 @@ FRAME = 159744
 CLIMBERS = "climber1", "climber2"
 AIR, STAND, HANG = 0, 1, 2
 LEDGE, ICY, LOOSE, HOLD, CRACK, ICE, LOOSE_HOLD, ROCK, CAMP = range(1, 10)
+LIFT, BRANCH = 14, 15
+PRACTICE, PRACTICE_END = 6, 11              # Zones of the lessons
 
 
 class Game:
-    def __init__(s, seed=1, players=1, start=True):
+    def __init__(s, seed=1, players=1, start=True, practice=False):
         s.m = m = new(seed, ROM); s.S = m.sym
-        s.glitches = s.checks = s.bad = s.stuck = s.stretched = s.busy = s.playing = 0
+        s.glitches = s.checks = s.bad = s.stuck = s.stretched = s.busy = s.playing = s.far = 0
         s.slow = []; s.wrong = []; s.resets = []; s.was_lost = 0; s.log = []
         s.run(UNPACK + 40 + 7 * seed)           # The mountain depends on the time in the title.
         if start:
-            if m.b("active") != players - 1: s.run(2, DOWN); s.run(2)
+            while m.b("active") != (2 if practice else players - 1): s.run(2, DOWN); s.run(2)
             s.run(1, A); s.begin()
 
     def begin(s):
@@ -70,13 +73,15 @@ class Game:
         # The row that is not finished is still below the status line.
         for r, late in (m.b("new_row"), m.b("new_row") < 32), (m.b("row_drawn"), m.b("row_part") < 4):
             if late: cells[r] = 5
-        bad |= (cells[(k > 0) & (k < 10)] < 3).any() or (cells[k == 0] > 12).any()
+        # The relief and the plants have up to 16 pixels in a cell.
+        bad |= (cells[(k > 0) & (k < 10) | (k == BRANCH)] < 3).any() or (cells[k == 0] > 16).any()
         s.bad += bool(bad)
-        if bad and len(s.wrong) < 9: s.wrong.append((n, int(((shadow != vram) & ~dirty)[8:248].sum()), bool(vram[248:].any()), int((vram[:8] != hud).sum()), int(((shadow != back) & s.turned(free)).sum()), np.argwhere((k > 0) & (cells < 3)).tolist()[:4], np.argwhere((k == 0) & (cells > 12)).tolist()[:4]))
+        if bad and len(s.wrong) < 9: s.wrong.append((n, int(((shadow != vram) & ~dirty)[8:248].sum()), bool(vram[248:].any()), int((vram[:8] != hud).sum()), int(((shadow != back) & s.turned(free)).sum()), np.argwhere((k > 0) & (cells < 3)).tolist()[:4], np.argwhere((k == 0) & (cells > 16)).tolist()[:4]))
         if not m.b("lost"):
             for c in CLIMBERS:
                 x, y = s.pos(c); s.stuck += (k[np.ix_([(y - 6) % 256 // 8, y // 8, (y + 5) % 256 // 8], [(x - 3) // 8, (x + 3) // 8])] == ROCK).any()
-            s.stretched += s.distance() > 76
+            # If one of them lands while both fall, the other one may go too far for one frame.
+            d = s.distance(); s.stretched += d > 80 or d > 76 and s.far; s.far = d > 76
 
     def b(s, c, f): return s.m.b(c, s.S["C_" + f])
     def set(s, c, **k):
@@ -115,7 +120,7 @@ class Game:
     def errors(s): return "slow %d/%d, picture %d/%d, stuck %d, stretched %d, glitches %d, stray %d, worst %.1f ms" % (
         len(s.late()), s.m.frames, s.bad, s.checks, s.stuck, s.stretched, s.glitches, s.stray(), s.busy / 8000)
     def clean(s, slow=0): return not (len(s.late()) > slow or s.bad or s.stuck or s.stretched or s.glitches or s.stray())
-    def stray(s): return s.m.bad_accesses + s.m.upper_reads + s.m.stat(5)     # The game does not use the upper ROM.
+    def stray(s): return s.m.bad_accesses + s.m.stat(5)
 
 
 ok = True
@@ -171,6 +176,16 @@ def rules():
     g.place([FLOOR, (20, 10, LOOSE, 5, 1)], (100, 154, STAND), (80, GROUND, STAND)); g.run(60); a = g.state(one); g.run(40); expect("a loose ledge breaks", (a, g.state(one) != STAND or g.pos(one)[1] > 160, int(g.map()[20, 10:15].sum())), (STAND, True, 0))
     g.run(160); expect("... and comes back", g.map()[20, 9:16].tolist(), [0] + [LOOSE] * 5 + [0])
     g.place([FLOOR, (20, 10, LOOSE_HOLD, 2, 1)], (88, 166, HANG), (80, GROUND, STAND)); g.run(100, B); expect("a loose hold breaks", (g.state(one) != HANG, int(g.map()[20, 10])), (True, 0))
+    # Branches and rising air
+    # Low in the picture, the rope would be too short for this.
+    for hold, name, want in (0, "a branch throws him up, higher than a jump", True), (B, "... but not if he holds on", False):
+        g.place([(18, 1, ROCK, 30, 14), (16, 10, BRANCH, 8, 1)], (100, 138, STAND), (110, 138, STAND)); g.run(20, A); y = []
+        for i in range(60): g.run(1, hold); y.append(g.pos(one)[1])
+        expect(name, 16 * 8 - 6 - min(y) > 48, want)
+    expect("... then he stands on it", (g.state(one), g.pos(one)[1]), (STAND, 16 * 8 - 6))
+    g.place([FLOOR, (6, 12, LIFT, 3, 19)], (108, GROUND, STAND), (118, 150, AIR)); g.playing = 0; g.set(two, X=118, Y=GROUND, STATE=STAND); g.playing = 1; y = []
+    for i in range(70): g.run(1, A if i < 20 else 0); y.append(g.pos(one)[1])
+    expect("rising air carries him higher than a jump", GROUND - min(y) > 36)
     # Weather
     g.place([FLOOR, (8, 15, HOLD, 2, 1)], (128, 72, HANG), (128, 140, AIR), zone=2); m.poke("wind_timer", 2); m.poke("wind_next", 6); g.run(40, B); expect("wind pushes him to the side", g.pos(two)[0] > 133)
     for st, hold, name, want in (STAND, 0, "a rock knocks him over", AIR), (STAND, B, "... unless he holds on", STAND):
@@ -189,30 +204,40 @@ def rules():
     g.place([(8, 15, HOLD, 2, 1)], (128, 72, HANG), (128, 140, AIR)); m.poke("active", 1); g.run(2, B); g.run(3); expect("... but not while he hangs on the rope", m.b("active"), 1)
     g.place([FLOOR, (10, 12, CRACK, 2, 10)], (104, 140, HANG), (100, GROUND, STAND)); g.run(2, A); g.run(40); g.run(1, START); t = m.b("tick"); g.run(20); expect("pause", m.b("tick"), t); g.run(1, START); g.run(5); expect("... and go on", m.b("tick") != t)
     expect("picture and memory: " + g.errors(), g.clean())
-    print(first.wrong, g.wrong, first.late())
+    # Practice
+    third = g; g = Game(3, 1, practice=True); m = g.m; expect("the last entry of the menu starts the practice climb", (m.b("zone"), m.b("players")), (PRACTICE, 1))
+    g.place([], (100, 150, AIR), (120, 150, AIR), zone=PRACTICE); g.playing = 0; n = 0
+    while not m.b("lost") and n < 200: g.run(); n += 1
+    g.run(200); expect("... where a fall costs no rope", (m.b("lost"), m.b("ropes"), m.b("zone")), (0, 3, PRACTICE)); g.playing = 1; g.resets.append(m.frames); g.run(20)
+    for i in range(3): m.poke("lost", 1); g.top = 0; g.resets.append(m.frames); g.run(200)
+    expect("... and the lesson starts again", (m.b("lost"), m.b("zone")), (0, PRACTICE))
+    expect("picture and memory: " + g.errors(), g.clean())
+    print(first.wrong, third.wrong, g.wrong, first.late())
     print("ALL OK" if ok else "FAILED"); sys.exit(not ok)
 
 
 def play(seed, frames=9000):
     """Random buttons, with a tendency to go up.  A few slow frames are allowed, when everything happens at once."""
     r = random.Random(seed); g = Game(seed, 1 + seed % 2); m = g.m; st = [0, 0]; best = 0; games = 1
-    m.poke("zone", seed % 5); m.poke("lost", 1)             # Start in another zone.
+    zones = 0, 1, 2, 3, 4, *range(PRACTICE, PRACTICE_END)
+    m.poke("zone", zones[seed % 10]); m.poke("lost", 1)             # Start in another zone.
     for _ in range(frames):
         for i in 0, 1:
             if r.random() < .08: st[i] = r.choice((0, LEFT, RIGHT, LEFT, RIGHT, UP, UP | LEFT, UP | RIGHT, DOWN)) | r.choice((0, A, A, B, B, B, A | B))
         if r.random() < .01: g.set(r.choice(CLIMBERS), VY=-r.choice((3, 5, 7)), STATE=AIR)   # Help him, or nobody gets far.
         g.run(1, *st); best = max(best, m.w("height") - m.w("start_height"))
         if not m.b("ropes"):                                # Over: start again.
-            g.playing = 0; g.run(160); g.run(2, A); g.run(40); g.run(1, A); g.begin(); g.resets.append(m.frames); games += 1; m.poke("zone", r.randrange(5)); m.poke("lost", 1)
+            g.playing = 0; g.run(160); g.run(2, A); g.run(40); g.run(1, A); g.begin(); g.resets.append(m.frames); games += 1; m.poke("zone", r.choice(zones)); m.poke("lost", 1)
     print("seed %d, %d players, %d games, up to %d m: %s%s" % (seed, 1 + seed % 2, games, best / 4, g.errors(), "" if g.clean(frames // 200) else "  FAILED"), flush=True)
     return g
 
 
-def climb(seed):
+def climb(seed, practice=False):
     """Let the solver find the way from the state of the running game, one piece at a time."""
     from solve import Solver
-    g = Game(seed, 1); m = g.m; g.run(seed); s = Solver(m.ram.copy(), m.sym); zone = 0; part = 0
-    while m.b("zone") < 5:
+    g = Game(seed, 1, practice=practice); m = g.m; g.run(seed); s = Solver(m.ram.copy(), m.sym); zone = m.b("zone"); part = 0
+    end = PRACTICE_END if practice else 5
+    while m.b("zone") < end:
         assert g.state(CLIMBERS[0]) == STAND == g.state(CLIMBERS[1])
         s.ram[:] = m.ram; r = s.solve(limit=12000); part += 1
         if not isinstance(r, tuple): print("seed %d: no way in part %d, tried %d  FAILED" % (seed, part, r)); return False
@@ -220,25 +245,26 @@ def climb(seed):
         for a in r[0]:
             n = m.b("tick")
             # After a slow frame, the next one comes later.  There is none after the summit.
-            while m.b("tick") == n and m.b("zone") < 5: g.run(1, int(a))
-        if m.b("zone") == 5: break
+            while m.b("tick") == n and m.b("zone") < end: g.run(1, int(a))
+        if m.b("zone") == end: break
         # The same in the game?  In a camp, they get their strength back.
         assert zone != m.b("zone") or (m.ram[m.sym["VARS"]:m.sym["looses"]] == s.ram[m.sym["VARS"]:m.sym["looses"]]).all(), "different from the solver in part %d: " % part + g.errors()
         zone = m.b("zone"); g.run(1)
-    done = m.b("zone") == 5 and m.b("ropes") == 3
-    t = "%d:%02x" % (m.b("minutes"), m.b("seconds")); g.playing = 0; save_png(m.image(), os.path.join(root, "build", "summit%d.png" % seed)); g.run(300)
-    np.array(g.log, np.uint8).tofile(os.path.join(root, "build", "climb%d.dat" % seed))
-    print("seed %d: the summit, after %s and %d m: %s%s" % (seed, t, m.w("height") / 4, g.errors(), "" if g.clean(m.frames // 200) and done else "  FAILED"), flush=True)
+    done = m.b("zone") == end and m.b("ropes") == 3
+    t = "%d:%02x" % (m.b("minutes"), m.b("seconds")); g.playing = 0; save_png(m.image(), os.path.join(root, "build", ("practice%d.png" if practice else "summit%d.png") % seed)); g.run(300)
+    np.array(g.log, np.uint8).tofile(os.path.join(root, "build", ("practice%d.dat" if practice else "climb%d.dat") % seed))
+    print("seed %d: the end, after %s and %d m: %s%s" % (seed, t, m.w("height") / 4, g.errors(), "" if g.clean(m.frames // 200) and done else "  FAILED"), flush=True)
     return done and g.clean(m.frames // 200)
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "rom"]
     if args[0] == "rules": rules()
+    elif args[0] == "practice": import solve; solve.build(); sys.exit(not climb(1, True))
     elif args[0] == "one": sys.exit(not (play(int(args[2])).clean(9000 // 200) if args[1] == "random" else climb(int(args[2]))))
     else:
         lib(); n = int((args + ["6"])[1])                   # One process for every seed.
         if args[0] == "climb": import solve; solve.build()
-        for i in range(1, n + 1, 6):
-            for p in [subprocess.Popen([sys.executable, __file__, "one", args[0], str(k)] + ["rom"] * ROM) for k in range(i, min(i + 6, n + 1))]: ok &= not p.wait()
+        for i in range(1, n + 1, 2):
+            for p in [subprocess.Popen([sys.executable, __file__, "one", args[0], str(k)] + ["rom"] * ROM) for k in range(i, min(i + 2, n + 1))]: ok &= not p.wait()
         print("ALL OK" if ok else "FAILED"); sys.exit(not ok)

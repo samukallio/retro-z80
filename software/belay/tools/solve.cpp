@@ -18,7 +18,8 @@ using Map = std::vector<u8>;
 struct Symbols { int game_step, map, map_size, vars, vars_size, climber1, climber2, top_height, camera,
 	active, rope_length, lost, inputs, presses, new_row, scrolled, players, wind, camp_reached, rope_distance; };
 
-enum { X = 0, Y = 2, VX = 4, VY = 6, STATE = 8, GRIP = 10, JUMPED = 20 };
+enum { X = 0, Y = 2, VX = 4, VY = 6, STATE = 8, GRIP = 10, JUMPED = 20, THROWN = 24 };
+int const BRANCH = 15;    // CELL_BRANCH
 enum Button : int { LEFT = 1, RIGHT = 2, UP = 4, DOWN = 8, A = 16, B = 32 };
 
 static void call(Machine* m, int address) {
@@ -26,7 +27,14 @@ static void call(Machine* m, int address) {
 	m->ram[0x3FEE] = back & 255; m->ram[0x3FEF] = back >> 8;
 	z80ex_set_reg(m->cpu, regSP, 0x3FEE);
 	z80ex_set_reg(m->cpu, regPC, address);
-	do { z80ex_step(m->cpu); } while (z80ex_get_reg(m->cpu, regPC) != back);
+	// One frame has 160000 cycles.  If this takes much longer, the game hangs: say where.
+	for (int n = 0; z80ex_get_reg(m->cpu, regPC) != back; n++) {
+		if (n < 1000000) { z80ex_step(m->cpu); continue; }
+		printf("HANGS at $%04X, SP $%04X, IX $%04X, HL $%04X, BC $%04X, DE $%04X\n", z80ex_get_reg(m->cpu, regPC), z80ex_get_reg(m->cpu, regSP),
+			z80ex_get_reg(m->cpu, regIX), z80ex_get_reg(m->cpu, regHL), z80ex_get_reg(m->cpu, regBC), z80ex_get_reg(m->cpu, regDE));
+		fflush(stdout);
+		exit(3);
+	}
 }
 
 API void machine_call(Machine* m, int address, int a) {
@@ -100,7 +108,7 @@ API int solve(Machine* m, Symbols const* sym, int goal, int camp, float const* f
 	// The moves of the active climber.  A move returns the buttons for frame n, or -1 at its end.
 	struct Move { int kind, a, b, c; };
 	std::vector<Move> moves;
-	enum { WALK, JUMP, PUMP, ROPE, SWITCH };
+	enum { WALK, JUMP, PUMP, ROPE, SWITCH, BOUNCE };
 	for (int d : { LEFT, RIGHT, UP, DOWN }) for (int n : { 7, 15, 40 }) moves.push_back({ WALK, d, n, 0 });
 	for (int d : { 0, 1, 2 }) for (int b : { 2, 15, 22 }) for (int e : { 0, 1, 2 })
 		if (e == d || b == 15) moves.push_back({ JUMP, d, b, e });
@@ -110,21 +118,25 @@ API int solve(Machine* m, Symbols const* sym, int goal, int camp, float const* f
 	for (int d : { LEFT, RIGHT }) for (int n : { 70, 300 }) moves.push_back({ PUMP, d, n, 0 });
 	for (int d : { 0, 1, 2 }) for (int b : { 2, 15 }) moves.push_back({ ROPE, d, b, 0 });
 	moves.push_back({ SWITCH, 0, 0, 0 });
+	// Onto a branch and off again, with or without holding on at the end.
+	for (int d : { 0, 1, 2 }) for (int e : { 0, 1, 2 }) for (int b : { 0, (int)B }) moves.push_back({ BOUNCE, d, b, e });
 
 	while (!open.empty() && (int)nodes.size() < limit) {
 		int i = open.top().second; open.pop();
+		bool const branches = memchr(nodes[i].map->data(), BRANCH, 1024);
 		for (auto& move : moves) {
+			if (move.kind == BOUNCE && !branches) continue;
 			memcpy(m->ram + s.vars, nodes[i].vars.data(), s.vars_size);
 			memcpy(m->ram + s.map, nodes[i].map->data(), s.map_size);
 			int me = m->ram[s.active] ? s.climber2 : s.climber1, other = m->ram[s.active] ? s.climber1 : s.climber2;
 			auto state = [&](int c) { return m->ram[c + STATE]; };
 			bool const hangs = !state(me) && state(other);
-			if (move.kind == WALK && !state(me) || move.kind == JUMP && !state(me)) continue;
+			if ((move.kind == WALK || move.kind == JUMP || move.kind == BOUNCE) && !state(me)) continue;
 			if (move.kind == WALK && move.a >= UP && state(me) != 2 && move.b != 15) continue;
 			if ((move.kind == PUMP || move.kind == ROPE) && !hangs || move.kind == SWITCH && !state(me)) continue;
 			std::vector<u8> buttons;
 			bool done = false, ok = false;
-			int jumped = -1;
+			int jumped = -1, thrown = -1;
 			for (int n = 0; n < 400 && !done; n++) {
 				int b = 0, st = state(me);
 				if (!st && !state(other) && n > 90) break;
@@ -147,6 +159,11 @@ API int solve(Machine* m, Symbols const* sym, int goal, int camp, float const* f
 					if (n > 1 && st || n > 100) ok = true;
 					b = n < move.b ? (n < 15 ? A : 0) | move.a : B | (move.kind == JUMP ? move.c : move.a) | (n < 15 ? A : 0);
 					if (jumped >= 0) n += jumped;
+					break;
+				case BOUNCE:
+					if (thrown < 0 && m->ram[me + THROWN]) thrown = n;
+					if (n > 1 && st || n > 150 || thrown < 0 && n > 60) ok = true;
+					b = thrown < 0 ? (n < 15 ? A : 0) | move.a : move.c | (speed(m, me + VY) >= 0 ? move.b : 0);
 					break;
 				case PUMP: {
 					int v = speed(m, me + VX);

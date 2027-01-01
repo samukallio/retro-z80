@@ -11,6 +11,9 @@ ICE_STEP:           equ 5
 AIR_SPEED:          equ $0120
 AIR_STEP:           equ $10
 SWING:              equ $12
+RISE:               equ $28         ; In rising air,
+MAX_RISE:           equ 2           ; pixels per frame.
+THROW:              equ $0480       ; By a branch: 54 pixels high.
 CLIMB_SPEED:        equ $90
 SLIDE:              equ $28         ; On ice.
 
@@ -164,13 +167,33 @@ _same_side:
 
 ; In the air, or hanging on the rope.
 update_air:
+    ld b, (ix + C_Y + 1)
+    ld c, (ix + C_X + 1)
+    call cell_at
+    and F_LIFT
+    jr z, _still_air
+    ld l, (ix + C_VY)
+    ld h, (ix + C_VY + 1)
+    ld de, -RISE
+    add hl, de
+    ld a, h
+    add a, MAX_RISE
+    jp p, _not_too_fast
+    ld hl, -MAX_RISE * 256
+    jr _not_too_fast
+_still_air:
     ld de, GRAVITY
     ; A short press makes a low jump.
     ld a, (ix + C_VY + 1)
+    bit 7, a
+    jr nz, _rises
+    ld (ix + C_THROWN), 0
+    jr _not_short
+_rises:
     cp -2
     jr nc, _not_short
-    bit 7, a
-    jr z, _not_short
+    bit 0, (ix + C_THROWN)
+    jr nz, _not_short
     bit BTN_A, (ix + C_INPUT)
     jr nz, _not_short
     ld de, GRAVITY * 3
@@ -342,6 +365,7 @@ leap:
     ld (ix + C_STATE), a
     ld (ix + C_LATE_JUMP), a
     ld (ix + C_PULL), a
+    ld (ix + C_THROWN), a
     ld (ix + C_VY), LEAP_UP & 255
     ld (ix + C_VY + 1), LEAP_UP / 256
     ld a, ROPE_MAX
@@ -618,10 +642,15 @@ map_address:
 cell_at:
     call map_address
     ld a, (hl)
+    cp CELL_LETTERS
+    jr nc, _letter
     add a, cell_flags
     ld l, a
     ld h, 0
     ld a, (hl)
+    ret
+_letter:
+    xor a
     ret
 
 ; A = everything that climber IX can reach with his hands.
@@ -664,6 +693,8 @@ _point:
     ld a, (hl)
     or a
     ret z
+    cp CELL_LETTERS
+    ret nc
     add a, cell_flags
     ld l, a
     ld h, 0
@@ -798,7 +829,20 @@ _no_ledge:
     ret
 _land:
     pop bc
-    jr land
+    ; A branch throws him up, unless he wants to hold on.
+    call support
+    rlca                            ; F_SPRING
+    jr nc, land
+    ld a, (ix + C_HOLDS)
+    or a
+    jr nz, land
+    ld (ix + C_VY), (-THROW) & 255
+    ld (ix + C_VY + 1), (-THROW) / 256
+    ld (ix + C_THROWN), 1
+    ld a, ROPE_MAX
+    ld (rope_length), a
+    ld a, SFX_JUMP
+    jp play_sfx
 _up:
     neg
     ld b, a

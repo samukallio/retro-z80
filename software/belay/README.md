@@ -7,7 +7,8 @@ the other one climbs, swings or falls, and then they change. It can be played al
 
 ## Playing
 
-`belay.bin` is a finished 8K ROM image for the EEPROM. The emulator takes it as an argument:
+`belay.bin` is a finished 32K ROM image for the EEPROM. It needs a board with a 32K ROM: Rev B, or a Rev A
+board that was modified for it. The emulator takes the image as an argument:
 
 ```
 emulator.exe belay.bin
@@ -36,14 +37,17 @@ takes you past them.
 grabs the wall, and B again changes to the other climber, which is only possible while the first one
 stands or holds on.
 
+**Practice** in the menu is a short climb with five lessons: jumping, holding on, cracks, swinging, and
+ground that gives way or throws you up. The instructions are on the wall, and a fall costs nothing.
+
 The mountain has five parts with a camp after each of the first four, and the summit at the end:
 
 | Part | |
 | --- | --- |
-| Foothills | Ledges, holds and cracks |
-| Loose rock | Ledges and holds that break after a while, and falling rocks. A blinking mark shows where |
-| Windy ridge | Gusts push everybody who is in the air. An arrow in the status line shows them |
-| Glacier | Ice: climbers slip on it, and it takes more strength |
+| Foothills | Ledges, holds and cracks. Branches throw up who lands on them, except while holding on |
+| Loose rock | Ledges and holds that break after a while, branches, and falling rocks. A blinking mark shows where |
+| Windy ridge | Gusts push everybody who is in the air. An arrow in the status line shows them. Rising air carries climbers up |
+| Glacier | Ice: climbers slip on it, and it takes more strength. Some rising air, too |
 | Storm peak | All of it |
 
 There are three ropes, which is the number of attempts. After a fall, the climb goes on from the last
@@ -57,9 +61,10 @@ python tools/build.py
 ```
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
-The build script compresses the game, and `loader.asm` unpacks it into the RAM. The compressor, the
-loader and the sound engine are in the [library](../library/). About 200 bytes of the ROM and 270
-bytes of the RAM for the program are free.
+The build script compresses the program into the lower half of the ROM, and `loader.asm` unpacks it into
+the RAM. Graphics, pieces, pictures, texts and songs are in the upper half, and are read from there.
+The compressor, the loader and the sound engine are in the [library](../library/). About 9700 bytes of
+the lower half, 4900 bytes of the upper half, and 2500 bytes of the RAM for the program are free.
 
 | File | Contents |
 | --- | --- |
@@ -67,19 +72,22 @@ bytes of the RAM for the program are free.
 | `climb.asm` | Climbers and rope |
 | `mountain.asm` | Puts the mountain together and draws it, loose ledges, wind, rocks, camera |
 | `picture.asm` | Climbers, rope, rocks, snow and the status line |
-| `menus.asm` | Title, main loop, fall and end |
+| `menus.asm` | Title, main loop, practice, fall and end |
 | `sound.asm` | Sound effects |
 | `mountain.txt` | The pieces of the mountain as text |
 | `gfx.txt`, `music.txt` | Sprites and songs as text |
-| `data.asm` | Generated from the three files above and the system font |
+| `tools/relief.py`, `tools/pictures.py` | Draw the rock of every part, and the pictures of the title and the summit |
+| `data.asm` | Generated from all of these and the system font |
+| `upper.asm` | The upper half of the ROM: `data.asm` and the texts |
 | `loader.asm` | Unpacks the game after a reset |
 
 ## How it works
 
 The mountain is new in every game. Each part consists of four pieces, which are picked at random from
-four or five, and then a camp. All of them begin above a ledge at one side of the picture and end with
+eight, and then a camp. All of them begin above a ledge at one side of the picture and end with
 one, so that they fit together, and they can be mirrored. `tools/solve.py` shows that each piece can be
-climbed, in both directions: it searches for the buttons with the code of the game itself.
+climbed, in both directions: it searches for the buttons with the code of the game itself. The lessons
+are pieces as well, with texts.
 
 The rope only limits how fast the climbers can move away from each other: in one frame, they can use up
 a quarter of the length that is left. It gets tight softly this way, and never stretches or shakes. What
@@ -100,11 +108,13 @@ picture is shown twice.
 
 `tools/test.py` runs the game in the headless model of the computer from the [library](../library/),
 which needs Clang and NumPy. It also compares the VRAM with what should be there, and reports slow
-frames, climbers inside of walls, a rope that is too long and stray memory accesses.
+frames, climbers inside of walls, a rope that is too long and stray memory accesses. Two games run at
+the same time.
 
 ```
 python tools/test.py rules            # Climbing, rope, weather and camps, in prepared situations
 python tools/test.py random 6         # 6 games of 3 minutes with random buttons
+python tools/test.py practice         # The solver does the practice climb
 python tools/test.py climb 2          # The solver climbs 2 whole mountains in the running game
 python tools/test.py rules rom        # Use the finished ROM image, also for the other ones
 python tools/solve.py                 # Is there a way up through every piece of the mountain?

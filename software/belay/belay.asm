@@ -4,6 +4,8 @@
 ;   Assemble:  python tools/build.py
 ; ============================================================================
 
+include "build/upper.sym"
+
 ; --- Hardware ----------------------------------------------------------------
 
 INPUT_LATCH_PORT:   equ $00
@@ -23,7 +25,9 @@ BTN_SELECT:         equ 7
 
 ; --- Memory map --------------------------------------------------------------
 ;
-; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
+; The program runs from RAM at $0000, where loader.asm unpacks it from the lower half of the ROM.
+; All data that does not change is in the upper half, which can always be read at $8000: see
+; upper.asm and data.asm.
 ;
 ; The picture is composed in SHADOW, a copy of the VRAM in RAM.  BACK is the same picture
 ; without anything that moves, and is used to remove things.  Both of them, the VRAM and MAP
@@ -73,7 +77,10 @@ CELL_ICE:           equ 6
 CELL_LOOSE_HOLD:    equ 7
 CELL_ROCK:          equ 8
 CELL_CAMP:          equ 9           ; A ledge that ends a part of the mountain.
-; The rest is only for the eyes: 10 and 11 are a tent, 12 and 13 a flag.
+; 10 and 11 are a tent, 12 and 13 a flag.
+CELL_LIFT:          equ 14          ; Rising air
+CELL_BRANCH:        equ 15          ; Throws up who lands on it.
+CELL_LETTERS:       equ 32          ; From here on: characters, for the instructions.
 
 ; What cells do, see cell_flags.
 F_SUPPORT:          equ $01         ; Climbers can stand on it.
@@ -82,6 +89,8 @@ F_SOLID:            equ $04
 F_ICE:              equ $08
 F_LOOSE:            equ $10         ; It breaks after a while.
 F_CAMP:             equ $20
+F_LIFT:             equ $40
+F_SPRING:           equ $80
 
 ; --- Objects -----------------------------------------------------------------
 
@@ -107,7 +116,8 @@ C_JUMPED:           equ 20          ; 1 = has not left the hold yet from which h
 C_PULL:             equ 21          ; Frames in which the other one has pulled at him.
 C_FLAGS:            equ 22          ; What he touches.
 C_NUMBER:           equ 23          ; 0 or 1.
-C_SIZE:             equ 24
+C_THROWN:           equ 24          ; 1 = a branch has thrown him up.
+C_SIZE:             equ 25
 
 STATE_AIR:          equ 0
 STATE_STAND:        equ 1
@@ -183,6 +193,7 @@ zone:               ds 1            ; Part of the mountain where the climbers ar
 zone_made:          ds 1            ; and the one that is being added.
 camp_reached:       ds 1            ; Set when both of them stand in a camp.
 lost:               ds 1            ; Set when somebody is gone.
+look:               ds 1            ; Graphics of the rows that are being made.
 wind:               ds 1            ; Change of the speed per frame.
 wind_timer:         ds 1
 wind_next:          ds 1            ; Which way it blows next.
@@ -193,6 +204,7 @@ burst_y:            ds 1
 burst:              ds 1
 
 players:            ds 1
+choice:             ds 1            ; In the menu: 0 to 2.
 active:             ds 1            ; With one player: the climber he controls, 0 or 1.
 ropes:              ds 1            ; Attempts left.
 frames:             ds 1            ; Time in BCD.
@@ -211,6 +223,8 @@ list_blocks:        ds 1
 list_start:         ds 2
 list_next:          ds 1            ; Row from which build_list goes on, 0 = the first.
 sp_save:            ds 2
+cheer:              ds 1            ; Frames in which those who stand are happy.
+cell_below:         ds 1            ; For draw_cell.
 view:               ds 2            ; VRAM address of the start of the picture.
 
 inputs:             ds 2            ; Held buttons of both controllers,
@@ -284,6 +298,8 @@ cell_flags:
     db F_SUPPORT | F_SOLID                          ; CELL_ROCK
     db F_SUPPORT | F_CLIMB | F_CAMP                 ; CELL_CAMP
     db 0, 0, 0, 0                                   ; Tent and flag
+    db F_LIFT                                       ; CELL_LIFT
+    db F_SUPPORT | F_SPRING                         ; CELL_BRANCH
 
     ds $0066 - $
 
@@ -855,6 +871,75 @@ _mark:
     jr nz, _mark
     ret
 
+; --- Pictures ----------------------------------------------------------------
+
+; Unpack HL to DE.  The format is the one of ../library/loader.asm, and so is the code:
+;
+;   <length> <bytes>                literals
+;   0 <length>                      copy again with the same offset
+;   1 <high + 1> <low, 7 bits> <length - 1>     copy with a new offset
+;
+; After literals follows a copy of either kind.  After a copy, a 0 means literals,
+; and a 1 is the start of a copy with a new offset.  Bit 0 of the byte with the
+; low part of the offset (less 1) is already the first bit of the length.  A high
+; part of 256 ends the stream.  The bits of the offset are inverted, except for those
+; that say whether another one follows, because that makes it negative.
+unpack:
+    ld ix, -1                       ; Offset of the last copy, negative.
+    ld a, $80                       ; Empty bit buffer.
+_literals:
+    call get_length
+    ldir
+    call get_bit
+    jr c, _new
+    call get_length
+_copy:
+    push hl
+    push ix
+    pop hl
+    add hl, de
+    ldir
+    pop hl
+    call get_bit
+    jr nc, _literals
+_new:
+    ld c, $FE
+    call get_gamma
+    inc c                           ; C = -(high + 1), and carry is set.
+    ret z
+    ld b, c
+    ld c, (hl)
+    inc hl
+    rr b
+    rr c
+    push bc
+    pop ix                          ; IX = -offset
+    ld bc, 1
+    call nc, get_gamma_rest
+    inc bc
+    jr _copy
+
+; BC = number in interlaced Elias gamma code.
+get_length:
+    ld bc, 1
+get_gamma:
+    call get_bit
+    ret c
+get_gamma_rest:
+    call get_bit
+    rl c
+    rl b
+    jr get_gamma
+
+; Next bit into carry.
+get_bit:
+    add a, a
+    ret nz
+    ld a, (hl)
+    inc hl
+    rla
+    ret
+
 ; --- Sprites and pixels ------------------------------------------------------
 
 ; Copy D rows from row B on, in E byte columns from C on, from BACK, and mark them.
@@ -1104,43 +1189,6 @@ _same_page:
     exx
     ret
 
-; Mirror the sprite DE in its 16 columns.  Keeps DE.
-mirror_sprite:
-    push de
-    ld b, SPRITE_ROWS * 2
-_word:
-    ld a, (de)
-    call _mirror
-    ld c, a
-    inc de
-    ld a, (de)
-    call _mirror
-    dec de
-    ld (de), a
-    inc de
-    ld a, c
-    ld (de), a
-    inc de
-    djnz _word
-    pop de
-    ret
-_mirror:
-    ld l, a                         ; A = 76543210
-    rlca
-    rlca
-    xor l
-    and $AA
-    xor l                           ; 56341270
-    ld l, a
-    rlca
-    rlca
-    rlca
-    rrc l
-    xor l
-    and $66
-    xor l                           ; 01234567
-    ret
-
 ; --- Arithmetic --------------------------------------------------------------
 
 ; HL = DE * A / 128, for DE with a sign and A from 0 to 128.  The result is rounded towards 0.
@@ -1251,10 +1299,9 @@ include "mountain.asm"
 include "picture.asm"
 include "menus.asm"
 include "sound.asm"
-include "data.asm"
 
-mirrored:                           ; For every sprite: 1 = it looks to the left at the moment.
-    ds POSE_COUNT * 2, 0
+; Everything up to here stays as it is.  sprite_shift changes.
+fixed_end:
 
 ; L, H, C = next 2 bytes of the sprite, shifted.
 sprite_word:

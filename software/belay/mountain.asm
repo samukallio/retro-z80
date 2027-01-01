@@ -6,6 +6,10 @@
 ; be climbed.
 
 PIECES_PER_ZONE:    equ 4
+
+; Zone 5 is the summit, and then come the lessons of the practice climb: one piece and a camp each.
+PRACTICE:           equ ZONE_COUNT + 1
+PRACTICE_END:       equ PRACTICE + LESSON_COUNT
 GROUND_ROWS:        equ 7           ; At the start, with the black rows at the bottom.
 CAMERA_LINE:        equ 88          ; The higher climber stays below this row.
 LOST_LINE:          equ 243         ; Who gets below this one is gone.
@@ -40,10 +44,10 @@ new_mountain:
     ld a, NONE
     ld (piece_last), a
     ld (new_row), a
-    ld a, PIECES_PER_ZONE
-    ld (zone_left), a
     ld a, (zone)
     ld (zone_made), a
+    call count_pieces
+    ld (zone_left), a
     ld a, 150
     ld (wind_timer), a
     ld (rock_timer), a
@@ -164,28 +168,56 @@ times_32:
     add hl, hl
     ret
 
+; The graphics belong to the zone that is being made.  Keeps HL.
+choose_look:
+    ld a, (zone_made)
+    cp ZONE_COUNT
+    jr c, _set
+    ld a, ZONE_COUNT - 1
+    jr z, _set
+    ld a, LOOK_COUNT - 1             ; Without much of a relief, for the instructions.
+_set:
+    ld (look), a
+    ret
+
+; A = pieces in zone A, without the camp.
+count_pieces:
+    cp PRACTICE
+    ld a, PIECES_PER_ZONE
+    ret c
+    ld a, 1
+    ret
+
 ; Choose the next piece.
 next_piece:
     ld a, (zone_made)
     cp ZONE_COUNT
-    ld a, PIECE_SKY
-    jr nc, load_piece
+    jr z, _sky
+    cp PRACTICE_END
+    jr z, _sky
     ld hl, zone_left
     ld a, (hl)
     or a
     jr nz, _normal
     ; The end of this zone.
-    ld (hl), PIECES_PER_ZONE
     ld hl, zone_made
     inc (hl)
     ld a, (hl)
+    call count_pieces
+    ld (zone_left), a
+    call choose_look
+    ld a, (hl)
     cp ZONE_COUNT
     ld a, PIECE_CAMP
-    jr c, load_piece
+    jr nz, load_piece
     ld a, PIECE_SUMMIT
+    jr load_piece
+_sky:
+    ld a, PIECE_SKY
     jr load_piece
 _normal:
     dec (hl)
+    call choose_look
 _again:
     call random
     and 7
@@ -201,7 +233,13 @@ _zone:
     ld a, (hl)
     ld hl, piece_last
     cp (hl)
-    jr z, _again                    ; Not the same one twice.
+    jr nz, _take
+    ld c, a                         ; Not the same one twice, but a lesson has only one.
+    ld a, (zone_made)
+    cp PRACTICE
+    ld a, c
+    jr c, _again
+_take:
     ld (hl), a
 
 ; Unpack piece A into PIECE, which is empty.
@@ -213,10 +251,10 @@ load_piece:
     inc hl
     ld d, (hl)
     ex de, hl
-    ld a, (hl)                      ; Rows, and two flags.
+    ld a, (hl)                      ; Rows, and three flags.
     inc hl
     push af
-    and $3F
+    and $1F
     ld (piece_left), a
     ld b, a
     pop af
@@ -259,12 +297,54 @@ _rect:
     djnz _rect
 _done:
     pop af
+    push af
+    bit 5, a
+    call nz, unpack_texts
+    pop af
     rlca
     ret nc
     ld hl, piece_side               ; It ends on the other side.
     ld a, (hl)
     xor 1
     ld (hl), a
+    ret
+
+; Put the texts at HL into PIECE: how many, and then row, column, length and characters for each.
+unpack_texts:
+    ld b, (hl)
+    inc hl
+_text:
+    push bc
+    ld a, (hl)
+    inc hl
+    ld c, (hl)
+    inc hl
+    ld b, (hl)
+    inc hl
+    push hl
+    ld l, a
+    ld h, 0
+    call times_32
+    ld a, (piece_side)
+    or a
+    jr z, _not_mirrored
+    ld a, 32
+    sub c
+    sub b
+    ld c, a
+_not_mirrored:
+    ld a, l
+    or c
+    ld l, a
+    ld de, PIECE
+    add hl, de
+    ex de, hl
+    pop hl
+    ld c, b
+    ld b, 0
+    ldir
+    pop bc
+    djnz _text
     ret
 
 ; Put the rectangle at HL into PIECE, and go to the next one:
@@ -391,11 +471,6 @@ draw_part:
     push hl
     ld de, $0808
     call mark_area
-    call shadow_address
-    call clear_cells
-    call shadow_address
-    set 5, h
-    call clear_cells
     pop hl
     ld h, 0
     call times_32
@@ -405,21 +480,23 @@ draw_part:
     ld de, MAP
     add hl, de
 _cell:
-    ld a, (hl)
-    or a
-    jr z, _empty
-_draw:
     call draw_cell
-_next:
     inc hl
     inc c
     ld a, c
     and 7
     jr nz, _cell
     ret
-_empty:
-    ; Draw it only if it gets some marks, or a line.
+
+; Draw the cell HL of MAP at row B, byte column C, which are marked by the caller.  Keeps BC and HL.
+draw_cell:
     push hl
+    push bc
+    push hl
+    ; The cell below
+    ld a, h
+    and 3
+    ld h, a
     ld de, 32
     add hl, de
     ld a, h
@@ -427,100 +504,127 @@ _empty:
     or MAP / 256
     ld h, a
     ld a, (hl)
+    ld (cell_below), a
     pop hl
-    cp CELL_ROCK
-    jr z, _draw
-    call speck_random
-    cp 3 * 8
-    jr nc, _next
-    call draw_marks
-    jr _next
-
-; Clear 8 x 8 bytes at HL.  Changes AF, DE and HL.
-clear_cells:
-    ld de, 24
-    ld a, 8
-_row:
-    rept 8
-    ld (hl), d
-    inc hl
-    endm
-    add hl, de
-    dec a
-    jr nz, _row
-    ret
-
-; Draw the cell HL of MAP at row B, byte column C.  Keeps BC and HL.
-draw_cell:
     ld a, (hl)
     or a
-    jr nz, draw_thing
-    ld a, 3 * 8                     ; Blank
-; Draw an empty cell.  The wall has a few marks, so that movement is visible: A < 24 selects one.
-draw_marks:
-    push hl
-    push bc
-    ld de, tiles_wall
-    cp 3 * 8
-    jr nc, _blank
-    and $18
-    add a, 8
-    ld e, a
-    ld d, 0
-    push hl
-    ld hl, tiles_wall
-    add hl, de
-    ex de, hl
-    pop hl
-_blank:
-    jr draw_tile
-
-; Draw the cell with A, which is not empty.
-draw_thing:
-    push hl
-    push bc
+    jr z, _empty
+    cp CELL_LETTERS
+    jr nc, _letter
     ; The ends look different from the middle.
     ld d, a
-    dec a
-    add a, a
-    add a, a
-    ld e, a
+    ld e, 0
     dec hl
     ld a, (hl)
     inc hl
     cp d
     jr nz, _left_end
-    inc e
+    ld e, 8
 _left_end:
     inc hl
     ld a, (hl)
     dec hl
     cp d
-    ld a, e
-    jr nz, _tile
-    add a, 2
-_tile:
+    jr nz, _right_end
+    set 4, e
+_right_end:
     push hl
+    ld a, (look)
+    rrca
+    rrca
+    rrca
+    add a, d
+    add a, d
+    ld hl, looks
+    call add_hl_a
+    ld a, (hl)
+    inc hl
+    ld h, (hl)
+    add a, e                        ; The tiles of one kind are in the same page.
+    ld l, a
+    jr _tile
+_letter:
+    push hl
+    sub CELL_LETTERS
     ld l, a
     ld h, 0
-    add hl, hl
-    add hl, hl
-    add hl, hl
-    ld de, tiles
+    ld de, font_data
+    jr _times_8
+_empty:
+    push hl
+    ; Plants or stones grow on some of the ledges.
+    ld a, (cell_below)
+    dec a                           ; CELL_LEDGE
+    jr nz, _bare
+    call speck_random
+    and 7
+    cp 3
+    jr nc, _bare
+    ld e, a
+    ld a, (look)
+    ld d, a
+    add a, a
+    add a, d
+    add a, e                        ; 3 for every look
+    ld l, a
+    ld h, 0
+    ld de, plants
+    jr _times_8
+_bare:
+    ; Nothing next to a hold or a ledge, or right above it, so that they are easy to see.
+    ld a, (cell_below)
+    or a
+    jr nz, _blank
+    dec hl
+    ld a, (hl)
+    inc hl
+    inc hl
+    or (hl)
+    jr z, _relief
+_blank:
+    ld hl, 0                        ; The first tile is empty.
+    ld de, relief_tiles
+    jr _tile_at
+_relief:
+    ; The relief repeats after 16 columns and 8 rows, but not at the same place.
+    ld a, b
+    rlca
+    rlca
+    and 3
+    ld d, a
+    add a, a
+    add a, a
+    add a, d
+    add a, c
+    and $0F
+    ld e, a
+    ld a, b
+    and $38
+    add a, a
+    or e
+    ld e, a
+    ld a, (look)
+    srl a
+    ld d, a
+    jr nc, _even
+    set 7, e
+_even:
+    ld hl, relief_maps
     add hl, de
+    ld l, (hl)
+    ld h, 0
+    ld de, relief_tiles
+_times_8:
+    add hl, hl
+    add hl, hl
+    add hl, hl
+_tile_at:
+    add hl, de
+_tile:
     ex de, hl
-    pop hl
-; Draw the tile DE there.  The registers that are kept are on the stack.
-draw_tile:
-    push hl
-    push de
-    ld de, $0801
-    call mark_area
     call shadow_address
-    pop de
     push hl
-    ld b, 8
-_row:
+    rept 8
     ld a, (de)
     inc de
     ld (hl), a
@@ -530,22 +634,12 @@ _row:
     ld a, l                         ; Cells do not cross the end of a page.
     add a, 32
     ld l, a
-    djnz _row
+    endm
     pop de                          ; Address in SHADOW
     pop hl
     ; Lines between rock and everything else.
-    push hl
-    ld a, h
-    and 3
-    ld h, a
-    ld bc, 32
-    add hl, bc
-    ld a, h
-    and 3
-    or MAP / 256
-    ld h, a
-    ld b, (hl)                      ; The cell below
-    pop hl
+    ld a, (cell_below)
+    ld b, a
     ld a, (hl)
     cp CELL_ROCK
     jr nz, _not_rock
@@ -579,10 +673,8 @@ _line:
     rlca
     rlca
     ld b, a
-    push hl
     ld de, $0101
     call mark_area
-    pop hl
 _done:
     pop bc
     pop hl
@@ -773,6 +865,10 @@ _broken:
     ld b, a
     pop hl
     ld e, (ix + L_WIDTH)
+    ld d, 8
+    push hl
+    call mark_area
+    pop hl
 _cell:
     push de
     call draw_cell
@@ -800,6 +896,7 @@ weather:
 _zones:
     db 0, WEATHER_ROCKS, WEATHER_WIND, WEATHER_SNOW
     db WEATHER_ROCKS | WEATHER_WIND | WEATHER_SNOW, 0
+    ds LESSON_COUNT + 1, 0
 
 WIND:               equ 6
 WIND_TIME:          equ 160

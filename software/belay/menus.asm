@@ -2,27 +2,15 @@
 
 TITLE_ROW:          equ 24
 TITLE_COLUMN:       equ 6
-MENU_ROW:           equ 144
+MENU_ROW:           equ 140
+MENU_STEP:          equ 14
+MENU_COUNT:         equ 3
 MENU_COLUMN:        equ 11
-
-title_text:
-    db "BELAY", 0
-menu_text:
-    db "1 CLIMBER", 0
-    db "2 CLIMBERS", 0
-help_text:
-    db "A  JUMP        B  HOLD ON", 0
-    db "ALONE: B AGAIN TO SWITCH", 0
-record_text:
-    db "RECORD ", 0
-time_text:
-    db "TIME ", 0
-start_text:
-    db "PRESS A", 0
+RESULT_ROW:         equ 132             ; Below the sun
 
 title:
     ld sp, STACK_TOP
-    call clear_screen
+    call mountain_screen
     ld de, title_text
     ld bc, TITLE_ROW * 256 + TITLE_COLUMN
 _letter:
@@ -43,13 +31,13 @@ _letters_done:
     ld de, menu_text
     ld bc, MENU_ROW * 256 + MENU_COLUMN
     call print
-    ld bc, 256 * (MENU_ROW + 16) + MENU_COLUMN
+    ld bc, 256 * (MENU_ROW + MENU_STEP) + MENU_COLUMN
     call print
-    ld b, MENU_ROW + 40
+    ld bc, 256 * (MENU_ROW + 2 * MENU_STEP) + MENU_COLUMN
+    call print
+    ld b, MENU_ROW + 54
     call print_centred
-    ld b, MENU_ROW + 52
-    call print_centred
-    ld b, MENU_ROW + 80
+    ld b, MENU_ROW + 76
     call print_record
 
     ; One climber holds on to the letters, and the other one swings.
@@ -57,6 +45,7 @@ _letters_done:
     ld (zone), a
     ld (wind), a
     ld (burst), a
+    ld (cheer), a
     ld hl, climber1
     ld de, climber1 + 1
     ld bc, rope_length - climber1 - 1
@@ -77,9 +66,7 @@ _letters_done:
     ld (rope_length), a
     ld a, GRIP_MAX
     ld (climber1 + C_GRIP), a
-    ld a, (players)                 ; The last choice
-    dec a
-    and 1
+    ld a, (choice)                  ; The last one
     ld (active), a
     ld hl, song_title
     call play_music
@@ -126,21 +113,41 @@ _push:
     call draw_climber
     ; The cursor
     ld bc, MENU_ROW * 256 + MENU_COLUMN - 2
+    ld d, MENU_COUNT
     ld a, (active)
+    ld e, a
+_cursor:
+    ld a, e
     or a
-    call _cursor
-    ld bc, 256 * (MENU_ROW + 16) + MENU_COLUMN - 2
-    ld a, (active)
-    dec a
-    call _cursor
+    ld a, '>'
+    jr z, _here
+    ld a, ' '
+_here:
+    call print_char
+    dec c
+    ld a, b
+    add a, MENU_STEP
+    ld b, a
+    dec e
+    dec d
+    jr nz, _cursor
     call present
     call any_press
     ld b, a
     and 1 << BTN_UP | 1 << BTN_DOWN | 1 << BTN_SELECT
     jr z, _no_change
+    ld c, 1
+    bit BTN_UP, b
+    jr z, _down
+    ld c, MENU_COUNT - 1
+_down:
     ld hl, active
     ld a, (hl)
-    xor 1
+    add a, c
+    cp MENU_COUNT
+    jr c, _in_menu
+    sub MENU_COUNT
+_in_menu:
     ld (hl), a
     ld a, SFX_CHANGE
     call play_sfx
@@ -148,15 +155,39 @@ _no_change:
     ld a, b
     and 1 << BTN_A | 1 << BTN_START
     jp z, _loop
+    ; The practice climb is for one player.
     ld a, (active)
+    ld (choice), a
+    ld b, 0
+    cp MENU_COUNT - 1
+    jr nz, _players
+    ld b, PRACTICE
+    xor a
+_players:
     inc a
     ld (players), a
+    ld a, b
     jp new_game
-_cursor:
-    ld a, '>'
-    jp z, print_char
-    ld a, ' '
-    jp print_char
+
+; An empty screen with mountains at the bottom.
+mountain_screen:
+    call clear_screen
+    ld hl, title_picture
+    ld de, SHADOW + 96 * 32
+    jr show_picture
+; An empty screen with the sun between mountains, above the results.
+sunrise_screen:
+    call clear_screen
+    ld hl, summit_picture
+    ld de, SHADOW + 16 * 32
+; Unpack HL to DE, and copy everything to BACK.
+show_picture:
+    call unpack
+    ld hl, SHADOW
+    ld de, BACK
+    ld bc, $2000
+    ldir
+    ret
 
 ; Draw the character A with 32 x 32 pixels at row B, byte column C.
 big_char:
@@ -267,18 +298,11 @@ _one:
 ROPES:              equ 3
 FALL_FRAMES:        equ 90
 
-zone_names:
-    db "FOOTHILLS", 0
-    db "LOOSE ROCK", 0
-    db "WINDY RIDGE", 0
-    db "GLACIER", 0
-    db "STORM PEAK", 0
-pause_text:
-    db "PAUSE", 0
-
+; Start in zone A.
 new_game:
-    xor a
     ld (zone), a
+    xor a
+    ld (cheer), a
     ld h, a
     ld l, a
     ld (start_height), hl
@@ -290,10 +314,18 @@ new_game:
 
 start_zone:
     call new_mountain
-    ld hl, song_climb
-    call play_music
 next_zone:
     ld a, (zone)
+    push af
+    add a, a
+    ld hl, zone_songs
+    call add_hl_a
+    ld a, (hl)
+    inc hl
+    ld h, (hl)
+    ld l, a
+    call play_music
+    pop af
     ld de, zone_names
     ld b, a
     inc b
@@ -350,7 +382,11 @@ _same_second:
     ld a, (zone_made)
     ld (zone), a
     cp ZONE_COUNT
-    jr z, summit
+    jp z, summit
+    cp PRACTICE_END
+    jp z, practised
+    ld a, 100
+    ld (cheer), a
     ; The next attempt starts from here.
     ld a, (climber1 + C_Y + 1)
     ld hl, camera
@@ -404,6 +440,9 @@ _frame:
     call present
     pop bc
     djnz _frame
+    ld a, (zone)
+    cp PRACTICE                     ; It has no end.
+    jp nc, start_zone
     ld hl, ropes
     dec (hl)
     jp nz, start_zone
@@ -430,36 +469,68 @@ _no_record:
     ld b, 100                       ; Enjoy the view.
 _frame:
     push bc
+    ld a, (blink)
+    and 8
+    add a, 7
+    ld (cheer), a
     call draw_game
     call present
     pop bc
     djnz _frame
     ld de, summit_text
     ld hl, song_summit
+    jr end_screen
+
+; The end of the last lesson.
+practised:
+    ld b, 80
+_cheer:
+    push bc
+    call draw_game
+    call present
+    pop bc
+    djnz _cheer
+    ld hl, song_summit
+    call play_music
+    call mountain_screen
+    ld de, practised_text
+    ld b, 88
+    call print_centred
+    ld b, 112
+    call print_centred
+    ld b, 128
+    call print_centred
+    jr wait_for_start
 
 ; Show the text DE, and the results, with the song HL.
 end_screen:
     push de
     call play_music
-    call clear_screen
+    ld a, (zone)
+    cp ZONE_COUNT
+    push af
+    call z, sunrise_screen
+    pop af
+    call nz, mountain_screen
     pop de
-    ld b, 72
+    ld b, RESULT_ROW
     call print_centred
     ld hl, (height)
     call height_text
     ld hl, height_label
-    ld b, 104
+    ld b, RESULT_ROW + 24
     call print_result
     ld hl, (seconds)
     call time_digits
     ld hl, time_text
-    ld b, 120
+    ld b, RESULT_ROW + 40
     call print_result
-    ld b, 136
+    ld b, RESULT_ROW + 56
     call print_record
     ld de, start_text
-    ld b, 176
+    ld b, RESULT_ROW + 84
     call print_centred
+wait_for_start:
     ld b, 40                        ; Somebody may still be jumping.
 _pause:
     push bc
@@ -484,10 +555,3 @@ save_height:
     add hl, de
     ld (record), hl
     ret
-
-over_text:
-    db "NOBODY HELD ON", 0
-summit_text:
-    db "YOU REACHED THE SUMMIT", 0
-height_label:
-    db "HEIGHT ", 0

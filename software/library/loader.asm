@@ -2,9 +2,8 @@
 ;   Loader for games that are larger than the ROM: this is what is actually in it.
 ;
 ;   Unpacks the game into the RAM at $0000.  While the ROM is enabled, reads from
-;   $0000-$3FFF return the ROM ($0000-$1FFF in the old memory map), and writes go to the
-;   RAM.  The unpacker has to read its own output, so it works at BUFFER, and the result is
-;   copied down afterwards.  Nothing below $4000 is read back, so this works in both maps.
+;   $0000-$3FFF return the ROM, and writes go to the RAM.  The unpacker has to read its
+;   own output, so it works at BUFFER, and the result is copied down afterwards.
 ;
 ;   The packed game is build/game.lz, made by tools/rom.py.  The game defines:
 ;

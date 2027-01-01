@@ -24,28 +24,24 @@ Every file describes in a comment what it needs and which registers it changes.
 A game uses one of the two sound engines. Plumb Bob and Shrike use `sound.asm`, with songs from `songs()` in
 `tools/convert.py`. Tetris, Pong, Burrow and Perigee use `sound3.asm`, with songs from `tracks()`.
 
-## Memory maps
+## ROM and RAM
 
-The loader works with both memory maps of the computer:
+| Addresses | Contents |
+| --- | --- |
+| `$0000-$3FFF` | Lower 16K of the ROM until port `$1C` is written, then RAM. Writes always go to the RAM |
+| `$4000-$7FFF` | RAM |
+| `$8000-$BFFF` | Upper 16K of the ROM, always readable |
+| `$C000-$FFFF` | VRAM and its mirror |
 
-| Addresses | Old map | New map |
-| --- | --- | --- |
-| `$0000-$1FFF` | ROM until port `$1C` is written, then RAM | The same |
-| `$2000-$3FFF` | RAM | ROM until port `$1C` is written, then RAM |
-| `$4000-$7FFF` | RAM | RAM |
-| `$8000-$BFFF` | Unused | Upper 16K of the ROM, always readable |
-| `$C000-$FFFF` | VRAM and its mirror | The same |
+An 8K chip appears twice in each part of the ROM. `SWITCH` in the `loader.asm` of a game has to be above
+`$4000`, with 64 bytes free below it for the stack.
 
-Writes to `$0000-$3FFF` always go to the RAM. An 8K chip appears twice in each part of the ROM. In the
-new map, `SWITCH` in the `loader.asm` of a game has to be above `$4000`, with 64 bytes free below it for
-the stack.
+A game can have a ROM of 32K: `build()` in `tools/rom.py` takes the name of a source file for the upper
+16K. Do not read this data through the stack pointer outside of the interrupt handler, because an
+interrupt would try to save its return address in the ROM.
 
-`tools/machine.py` uses the old map, unless the variable `MACHINE_MAP` is `new` or `Machine` is created
-with `map="new"`. It counts accesses to `$8000-$BFFF` as bad in the old map. In the new one, only writes are.
-
-A game for the new map can have a ROM of 32K: `build()` in `tools/rom.py` takes the name of a source file
-for the upper 16K. Do not read this data through the stack pointer outside of the interrupt handler,
-because an interrupt would try to save its return address in the ROM.
+`tools/machine.py` counts writes to `$8000-$BFFF` as bad accesses. If the image has less than 32K, it
+also counts reads, because the game has no data there.
 
 ## Tools
 

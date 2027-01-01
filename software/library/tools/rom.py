@@ -19,7 +19,7 @@ def build(root, name, limit=0x3000, quick=False, upper=None):
     packed, and put into loader.asm.  It must have the label code_end at its end, which cannot
     be above the limit.  quick leaves out everything from packing on.
 
-    With upper, the name of another source file, the image has 32K and needs the new memory map.
+    With upper, the name of another source file, the image has 32K.
     That file starts with org $8000, and is in the upper 16K of the ROM, which the game can always
     read there.  It is assembled before the game, which gets its labels with
     include "build/upper.sym".  The loader with the packed game can then have up to 16K.

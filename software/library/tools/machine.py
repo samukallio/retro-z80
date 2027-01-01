@@ -2,9 +2,6 @@
 
 It is compiled with Clang when it is needed, into library/build, or the directory in the
 variable MACHINE_BUILD.
-
-The memory map is "old" or "new", see machine.cpp.  The variable MACHINE_MAP selects it for
-machines that are created without one, so that the tests of a game can run with both.
 """
 import ctypes, os, re, subprocess, sys
 import numpy as np
@@ -50,7 +47,6 @@ def lib():
         P = ctypes.c_void_p
         _lib.machine_create.restype = P
         _lib.machine_create.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
-        _lib.machine_map.argtypes = [P, ctypes.c_int]
         _lib.machine_destroy.argtypes = [P]
         _lib.machine_frame.argtypes = [P, ctypes.c_int, ctypes.c_int]
         for n in ("ram", "vram", "screen"):
@@ -68,14 +64,11 @@ def lib():
 
 
 class Machine:
-    def __init__(self, rom, sym=None, seed=1, map=None):
-        self.map = map or os.environ.get("MACHINE_MAP") or "old"
-        if self.map not in ("old", "new"): raise ValueError("The memory map is old or new, not " + self.map)
+    def __init__(self, rom, sym=None, seed=1):
         self.l = lib()
         data = open(rom, "rb").read()
         if len(data) > 32768: raise ValueError("The ROM image is larger than 32K")
         self.m = self.l.machine_create(data, len(data), seed)
-        self.l.machine_map(self.m, self.map == "new")
         self.ram = np.ctypeslib.as_array(self.l.machine_ram(self.m), (32768,))
         self.vram = np.ctypeslib.as_array(self.l.machine_vram(self.m), (8192,))
         self.scr = np.ctypeslib.as_array(self.l.machine_screen(self.m), (8192,))
@@ -92,8 +85,8 @@ class Machine:
     def stat(self, i): return self.l.machine_stat(self.m, i)
     halted = property(lambda s: s.stat(0))
     glitches = property(lambda s: s.stat(1))
-    bad_accesses = property(lambda s: s.stat(4))    # Since power-up: $8000-$BFFF, but only writes in the new map
-    upper_reads = property(lambda s: s.stat(10))    # Since power-up: reads of the upper ROM in the new map
+    bad_accesses = property(lambda s: s.stat(4))    # Since power-up: writes to $8000-$BFFF, and reads if the image has less than 32K
+    upper_reads = property(lambda s: s.stat(10))    # Since power-up: all reads of $8000-$BFFF
 
     def b(self, name, off=0):
         return int(self.ram[(self.sym[name] if isinstance(name, str) else name) + off])

@@ -5,12 +5,6 @@
 // byte that is scanned out.  This makes raster effects visible, and also shows
 // the glitches caused by touching the VRAM while the picture is being drawn.
 //
-// There are two memory maps, see machine_map.  I/O, RAM at $0000-$7FFF and VRAM at $C000 are
-// the same in both:
-//
-//   Old   $0000-$1FFF   ROM until port $1C is written     $8000-$BFFF   unused
-//   New   $0000-$3FFF   lower 16K of the ROM until then   $8000-$BFFF   upper 16K of the ROM
-//
 // Built as a DLL and used from Python (see machine.py).
 
 #include <cstdint>
@@ -31,7 +25,7 @@ int const NMI_CYCLE = 256 * LINE - 8;
 struct Machine {
 	Z80EX_CONTEXT* cpu;
 	u8 ram[32768], rom[32768], vram[8192];   // rom: repeated if the chip is smaller
-	int new_map, low_rom; // low_rom: size of the ROM at $0000
+	int has_upper;        // the image has its own data in the upper 16K
 	u8 rom_off, buttons[2], shift[2], control;
 	u16 va;
 	i64 cycle;            // cycle within the frame
@@ -47,8 +41,8 @@ struct Machine {
 	int nmi_pc;
 	int vram_accesses;
 	u8 watch_debug[256]; int ndebug;
-	int bad_access;       // old map: accesses to the unused segment, new map: writes to the upper ROM
-	int upper_reads;      // new map: reads of the upper ROM
+	int bad_access;       // writes to the upper ROM, and also reads if the image has nothing there
+	int upper_reads;      // all reads of the upper ROM
 	int code_writes;      // writes below the limit
 	int code_limit; int code_write_pc;
 	int pchist_on; unsigned pchist[65536];
@@ -80,10 +74,11 @@ static Z80EX_BYTE mread(Z80EX_CONTEXT* c, Z80EX_WORD a, int, void* u) {
 	if (a >= 0xC000) { vram_access(m, a); return m->vram[a & 0x1FFF]; }
 	if (a >= 0x8000) {
 		z80ex_w_states(c, 1);
-		if (m->new_map) { m->upper_reads++; return m->rom[a & 0x3FFF | 0x4000]; }
-		m->bad_access++; return 0xFF;
+		m->upper_reads++;
+		if (!m->has_upper) m->bad_access++;
+		return m->rom[a & 0x3FFF | 0x4000];
 	}
-	if (a < m->low_rom && !m->rom_off) { z80ex_w_states(c, 1); return m->rom[a]; }
+	if (a < 0x4000 && !m->rom_off) { z80ex_w_states(c, 1); return m->rom[a]; }
 	return m->ram[a];
 }
 static void mwrite(Z80EX_CONTEXT* c, Z80EX_WORD a, Z80EX_BYTE v, void* u) {
@@ -92,7 +87,7 @@ static void mwrite(Z80EX_CONTEXT* c, Z80EX_WORD a, Z80EX_BYTE v, void* u) {
 	else if (a >= 0x8000) { z80ex_w_states(c, 1); m->bad_access++; }
 	else {
 		// The hardware also inserts a wait state here while the ROM is on.
-		if (a < m->low_rom && !m->rom_off) z80ex_w_states(c, 1);
+		if (a < 0x4000 && !m->rom_off) z80ex_w_states(c, 1);
 		if (m->rom_off && a < m->code_limit) { m->code_writes++; m->code_write_pc = z80ex_get_reg(c, regPC); }
 		m->ram[a] = v;
 	}
@@ -158,14 +153,12 @@ API Machine* machine_create(u8 const* rom, int size, int seed) {
 	memcpy(m->rom, rom, size < 32768 ? size : 32768);
 	for (int chip = size <= 8192 ? 8192 : size <= 16384 ? 16384 : 32768; chip < 32768; chip *= 2)
 		memcpy(m->rom + chip, m->rom, chip);
-	m->low_rom = 0x2000;
+	m->has_upper = size > 16384;
 	m->cpu = z80ex_create(mread, m, mwrite, m, pread, m, pwrite, m, iread, m);
 	m->cycle = (seed * 7919) % (200 * LINE);
 	m->scan = 8192;
 	return m;
 }
-// Selects the memory map, before the first frame.
-API void machine_map(Machine* m, int new_map) { m->new_map = new_map; m->low_rom = new_map ? 0x4000 : 0x2000; }
 API void machine_destroy(Machine* m) { z80ex_destroy(m->cpu); delete m; }
 
 API void machine_frame(Machine* m, int b1, int b2) {

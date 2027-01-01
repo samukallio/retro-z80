@@ -326,9 +326,7 @@ boot:
 ; a frame was too slow, the next ones start right away for a while.  This makes up for frames
 ; that take a little longer than 1/50 second.
 present:
-    ld a, (frame_ready)             ; The last one may still be waiting.
-    or a
-    jr nz, present
+    call wait_shown                 ; The last one may still be waiting.
     call build_list
     ; Shake: every other frame starts 2 rows above the picture, and in the end only 1.  These are
     ; the last rows of the VRAM, which always contain the white border.  The status line would be
@@ -354,14 +352,18 @@ _still:
     ld hl, late
     ld a, (hl)
     or a
-    jr z, _wait
+    jr z, wait_shown
     dec (hl)
     ret
-_wait:
+
+; Wait until the interrupt has shown the last frame.  If it happens between the check and the
+; HALT, this waits one frame longer, so nothing else belongs there.
+wait_shown:
     ld a, (frame_ready)
     or a
-    jr nz, _wait
-    ret
+    ret z
+    halt
+    jr wait_shown
 
 ; Collect the changed groups in LIST: address, and 4 bytes of data.  Those that do not
 ; fit stay marked, and the next frame goes on from there.

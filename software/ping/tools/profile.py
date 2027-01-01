@@ -15,7 +15,8 @@ for _ in range(frames):
     if not g.type(0): break
     part = collections.Counter()
     for a in np.nonzero(h)[0]: part[names[max(0, bisect.bisect_right(names, (a, "~")) - 1)][1]] += int(h[a])
-    total += part; count += 1; busy = 159744 - part["present_wait"]; times.append(busy)
+    part["present"] -= m.halted                             # Only what it does, not the time it waits.
+    total += part; count += 1; busy = 159744 - m.halted; times.append(busy)
     if busy > worst: worst = busy; slowest = part
 print("%d frames, %d slow.  Busy: average %d, longest %d of 159744.  Average, and in the longest frame:" % (count, sum(t > 159700 for t in times), sum(times) / count, worst))
 for n, c in slowest.most_common(24): print("%7d %7d  %s" % (total[n] / count, c, n))

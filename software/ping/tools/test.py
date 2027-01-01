@@ -27,7 +27,7 @@ class Game:
         s.run(UNPACK + 60 + seed % 50)
         s.patterns = m.ram[s.S["patterns"]:][:56].reshape(-1, 8).copy(); s.sprites = upper(s.S, "sprites", 19 * 16).reshape(-1, 8, 2)
         s.font = upper(s.S, "font_data", 59 * 8).reshape(-1, 8)
-        m.profile(1); m.poke("record_rival", rival); s.start(sector, hunt)
+        m.poke("record_rival", rival); s.start(sector, hunt)
 
     def start(s, sector=0, hunt=False):
         m = s.m; s.playing = False; m.poke("record_sector", s.S["SECTORS"] - 1); m.poke("sector", sector); m.poke("menu_line", int(hunt))
@@ -41,11 +41,10 @@ class Game:
         else: raise Exception("The game does not start")
 
     def run(s, n=1, a=0, b=0):
-        m = s.m; w = s.S.get("present_wait")
+        m = s.m
         for _ in range(n):
-            h = m.profile(1); h[:] = 0
             m.frame(a, b); s.glitches += m.glitches
-            busy = 159744 - int(h[w:w + 8].sum())
+            busy = 159744 - m.halted
             if s.playing:
                 s.worst = max(s.worst, busy); s.slow += not m.stat(3); s.check()
 

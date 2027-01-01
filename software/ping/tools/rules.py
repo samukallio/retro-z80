@@ -135,7 +135,8 @@ def serpents():
     snake(120, 136); press(g, A, 60); expect("It goes to a ping", g.get(1, "STATE"), 1); expect("which also shows it", g.get(1, "SEEN") > 60)
     until(g, lambda: m.b("hull") < 3, 400); expect("and bites", m.b("hull"), 2); expect("but lives on", g.type(1), SERPENT); g.run(130)
     for i in range(1, 5): g.put(i, 0, 8, 24)
-    g.put(0, SUB, 56, 136); g.set(0, "STATE", 120); s = m.w("score"); left = []
+    # In a tunnel, or it could swim out of the way.
+    g.room([(x, y) for x in range(1, 15) for y in (6, 8)]); g.set(0, "STATE", 120); s = m.w("score"); left = []
     for _ in range(4):
         for i in range(1, 5):
             if g.type(i) or not left: g.put(i, SERPENT if i == 1 else BODY, 120, 136)

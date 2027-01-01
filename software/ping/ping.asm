@@ -432,10 +432,13 @@ _full:
     ld (list_blocks), a
     ld a, 1
     ld (frame_ready), a
-present_wait:
+_wait:
     ld a, (frame_ready)
     or a
-    jr nz, present_wait
+    jr z, _shown
+    halt                            ; Until the interrupt.
+    jr _wait
+_shown:
     call empty_queue
     ld hl, blink
     inc (hl)

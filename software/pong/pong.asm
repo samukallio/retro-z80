@@ -303,7 +303,10 @@ boot:
 present:
     ld a, (frame_ready)             ; The last one may still be waiting.
     or a
-    jr nz, present
+    jr z, _shown
+    halt
+    jr present
+_shown:
     call build_list
     ; The VRAM appears twice, so the picture can start above row 0.
     ld hl, shake
@@ -340,8 +343,9 @@ _still:
 _wait:
     ld a, (frame_ready)
     or a
-    jr nz, _wait
-    ret
+    ret z
+    halt
+    jr _wait
 
 ; Present B frames.
 present_many:

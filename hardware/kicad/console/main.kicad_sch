@@ -6226,16 +6226,6 @@
 	)
 	(wire
 		(pts
-			(xy 171.45 149.86) (xy 172.72 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "41b1af73-6c2f-4025-a703-40f3ea4afc80")
-	)
-	(wire
-		(pts
 			(xy 158.75 240.03) (xy 160.02 240.03)
 		)
 		(stroke
@@ -6493,16 +6483,6 @@
 			(type default)
 		)
 		(uuid "54a8c110-3e02-4392-8006-dadfd0ce2262")
-	)
-	(wire
-		(pts
-			(xy 210.82 106.68) (xy 223.52 106.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "552474fe-78ea-4385-b2c6-28412cd40d3f")
 	)
 	(wire
 		(pts
@@ -9264,7 +9244,7 @@
 		)
 		(uuid "c79cc7f0-4065-4aab-881f-4139a1dce4f2")
 	)
-	(label "A14"
+	(label "A15"
 		(at 45.72 242.57 0)
 		(effects
 			(font
@@ -9754,16 +9734,6 @@
 		)
 		(uuid "f61496f8-3224-4daf-b0a3-db2f31cf4673")
 	)
-	(label "~{EXTSEL}"
-		(at 210.82 106.68 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "fb8aac1d-6d65-4633-bf5f-ccdba6b6c5bc")
-	)
 	(label "D1"
 		(at 161.29 207.01 0)
 		(effects
@@ -9773,16 +9743,6 @@
 			(justify left bottom)
 		)
 		(uuid "fc86c885-36f2-495a-b229-2ed6f338e238")
-	)
-	(label "~{EXTSEL}"
-		(at 172.72 149.86 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "fd94b7a7-70f6-4658-9bb8-0afc3c13bb6b")
 	)
 	(hierarchical_label "~{RESET}"
 		(shape output)
@@ -9970,17 +9930,6 @@
 			(justify left)
 		)
 		(uuid "f5584adc-f6f5-4abc-89c5-49710da60ef9")
-	)
-	(hierarchical_label "~{EXTSEL}"
-		(shape output)
-		(at 223.52 106.68 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "f5d89109-427e-4ccd-b9f0-577fef55a98b")
 	)
 	(symbol
 		(lib_id "74xx:74HC14")

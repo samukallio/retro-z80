@@ -18,17 +18,19 @@ The base system is a basic Z80 design with ROM, RAM, and address decoding for me
 
 ### ROM, RAM, and memory address decoding
 
-The system has an 8K EEPROM (AT28C64B), a 32K SRAM (AS6C62256), and 8K of VRAM. An ATF22V10C programmable logic (PLD) decodes address lines A13, A14 and A15 to select between them (see `cupl/address_decoder.pld`). The same PLD also generates wait states, and the read and write signals for the I/O devices.
+The system has an 8K or 32K EEPROM (AT28C64B or AT28C256), a 32K SRAM (AS6C62256), and 8K of VRAM. An ATF22V10C programmable logic (PLD) decodes address lines A14 and A15 to select between them (see `cupl/address_decoder.pld`). The same PLD also generates wait states, and the read and write signals for the I/O devices.
 
 | Address | Read | Write | Select signal |
 | --- | --- | --- | --- |
-| `$0000-$1FFF` | ROM after a reset, RAM once the ROM is disabled | RAM | `/ROMSEL`, `/RAMSEL` |
-| `$2000-$7FFF` | RAM | RAM | `/RAMSEL` |
-| `$8000-$BFFF` | Unused | Unused | `/EXTSEL` |
+| `$0000-$3FFF` | Lower 16K of the ROM after a reset, RAM once the shadowing is disabled | RAM | `/ROMSEL`, `/RAMSEL` |
+| `$4000-$7FFF` | RAM | RAM | `/RAMSEL` |
+| `$8000-$BFFF` | Upper 16K of the ROM | Nothing | `/ROMSEL` |
 | `$C000-$DFFF` | VRAM | VRAM | `/VRAMSEL` |
 | `$E000-$FFFF` | VRAM (mirror) | VRAM (mirror) | `/VRAMSEL` |
 
-Accesses to VRAM go through the VRAM control circuitry, which arbitrates access to VRAM. The VRAM appears twice, so an address that runs past the end of the VRAM wraps around to its beginning. The unused 16K segment is reserved for future expansion.
+Accesses to VRAM go through the VRAM control circuitry, which arbitrates access to VRAM. The VRAM appears twice, so an address that runs past the end of the VRAM wraps around to its beginning.
+
+The highest address line of a 32K ROM (A14) is connected to A15 of the CPU, because that is what tells the two ROM areas apart. An 8K ROM ignores its two highest address lines, so the same 8K appears twice in each of the two areas. This is also the case on Rev A of the main board, where these lines are not connected to the ROM.
 
 The memory select signals are enabled by `/MREQ` and disabled by `/RFSH`. The `/RFSH` signal is used to refresh dynamic memories, which the system does not have. Typically, it would be fine to ignore this signal altogether, since it has no effect on SRAM and EEPROM chips. However, the VRAM circuitry is affected just by being selected, and I wanted to ensure that the `/VRAMSEL` signal would never be asserted unless a genuine memory access was being made.
 
@@ -38,15 +40,15 @@ A 10&mu;F capacitor (C25) and a 4.7k&Omega; resistor (R1) hold the system in res
 
 ### ROM shadowing
 
-After a reset, the ROM shadows the first 8K of the RAM: reads return the contents of the ROM, while writes go to the RAM underneath. This allows the startup code to copy the ROM into RAM by reading and writing back each byte at the same address. Writing any value to I/O port `$1C` then disables the ROM. Since the RAM now contains the same data at the same addresses, execution simply continues from the RAM. The ROM stays disabled until the next reset.
+After a reset, the lower half of the ROM shadows the first 16K of the RAM: reads return the contents of the ROM, while writes go to the RAM underneath. This allows the startup code to copy the ROM into RAM by reading and writing back each byte at the same address. Writing any value to I/O port `$1C` then disables the shadowing. Since the RAM now contains the same data at the same addresses, execution simply continues from the RAM. The lower half of the ROM stays hidden until the next reset, while the upper half can always be read.
 
-Running from RAM avoids the wait states needed by the ROM, and makes it possible to modify the reset and interrupt vectors at runtime. Only the first 8K is shadowed, so that the rest of the RAM can be used for the stack while the copy is in progress. This is important, because a non-maskable interrupt may occur at any time.
+Running from RAM avoids the wait states needed by the ROM, and makes it possible to modify the reset and interrupt vectors at runtime. Only the first 16K is shadowed, so that the rest of the RAM can be used for the stack while the copy is in progress. This is important, because a non-maskable interrupt may occur at any time. For the same reason, a program must not point the stack pointer at the ROM to read data quickly, except in the interrupt handler itself: an interrupt would not be able to save its return address.
 
-The shadowing state is stored in a register of the PLD. It is available on the `/ROMEN` output, which is low while the ROM is enabled.
+The shadowing state is stored in a register of the PLD. It is available on the `/ROMEN` output, which is low while the shadowing is enabled.
 
 ### Wait states
 
-At 8 MHz, an opcode fetch leaves less than 100ns between the ROM being selected and the CPU reading the data, which is not enough for a 150ns EEPROM. The PLD therefore inserts one wait state into every read from the ROM, which gives it an additional 125ns to respond. While the ROM shadows the RAM, writes to the same addresses also get a wait state, even though they go to the RAM. This is because `/RD` can arrive too late for the PLD to wait for it before activating `/WAIT`. Accesses to the unused segment also get one wait state, so that slower devices can be added there. The RAM and VRAM do not need wait states. Writes to I/O ports get one wait state in addition to the one that the CPU always inserts by itself (see below).
+At 8 MHz, an opcode fetch leaves less than 100ns between the ROM being selected and the CPU reading the data, which is not enough for a 150ns EEPROM. The PLD therefore inserts one wait state into every read from the ROM, which gives it an additional 125ns to respond. While the ROM shadows the RAM, writes to the same addresses also get a wait state, even though they go to the RAM. This is because `/RD` can arrive too late for the PLD to wait for it before activating `/WAIT`. Writes to the upper half of the ROM do nothing, but get a wait state for the same reason. The RAM and VRAM do not need wait states. Writes to I/O ports get one wait state in addition to the one that the CPU always inserts by itself (see below).
 
 The CPU samples the `/WAIT` signal on the falling edge of the system clock. For memory accesses, the PLD activates `/WAIT` as soon as the access begins, and uses a register (`/WAITED`) to remember that the CPU has already seen it, so that the signal is inactive the next time the CPU looks. To make this work, the registers must be clocked by the same edge that the CPU uses to sample `/WAIT`, which is why the PLD is clocked by the inverted system clock.
 
@@ -141,7 +143,7 @@ The two wires of the power cable must not be swapped. If they are, the console i
 
 ### Cartridge
 
-The cartridge holds an AT28C64B EEPROM, which is soldered to the board. An AT28C256 also fits, but the address decoder maps only 8K of ROM. The slot has two rows of 18 contacts. Row A is on the front of the cartridge, which faces the front of the console.
+The cartridge holds an AT28C64B EEPROM, which is soldered to the board. An AT28C256 also fits, and provides 32K of ROM on Rev B of the main board. The slot has two rows of 18 contacts. Row A is on the front of the cartridge, which faces the front of the console.
 
 | Contact | Row A | Row B |
 | --- | --- | --- |
@@ -164,11 +166,11 @@ The cartridge holds an AT28C64B EEPROM, which is soldered to the board. An AT28C
 | 17 | `SENSE1` | +5V |
 | 18 | Not connected | GND |
 
-Contacts A18 and B2 must stay unconnected on every cartridge, because they are the ones that `SENSE1` and `SENSE2` meet when the cartridge is backward. `/EXTSEL` and `/RESET` are not available at the ROM socket. They are reserved for future use. The cartridge deck pulls them up to +5V, and has room for a pin header (J3) where they can be connected.
+Contacts A18 and B2 must stay unconnected on every cartridge, because they are the ones that `SENSE1` and `SENSE2` meet when the cartridge is backward. `/EXTSEL` and `/RESET` are not available at the ROM socket. They are reserved for future use, and the main board does not generate an `/EXTSEL` signal. The cartridge deck pulls them up to +5V, and has room for a pin header (J3) where they can be connected.
 
 The main board holds `/WR` at +5V, which protects the EEPROM from being written to by the console. To write to it, plug the cartridge into an EEPROM programmer through a second cartridge deck, which only needs the ROM socket plug (J1), the slot (J2), and one capacitor (C1).
 
-On Rev A of the main board, address lines A13 and A14 are not connected to the ROM socket. Resistors on the cartridge deck hold them low.
+A14 is the highest address line of the ROM, which the main board connects to A15 of the CPU. On Rev A of the main board, A13 and A14 of the ROM socket are not connected to anything. Resistors on the cartridge deck hold them low.
 
 ### PCBs
 

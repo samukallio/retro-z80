@@ -4257,16 +4257,6 @@
 				(justify right)
 			)
 		)
-		(pin "~{EXTSEL}" output
-			(at 50.8 96.52 0)
-			(uuid "edafb226-4435-4da3-81fd-4d6623b53e99")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
 		(pin "~{NMI}" input
 			(at 50.8 88.9 0)
 			(uuid "fdcb3f80-16d1-4af4-8b87-8c38a90f1c16")

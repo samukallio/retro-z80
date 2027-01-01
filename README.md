@@ -7,7 +7,7 @@ A Z80 single-board computer / game console, including hardware schematics, softw
 ## Features
 
 * Z80 CPU @ 8 MHz
-* 8 KiB ROM, 32 KiB RAM
+* 8 or 32 KiB ROM, 32 KiB RAM
 * 2 controller input ports
 * 1-bit bitmap graphics (256x256 resolution, 8 KiB VRAM)
 * PAL video output

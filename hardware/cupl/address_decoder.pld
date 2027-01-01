@@ -17,7 +17,6 @@ pin 13 = !RESET;
 /* Output */
 pin 23 = !ROMSEL;
 pin 22 = !RAMSEL;
-pin 21 = !EXTSEL;
 pin 20 = !VRAMSEL;
 pin 19 = ROMDIS;        /* /ROMEN, low while the ROM shadows the RAM. */
 pin 17 = !IORD;
@@ -27,21 +26,20 @@ pin 14 = !WAIT;
 
 /** Memory **/
 
-/* Memory map.  ROMADDR is only active while ROM shadowing is on.  It overlaps
-   with RAMADDR, since writes to the ROM area go to the RAM. */
-ROMADDR  = !A15 & !A14 & !A13 & !ROMDIS;    /* $0000-$1FFF */
-RAMADDR  = !A15;                            /* $0000-$7FFF */
-EXTADDR  =  A15 & !A14;                     /* $8000-$BFFF */
-VRAMADDR =  A15 &  A14;                     /* $C000-$DFFF, mirror at $E000 */
-
-/* Addresses that need a wait state. */
-SLOWADDR = ROMADDR # EXTADDR;
+/* Memory map.  The lower half of the ROM is only active while ROM shadowing is
+   on.  It overlaps with RAMADDR, since writes to the area go to the RAM.  The
+   upper half is always active.  A15 selects the half: it is connected to the
+   highest address line of the ROM. */
+LOROM    = !A15 & !A14 & !ROMDIS;   /* $0000-$3FFF */
+HIROM    =  A15 & !A14;             /* $8000-$BFFF */
+ROMADDR  = LOROM # HIROM;
+RAMADDR  = !A15;                    /* $0000-$7FFF */
+VRAMADDR =  A15 &  A14;             /* $C000-$DFFF, mirror at $E000 */
 
 MEMACC  = MREQ & !RFSH;                         /* Not a refresh */
 
 ROMSEL  = MEMACC & ROMADDR & RD;                /* Reads only */
-RAMSEL  = MEMACC & RAMADDR & (!ROMADDR # WR);   /* Writes go below the ROM */
-EXTSEL  = MEMACC & EXTADDR;
+RAMSEL  = MEMACC & RAMADDR & (!LOROM # WR);     /* Writes go below the ROM */
 VRAMSEL = MEMACC & VRAMADDR;
 
 /* ROM shadowing is on after a reset, until any value is written to
@@ -61,7 +59,7 @@ ROMDIS.D = !RESET & (ROMDIS # (IOSEL7 & WR));
    MREQ falls after the same clock edge.  WAITED needs WAIT to be active
    already, so that an early MREQ is very unlikely to set it one clock cycle too
    soon. */
-SLOW     = (MEMACC & SLOWADDR) # IOWR;
+SLOW     = (MEMACC & ROMADDR) # IOWR;
 WAIT     = SLOW & !WAITED;
 WAITED.D = WAIT # (WAITED & SLOW);
 

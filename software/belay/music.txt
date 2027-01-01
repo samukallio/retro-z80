@@ -1,0 +1,32 @@
+; Songs.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
+
+; Title.  12 steps per bar.
+@song title 6
+lead G4:4 C5:2 D5:4 E5:2 | D5:4 C5:2 A4:6 | F4:4 A4:2 C5:4 D5:2 | C5:4 A4:2 G4:6
+lead G4:4 C5:2 D5:4 E5:2 | G5:4 E5:2 D5:6 | F5:4 E5:2 D5:4 A4:2 | C5:12
+bass C2:6 G2 | F2 C2 | F2 A2 | C2 G2 | C2 G2 | G2 B1 | F2 G2 | C2 G2
+chords .:2 C3 C3 . C3 C3 | . F3 F3 . F3 F3 | . F3 F3 . F3 F3 | . C3 C3 . C3 C3
+chords . C3 C3 . C3 C3 | . G3 G3 . G3 G3 | . F3 F3 . G3 G3 | . C3 C3 . C3 C3
+
+; While climbing.  It is thin, so that the effects can be heard.  8 steps per bar.
+@song climb 9
+lead .:4 E4:2 A4 | B4:4 C5:2 B4 | A4:6 E4:2 | G4:8
+lead .:4 E4:2 A4 | B4:4 D5:2 C5 | B4:4 G4 | A4:8
+bass A2:6 E2:2 | A2:6 E2:2 | F2:6 C2:2 | G2:6 D2:2
+bass A2:6 E2:2 | G2:6 D2:2 | E2:6 B1:2 | A2:8
+chords .:2 A3m . A3m | . A3m . A3m | . F3 . F3 | . G3 . G3
+chords . A3m . A3m | . G3 . G3 | . E3m . E3m | . A3m . A3m
+
+@song over 7 once
+lead E4:4 D4 C4 A3:12
+bass A2:4 G2 F2 A1:12
+chords .:12 A3m:12
+
+@song summit 6 once
+lead G4:2 C5 E5 G5:6 E5:2 G5:10
+bass C2:4 G2:2 C2:6 G1:2 C2:10
+chords .:6 C4:6 G3:2 C4:10

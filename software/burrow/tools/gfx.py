@@ -28,7 +28,7 @@ def worm(rows):
 
 def font():
     """The characters $20 to $5F of the system font that the game uses."""
-    used = used_characters(os.path.join(root, f) for f in sources) | set("0123456789 ->")
+    used = used_characters(os.path.join(root, f) for f in sources) | set("0123456789 -<>")
     assert all(" " <= c <= "_" for c in used), sorted(used)
     return sum([g if chr(c) in used else [0] * 8 for c, g in enumerate(glyphs())][0x20:0x60], [])
 

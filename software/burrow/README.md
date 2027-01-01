@@ -3,7 +3,7 @@
 ![Gameplay](burrow.png)
 
 A prototype of a game like Liero for the Retro-Z80: two worms fight in an arena that can be dug and
-blown away, pixel by pixel. It needs two players. There is no computer opponent yet.
+blown away, pixel by pixel. It is for two players, or for one against the computer.
 
 ## Playing
 
@@ -26,8 +26,9 @@ emulator.exe burrow.bin
 
 Select does the same as Start in combination with A and B, and on its own.
 
-In the menu, left and right change the number of kills that win: 5, 10, 15 or 25. If you kill yourself,
-the point goes to the other player. The status line shows, for each player, the kills, the health, the
+In the menu, up and down select a line. Left and right change it: 1 or 2 players, and the number of kills
+that win, 5, 10, 15 or 25. With 1 player, the computer plays worm 2. If you kill yourself, the point goes
+to the other player. The status line shows, for each player, the kills, the health, the
 weapon and its ammunition. While a weapon reloads, you can use the others.
 
 | Weapon | Shots | |
@@ -47,13 +48,14 @@ python tools/build.py
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
 The build script compresses the game, and `loader.asm` unpacks it into the RAM. The compressor, the
-loader and the sound engine are in the [library](../library/). Almost 3K of the ROM and 4K of the RAM
-for the program are free.
+loader and the sound engine are in the [library](../library/). About 1.6K of the ROM and 0.5K of
+the RAM for the program are free.
 
 | File | Contents |
 | --- | --- |
 | `burrow.asm` | Memory map, interrupt handler, ground, drawing |
 | `game.asm` | Arena, worms, rope, shots, explosions, status line |
+| `bot.asm` | Computer player: finds its way through the arena, aims and shoots |
 | `menus.asm` | Title, main loop, end of a match |
 | `sound.asm` | Sound effects |
 | `gfx.txt`, `music.txt` | Sprites and songs as text |
@@ -85,6 +87,7 @@ frames, worms inside of the ground and stray memory accesses.
 ```
 python tools/test.py rules            # Walking, digging, weapons, rope and score, in prepared situations
 python tools/test.py random 6         # 6 matches of 3 minutes with random buttons
+python tools/test.py computer 6       # The same against the computer
 python tools/test.py rules rom        # Use the finished ROM image
 ```
 

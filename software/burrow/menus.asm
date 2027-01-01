@@ -3,6 +3,7 @@
 TITLE_ROW:          equ 32
 TITLE_COLUMN:       equ 4
 HELP_ROW:           equ 92
+PLAYERS_ROW:        equ 188
 GOAL_ROW:           equ 200
 GOALS:              equ 4
 
@@ -16,8 +17,10 @@ help_text:
     db "START + A  DIG", 0
     db "START + B  ROPE", 0
     db 0
+players_text:
+    db "PLAYERS       ", 0
 goal_text:
-    db "KILLS TO WIN  < ", 0
+    db "KILLS TO WIN  ", 0
 start_text:
     db "PRESS A", 0
 goals:
@@ -78,12 +81,76 @@ _loop:
     call add_hl_a
     ld a, (hl)
     ld (goal), a
+    ld c, 1
     ld de, goal_text
-    ld bc, GOAL_ROW * 256 + 6
+    ld b, GOAL_ROW
+    call show_line
+    ld a, (two_players)
+    inc a
+    ld c, 0
+    ld de, players_text
+    ld b, PLAYERS_ROW
+    call show_line
+_wait:
+    call present
+    call random                     ; Every arena is different.
+    call read_input
+    call any_press
+    ld e, a
+    and BUTTONS_GO
+    jp nz, match
+    ld hl, menu_line
+    ld a, e
+    and BUTTONS_UP_DOWN
+    jr nz, _flip
+    ld a, e
+    and BUTTONS_LEFT_RIGHT
+    jr z, _wait
+    ld a, (hl)
+    or a
+    ld hl, two_players
+    jr z, _flip
+    ld hl, goal_choice
+    bit BTN_LEFT, e
+    jr nz, _less
+    inc (hl)
+    inc (hl)
+_less:
+    dec (hl)
+    ld a, (hl)
+    and GOALS - 1
+    jr _set
+_flip:
+    ld a, (hl)
+    xor 1
+_set:
+    ld (hl), a
+    ld a, SFX_CHANGE
+    call play_sfx
+    jp _loop
+
+; Line C of the menu in row B: the text at DE and the number A, which is marked if the line is
+; selected.
+show_line:
+    push af
+    ld a, (menu_line)
+    cp c
+    ld hl, '<' * 256 + '>'
+    jr z, _selected
+    ld hl, ' ' * 256 + ' '
+_selected:
+    ld c, 6
+    push hl
     call print
+    pop hl
+    ld a, h
+    call print_char
+    ld a, ' '
+    call print_char
+    pop af
+    push hl
     push bc
     ld de, bar
-    ld a, (goal)
     call two_digits
     pop bc
     ld a, (bar)
@@ -92,31 +159,9 @@ _loop:
     call print_char
     ld a, ' '
     call print_char
-    ld a, '>'
-    call print_char
-_wait:
-    call present
-    call random                     ; Every arena is different.
-    call read_input
-    call any_press
-    ld e, a
-    and BUTTONS_GO
-    jr nz, match
-    ld hl, goal_choice
-    bit BTN_LEFT, e
-    jr nz, _less
-    bit BTN_RIGHT, e
-    jr z, _wait
-    inc (hl)
-    inc (hl)
-_less:
-    dec (hl)
-    ld a, (hl)
-    and GOALS - 1
-    ld (hl), a
-    ld a, SFX_CHANGE
-    call play_sfx
-    jr _loop
+    pop hl
+    ld a, l
+    jp print_char
 
 ; Draw the character A with 32 x 32 pixels at row B, byte column C.
 big_char:
@@ -235,6 +280,10 @@ _end:
     ld de, win1_text
     jr nc, _winner
     ld de, win2_text
+    ld a, (two_players)
+    or a
+    jr nz, _winner
+    ld de, bot_text
 _winner:
     ld b, 116
     call print_centred
@@ -262,6 +311,8 @@ win1_text:
     db "PLAYER 1 WINS", 0
 win2_text:
     db "PLAYER 2 WINS", 0
+bot_text:
+    db "COMPUTER WINS", 0
 draw_text:
     db "A DRAW", 0
 
@@ -275,6 +326,7 @@ match_frame:
     ld a, (hl)
     call _leave
     call erase_sprites
+    call bot
     call update_worms
     call update_shots
     call draw_objects

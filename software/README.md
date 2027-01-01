@@ -10,13 +10,22 @@ machine.
 | [`tetris/`](tetris/) | Tetris with music, for one or two players, or against the computer |
 | [`pong/`](pong/) | Pong with items, courts and a tournament, for one or two players |
 | [`fold/`](fold/) | Fold, a puzzle platformer on a sheet of paper that can be folded |
-| [`burrow/`](burrow/) | Burrow, a prototype for two players: worms with a rope and weapons in an arena that can be dug away |
-| [`perigee/`](perigee/) | Perigee, pinball for one to four players on a table that is two screens high |
+| [`burrow/`](burrow/) | Burrow, a prototype for two players, or one against the computer: worms with a rope and weapons in an arena that can be dug away |
+| [`perigee/`](perigee/) | Perigee, pinball for one to four players on two tables that are two screens high |
+| [`negative/`](negative/) | Negative, a fight between black and white about the picture, for two players or against the computer |
+| [`ping/`](ping/) | Ping, submarines in the dark that find each other with sonar, for one or two players, or against the computer |
+| [`belay/`](belay/) | Belay, a climbing game with two climbers on one rope, for one or two players |
+| [`sluice/`](sluice/) | Sluice, a puzzle game about digging channels for falling water |
+| [`dispatch/`](dispatch/) | Dispatch, a game about setting the switches of a small railway, for one or two players |
+| [`crypt/`](crypt/) | Crypt, a turn-based dungeon crawler where every enemy shows what it will do next |
+| [`apex/`](apex/) | Apex, a road race at night with curves, hills and traffic |
+| [`hulldown/`](hulldown/) | Hull Down, a tank duel in wireframe 3D, with a campaign of ten tasks |
 | [`library/`](library/) | Code, build tools and the font, shared by the games |
 | [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
 
-Each game has its own build script, which is described in its `README.md`. The rest of this document is
-about the programs in the archive.
+Each game has its own build script, which is described in its `README.md`. Plumb Bob, Shrike, Pong, Perigee,
+Ping, Belay, Crypt, Apex and Hull Down need a 32K ROM, which means a Rev B board, or a Rev A board modified for
+it. The other games fit in 8K. The rest of this document is about the programs in the archive.
 
 ## Archive
 

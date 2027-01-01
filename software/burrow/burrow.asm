@@ -18,10 +18,15 @@ BTN_UP:             equ 2
 BTN_DOWN:           equ 3
 BTN_A:              equ 4
 BTN_B:              equ 5
+BTN_START:          equ 6
 
 BUTTONS_AB:         equ $30         ; Masks: A and B,
 BUTTONS_GO:         equ $50         ; A and Start,
-BUTTONS_SHIFT:      equ $C0         ; Start and Select.
+BUTTONS_SHIFT:      equ $C0         ; Start and Select,
+BUTTONS_DIG:        equ $50         ; Start and A,
+BUTTONS_ROPE:       equ $60         ; Start and B,
+BUTTONS_UP_DOWN:    equ $0C
+BUTTONS_LEFT_RIGHT: equ $03
 
 ; --- Memory map --------------------------------------------------------------
 ;
@@ -37,7 +42,9 @@ BUTTONS_SHIFT:      equ $C0         ; Start and Select.
 ; have changed.  Before the vertical blank, build_list collects these groups in LIST, which
 ; the interrupt handler can write to the VRAM at full speed.
 
-CODE_LIMIT:         equ $2C00
+CODE_LIMIT:         equ $2400
+BOT_QUEUE:          equ $2400       ; 1K, aligned: see bot.asm.
+BOT_MAP:            equ $2800       ; 1K, and CELLS has to follow.
 CELLS:              equ $2C00       ; 1K, aligned.
 LIST_END:           equ $3C00
 LIST:               equ LIST_END - LIST_GROUPS * 6
@@ -155,6 +162,44 @@ bar_shown:          ds 32           ; Text in the status line.
 bar:                ds 32           ; What it should be.
 goal:               ds 1            ; Kills to win.
 goal_choice:        ds 1
+two_players:        ds 1            ; 0 = the computer plays worm 2.
+menu_line:          ds 1            ; 0 = number of players, 1 = goal.
+
+; Computer player, see bot.asm.
+bot_buttons:        ds 1            ; What it presses in this frame,
+bot_held:           ds 1            ; and in the last one.
+bot_time:           ds 1            ; Counts frames.
+bot_wait:           ds 1            ; Frames until it uses the rope again.
+bot_detour:         ds 1            ; Frames in which it goes to bot_goal instead of the player.
+bot_goal:           ds 2            ; Column and row.
+bot_x:              ds 1            ; Where it was a while ago.
+bot_y:              ds 1
+bot_dx:             ds 2            ; Distance to the goal, right and down,
+bot_dy:             ds 2
+bot_distance:       ds 1            ; and the larger one without a sign.
+bot_error:          ds 1
+bot_miss:           ds 1
+bot_sees:           ds 1
+probe_left:         ds 1            ; Points that are left.
+probe_x:            ds 2
+probe_y:            ds 2
+probe_dx:           ds 2
+probe_dy:           ds 2
+search_state:       ds 1            ; 0 to 3 = clears the map, 4 = searches.
+search_start:       ds 2            ; The goal, and where it searches to.  In BOT_MAP.
+search_end:         ds 2
+search_time:        ds 1
+queue_head:         ds 2
+queue_tail:         ds 2
+bot_target:         ds 2            ; The goal as column and row.
+bot_blocked:        ds 1            ; It cannot walk on.
+bot_steep:          ds 1            ; 0 if the way does not go straight up.
+bot_stuck:          ds 1            ; Frames in which it was blocked.
+bot_careful:        ds 1            ; Frames in which it follows the way closely.
+bot_ahead:          ds 1            ; Row in which the way goes on.
+bot_way:            ds 2            ; Next cell in bot_path.
+bot_path_left:      ds 1
+bot_path:           ds 2 * 29       ; Column and row of the cells to the goal.
 
 ; Sound.
 demo:               ds 1
@@ -853,6 +898,10 @@ circle_area:
     jr nc, _bottom
     ld a, 255
 _bottom:
+    cp ARENA_TOP                    ; A worm at the top can shoot into the border.
+    jr nc, _below_top
+    ld a, ARENA_TOP
+_below_top:
     ld d, a
     ld a, b
     sub l
@@ -1272,6 +1321,7 @@ negate:
 
 include "../library/random.asm"
 include "game.asm"
+include "bot.asm"
 include "menus.asm"
 include "sound.asm"
 include "data.asm"

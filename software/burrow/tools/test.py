@@ -2,6 +2,7 @@
 
   python tools/test.py rules            Situations that are set up by hand
   python tools/test.py random [seeds]   Both players press random buttons, one match per seed
+  python tools/test.py computer [seeds] The same against the computer
   Add "rom" to use the finished ROM image.
 
 All the time, the picture is compared with what should be there, and slow frames, stray VRAM
@@ -16,12 +17,12 @@ UNPACK = 400 if ROM else 0
 
 
 class Game:
-    def __init__(s, seed, goal=0):
+    def __init__(s, seed, goal=0, players=2):
         s.m = m = new(seed, ROM); s.S = m.sym
         s.slow = s.glitches = s.checks = s.bad = s.stuck = s.playing = 0; s.worst = 0
         s.patterns = m.ram[s.S["cell_patterns"]:][:48].reshape(6, 8).copy() if not ROM else None
         s.run(UNPACK + 60 + seed); s.patterns = m.ram[s.S["cell_patterns"]:][:48].reshape(6, 8).copy()
-        s.run(2, A); s.run(60); m.poke("goal", [5, 10, 15, 25][goal]); s.rocks = s.rock_cells(); s.playing = 1
+        m.poke("two_players", players - 1); s.run(2, A); s.run(60); m.poke("goal", [5, 10, 15, 25][goal]); s.rocks = s.rock_cells(); s.playing = 1
 
     def run(s, n=1, a=0, b=0):
         for _ in range(n):
@@ -103,9 +104,13 @@ def rules():
     g = Game(1); g.playing = 0
     menu = new(2, ROM)
     for _ in range(UNPACK + 60): menu.frame()
-    n = menu.b("goal")
-    for i in range(6): menu.frame(RIGHT if i < 2 else 0)
-    expect("the menu changes the goal", (n, menu.b("goal"), bytes(menu.ram[menu.sym["bar"]:][:2])), (5, 10, b"10"))
+    def press(*keys):
+        for k in keys:
+            for i in range(6): menu.frame(k if i < 2 else 0)
+        return menu.b("two_players") + 1, menu.b("goal")
+    expect("the menu starts with 1 player and 5 kills", press(), (1, 5))
+    expect("... changes the players", (press(RIGHT), press(LEFT), press(LEFT)), ((2, 5), (1, 5), (2, 5)))
+    expect("... and the goal", (press(DOWN, RIGHT), press(LEFT, LEFT), press(UP, RIGHT)), ((2, 10), (2, 25), (1, 25)))
     g.playing = 1
     g.room(FLOOR); expect("stand on the ground", g.pos(0), (60, 195))
     g.run(50, RIGHT); x = g.pos(0)[0]; expect("walk", 95 < x < 110)
@@ -126,6 +131,10 @@ def rules():
     g.room(FLOOR); g.setw(0, "WEAPON", 1); g.run(1, A); g.run(60); expect("a rocket hits", 20 < g.w(1, "HEALTH") < 70)
     g.room(FLOOR); g.setw(0, "WEAPON", 2); g.setw(0, "AIM", 10); g.run(1, A); g.run(90); expect("a grenade waits", (g.shots(3), g.w(0, "HEALTH")), ([3], 100))
     n = g.ground().sum(); g.run(25); expect("... then explodes", (g.shots(3), int(n) - int(g.ground().sum()) > 100), ([], True))
+    bad = g.bad
+    for y in range(13, 17):
+        for x in 99, 100: g.room(FLOOR); g.put(0, x, y, 0); g.run(4, A); g.run(20)
+    expect("shots at the top edge leave the picture alone", (g.bad, g.m.b(g.a(0, "AMMO")) < 30), (bad, True))
     # Shake
     g.room(FLOOR); g.setw(0, "WEAPON", 1); g.setw(0, "AIM", 24); g.run(1, A); seen = []
     for _ in range(40):
@@ -149,11 +158,25 @@ def rules():
     expect("picture and memory: " + g.errors(), (g.clean(), g.slow < 6), (True, True))
     g.room(FLOOR); g.setw(0, "KILLS", 4); g.setw(1, "HEALTH", 1); g.playing = 0; g.run(60, A); g.run(150); g.run(2, A); g.run(90)
     expect("5 kills win, and then the title comes back", g.m.w("worm1", g.S["W_KILLS"]) & 255, 5); g.run(2, A); g.run(60); expect("... and a new match", g.w(0, "KILLS"), 0)
+    # Computer
+    g = Game(1, 0, 1); held = lambda: g.m.b("inputs", 1)
+    g.room(FLOOR); g.run(40)
+    g.run(300, 0, RIGHT | UP)                           # The second controller does nothing.
+    expect("the computer hits a player it can see", g.w(0, "HEALTH") < 100 or g.w(1, "KILLS") > 0)
+    g.room((0, 0, 256, 256)); g.playing = 0
+    for _ in range(900): g.put(0, 60, 60); g.run()
+    x, y = g.pos(1); expect("... and digs its way to one it cannot see", abs(x - 60) + abs(y - 60) < 60); g.playing = 1
+    g.room(FLOOR); g.setw(0, "HEALTH", 1); g.setw(1, "KILLS", 4); g.playing = 0; g.run(700)
+    text = lambda: "".join(chr(c) for c in g.m.ram[g.S["bot_text"]:][:13]); win = np.unpackbits(g.m.ram[0x4000:0x6000], bitorder="little").reshape(256, 256)[116:124].copy()
+    expect("... and wins", (g.w(1, "KILLS"), text(), win.any()), (5, "COMPUTER WINS", True)); g.playing = 1
+    g.playing = 0; g.run(2, A); g.run(60); g.run(2, RIGHT); g.run(4); expect("two players again", g.m.b("two_players"), 1)
+    g.run(2, A); g.run(80); g.room(FLOOR); g.playing = 0; g.run(200); expect("... then the computer does nothing", (g.pos(1), held()), ((200, 195), 0))
+    expect("picture and memory: " + g.errors(), g.clean())
     print("ALL OK" if ok else "FAILED"); sys.exit(not ok)
 
 
-def play(seed, frames=9000):
-    g = Game(seed, 3); r = random.Random(seed); st = [0, 0]
+def play(seed, frames=9000, players=2):
+    g = Game(seed, 3, players); r = random.Random(seed); st = [0, 0]
     for _ in range(frames):
         for i in 0, 1:
             if r.random() < .07:
@@ -161,15 +184,16 @@ def play(seed, frames=9000):
         g.run(1, *st)
         if max(g.w(0, "KILLS"), g.w(1, "KILLS")) >= 25: break
     print("seed %d: %d-%d. %s%s" % (seed, g.w(0, "KILLS"), g.w(1, "KILLS"), g.errors(), "" if g.clean() else "  FAILED"), flush=True)
+    if players == 1: expect("seed %d: the computer wins against random buttons" % seed, g.w(1, "KILLS") > g.w(0, "KILLS"))
     return g
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "rom"]
     if args[0] == "rules": rules()
-    elif args[0] == "one": sys.exit(not play(int(args[1])).clean())
+    elif args[0] in ("one", "one-computer"): sys.exit(not (play(int(args[1]), players=1 if args[0] != "one" else 2).clean() and ok))
     else:
         lib(); n = int((args + ["6"])[1])                   # One process for every seed.
         for i in range(1, n + 1, 6):
-            for p in [subprocess.Popen([sys.executable, __file__, "one", str(k)] + ["rom"] * ROM) for k in range(i, min(i + 6, n + 1))]: ok &= not p.wait()
+            for p in [subprocess.Popen([sys.executable, __file__, "one-computer" if args[0] == "computer" else "one", str(k)] + ["rom"] * ROM) for k in range(i, min(i + 6, n + 1))]: ok &= not p.wait()
         print("ALL OK" if ok else "FAILED"); sys.exit(not ok)

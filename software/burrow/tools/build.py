@@ -11,4 +11,4 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
 from rom import build
 
-build(root, "burrow", limit=0x2C00, quick="quick" in sys.argv)       # CODE_LIMIT in burrow.asm
+build(root, "burrow", limit=0x2400, quick="quick" in sys.argv)       # CODE_LIMIT in burrow.asm

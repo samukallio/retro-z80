@@ -1,32 +1,32 @@
-"""Build hulldown.bin, an 8K ROM image for the EEPROM and the emulator.
+"""Build hulldown.bin, a 32K ROM image for the EEPROM and the emulator.
 
-  python tools/build.py [quick]
+  python tools/build.py
 
-Packing the game takes a few seconds.  "quick" leaves it out, which is enough for the tests.
+The program is assembled in one piece, with the addresses that it has in the computer.  Its lower half is
+copied to the RAM by boot.asm.
 
-Needs Python 3 with NumPy, and the Pasmo assembler (in PATH, or in the variable PASMO).
+Needs Python 3, and the Pasmo assembler (in PATH, or in the variable PASMO).
 """
-import os, sys
+import os, subprocess, sys
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
-from rom import assemble, build
-from squeeze import squeeze
+from rom import assemble
 
-LIMIT = 0x3400                                          # CODE_LIMIT in hulldown.asm
+CODE_LIMIT, VARS, UPPER, VRAM = 0x3400, 0x3800, 0x8000, 0xC000     # As in hulldown.asm
 path = lambda f: os.path.join(root, f)
 
 
 def main():
-    build(root, "hulldown", limit=LIMIT, quick=True)
-    if "quick" in sys.argv: return
-    size = next(int(l.split()[2].rstrip("H"), 16) for l in open(path("build/game.sym")) if l.startswith("code_end"))
-    packed = squeeze(open(path("build/game.bin"), "rb").read()[:size])
-    open(path("build/game.squeezed"), "wb").write(packed)
-    assemble(root, "loader.asm", "build/rom.bin", "build/loader.sym")
-    rom = open(path("build/rom.bin"), "rb").read()
-    print("packed %d, loader %d, ROM free %d" % (len(packed), len(rom) - len(packed), 8192 - len(rom)))
-    if len(rom) > 8192: sys.exit("The game does not fit into the ROM")
-    open(path("hulldown.bin"), "wb").write(rom.ljust(8192, b"\xFF"))
+    os.makedirs(path("build"), exist_ok=True)
+    subprocess.check_call([sys.executable, path("tools/gfx.py")])
+    assemble(root, "hulldown.asm", "build/game.bin", "build/game.sym")
+    sym = {l.split()[0]: int(l.split()[2].rstrip("H"), 16) for l in open(path("build/game.sym"))}
+    data = open(path("build/game.bin"), "rb").read()
+    assert len(data) == sym["upper_end"]
+    print("RAM: program %d (free %d), variables %d (free %d).  Upper ROM: %d (free %d)" % (
+        sym["code_end"], CODE_LIMIT - sym["code_end"], sym["VARS_END"] - VARS, sym["RECORD"] - sym["VARS_END"],
+        sym["upper_end"] - UPPER, VRAM - sym["upper_end"]))
+    open(path("hulldown.bin"), "wb").write(data[:0x4000] + data[UPPER:].ljust(0x4000, b"\xFF"))
 
 
 main()

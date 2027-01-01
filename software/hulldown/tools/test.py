@@ -4,20 +4,21 @@
   python tools/test.py hills            The edges of a hill from random places, compared with exact results
   python tools/test.py cover            Tanks behind hills are not visible, also where the lines of a hill end
   python tools/test.py rules            Situations that are set up by hand
+  python tools/test.py missions         The same for the goals of the campaign, the map, and the briefings
   python tools/test.py random [seeds]   Random buttons
-  python tools/test.py bot [seeds]      A simple player, and the number of pictures per second
-  Without a name, all of them run at the same time.  Add "rom" to use the finished ROM image.
+  python tools/test.py bot [seeds]      A simple player in the endless waves, and the number of pictures per second
+  python tools/test.py campaign [seeds] The same in all missions
+  Without a name, all of them run, two at the same time.
 
 In every frame, the screen is compared with the picture that should be there, and disturbed
-frames, stray VRAM accesses and writes to the program are counted.
+frames, stray memory accesses and writes to the program are counted.
 """
-import functools, random, subprocess, sys
+import functools, random, subprocess, sys, threading
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from play import *
 from bot import Bot
 
-ROM = "rom" in sys.argv
 ok = True
 
 
@@ -29,8 +30,8 @@ def expect(name, got, want=True):
 
 class Game:
     """A machine that is checked all the time."""
-    def __init__(s, seed=1):
-        s.m = begin(seed, ROM); s.checks = s.glitches = 0; s.times = []; s.wait = 0; s.before = s.m.b("picture")
+    def __init__(s, seed=1, mission=0):
+        s.m = begin(seed, mission); s.checks = s.glitches = 0; s.times = []; s.wait = 0; s.before = s.m.b("picture")
         s.demo = s.changed = s.n = 0; s.wrong = []
 
     def run(s, n=1, keys=0):
@@ -42,6 +43,7 @@ class Game:
         s.glitches += m.glitches; s.wait += 1
         p = m.b("picture")
         if p != s.before: s.before = p; s.times.append(s.wait); s.wait = 0
+        if m.b("static"): s.changed = 0; return         # The map or a briefing
         if m.b("show"): return                          # Not finished yet.
         demo = m.b("demo"); s.changed = s.changed + 1 if demo == s.demo else 0; s.demo = demo
         # The screen is being cleared for some frames before and after demo changes.
@@ -155,7 +157,7 @@ def rules():
     expect("driving up to a ridge: hidden, hull down, visible", (seen == sorted(seen, reverse=True), sorted(set(seen))), (True, [0, 1, 2]))
     down = [z for z, c in zip(range(-2000, 1600, 100), seen) if c == 1]; expect("... hull down for more than 2 m", len(down) >= 4)
     g.place(0, down[len(down) // 2]); g.run(10, g.hold(a)); expect("hull down: aim over the ridge", g.b("aim_state"), 2)
-    g.m.poke(a, 1, 17); g.setw("score", 0); g.shoot(a); expect("a tank that is destroyed from cover counts twice", (g.m.b(a), g.w("score")), (6, 4))
+    g.m.poke(a, 1, 17); g.setw("score", 0); g.shoot(a); expect("a tank that is destroyed from cover counts twice", (g.m.b(a), g.w("score")), (7, 4))
     g.run(80, g.hold(a)); expect("... and is gone", g.m.b(a), 0)
     g.field(); a = g.tank(0, 6000, 90, health=2); g.run(8, g.hold(a)); g.shoot(a); expect("in the open, it counts once", g.w("score"), 2)
     for kind in "scout", "heavy", "hunter":
@@ -178,7 +180,7 @@ def rules():
     g = Game(3); g.field(); g.m.poke("armour", 1); g.setw("score", 0x1234); g.tank(0, 3000, 180, "hunter"); n = 0
     while g.b("armour") and n < 3000: g.run(); n += 1
     expect("destroyed", g.b("armour"), 0); g.run(200); expect("a new record", g.w("best"), 0x1234); expect("the title comes back", (g.run(300), g.run(2, A), g.run(100), g.b("demo"))[3], 1)
-    other = new(5, ROM, record=g.m.ram[0x3E00:0x3E04].copy()); [other.frame() for _ in range(40)]; expect("the record survives a reset", other.w("best"), 0x1234)
+    other = new(5, record=g.m.ram[0x3E00:0x3E04].copy()); [other.frame() for _ in range(40)]; expect("the record survives a reset", other.w("best"), 0x1234)
     g = Game(2); g.field(); g.run(3, START); x = g.w("cam_heading"); g.run(50, RIGHT); expect("pause", g.w("cam_heading"), x)
     g.run(3, START); g.run(50, RIGHT); expect("go on", g.w("cam_heading") != x)
     g.run(3); g.run(3, START); g.run(5); g.run(3, B); g.run(60); expect("leave the game", g.b("demo"), 1)
@@ -195,6 +197,75 @@ def rules():
     expect("no errors on the screen", g.errors(), dict(pictures=0, glitches=0, stray=0, code=0))
 
 
+# --- Campaign ---------------------------------------------------------------------
+
+def missions():
+    def fresh(number, keep=False):
+        """A mission without enemies and hills, and without its building unless keep is set."""
+        g = Game(1, number); m = g.m; site = m.ram[m.sym["site"]:][:E_SIZE].copy(); goal = g.b("goal")
+        m.poke("goal", 0); g.field(); m.poke("most", 0)
+        if keep: m.ram[m.sym["site"]:][:E_SIZE] = site; g.place(0, 0); [g.setw("site", 30000 + v, o) for v, o in ((0, 2), (4000, 4))]
+        m.poke("goal", goal); g.run(8)
+        return g
+    site = lambda g: g.m.sym["site"]
+    state = lambda g: g.m.b(site(g)); health = lambda g: g.m.b(site(g), 17); over = lambda g: g.b("sight") == 1
+    # What is there at the start
+    for k in range(1, 11):
+        g = Game(1, k); m = g.m; n = m.b("enemies_left"); guns = [e for e in enemies(m) if e.kind == m.sym["kind_gun"]]
+        g.run(20); good = g.b("mission") == k and g.b("armour") == 8 and not over(g) and (state(g) == 6) == (k in (3, 4, 7, 9, 10)) and len(guns) == {5: 3, 7: 2}.get(k, 0)
+        g.run(4, SELECT); g.run(40); good &= g.b("static") == 1; g.run(4, SELECT); g.run(60); good &= g.b("static") == 0
+        expect("task %d: the start, and the map" % k, (good, g.clean()), (True, True))
+    # Nobody is left
+    g = Game(1, 1); g.field(); g.m.poke("to_come", 0); g.run(20); expect("all enemies are gone: won", over(g)); g.run(300)
+    expect("... and the next task", (g.b("mission"), g.b("reached"), g.b("static")), (2, 2, 1))
+    other = new(5, record=g.m.ram[0x3E00:0x3E06].copy()); [other.frame() for _ in range(40)]; expect("a reset keeps the last task", other.b("reached"), 2)
+    other = new(5, record=[1, 2, 3, 4, 5, 6]); [other.frame() for _ in range(40)]; expect("... but not if the memory has changed", (other.b("reached"), other.w("best")), (1, 0))
+    # A convoy
+    g = fresh(2); m = g.m; a = g.tank(0, 6000, 90, "truck", 1); aims = set()
+    g.setw(a, 30000 + 6000, 21); g.setw(a, 30000 + 6000, 23); x = m.w(a + 2)
+    for _ in range(200): g.run(); aims.add(m.b(a, 20))
+    expect("a truck drives, and does not aim", (m.w(a + 2) - x > 2000, aims), (True, {0})); g.run(300)
+    expect("it gets away", (m.b(a), g.b("goal_done"), over(g)), (0, 1, False))
+    a = g.tank(0, 6000, 90, "truck", 1); g.setw(a, 30000, 21); g.setw(a, 36000, 23); g.run(10); expect("the second one is too much", (g.b("goal_done"), over(g)), (2, True))
+    g.run(300); expect("... lost, and the same task again", g.b("mission"), 2); g.run(4, A); g.run(60); expect("... with a briefing", (g.b("static"), g.b("goal_done"), g.b("armour")), (1, 0, 8))
+    g = fresh(2); a = g.tank(0, 5000, 90, "truck", 5, health=1); g.run(8, g.hold(a)); expect("a truck can be hit", g.shoot(a) > 0)
+    # The station
+    g = fresh(3, True); expect("the gun does not aim at the station", g.b("aim_state"), 0); n = health(g); g.shoot(site(g)); expect("... and cannot damage it", (health(g), state(g)), (n, 6))
+    g = fresh(3, True); g.place(0, -20000); a = g.tank(5000, 6000, 180); seen = set(); m = g.m
+    for _ in range(1500): g.run(); m.poke("armour", 8); seen.add(m.b(a, 1)); seen.add(10 + g.b("warning"))
+    expect("a tank that does not see the player attacks the station", (1 in seen, 10 <= health(g) < 23, g.b("armour")), (True, True, 8))
+    expect("... without a warning", {s for s in seen if s >= 10}, {265})
+    m.poke(site(g), 1, 17); n = 0
+    while not over(g) and n < 1000: g.run(); m.poke("armour", 8); n += 1
+    expect("the station is lost", (over(g), state(g) != 6), (True, True))
+    # Masts
+    g = fresh(4); m = g.m; m.poke(site(g), 6); g.setw(site(g), m.sym["kind_post"], 14); g.setw(site(g), 30000, 2); g.setw(site(g), 31000, 4)
+    g.run(60); expect("reading a mast takes time", (g.b("scan_time") > 30, g.b("goal_done")), (True, 0))
+    g.place(0, 4000); g.run(4); expect("... and starts again after leaving", g.b("scan_time"), 0); g.place(0, 0); g.run(125); expect("... and then it is done", g.b("goal_done"), 1)
+    for n in 1, 2: g.setw("cam_x", m.w(site(g), 2) + 900); g.setw("cam_z", m.w(site(g), 4)); g.run(130)
+    expect("the third one: won", (g.b("goal_done"), over(g)), (3, True))
+    # The depot
+    g = fresh(7, True); g.run(10); expect("the gun aims at the depot", g.b("aim_state"), 2); n = health(g); g.m.poke("reload", 0); g.run(2, A); g.run(75); expect("... and damages it", (n, health(g)), (16, 14))
+    g.m.poke(site(g), 1, 17); g.m.poke("reload", 0); g.run(2, A); g.run(40); expect("it is destroyed: won", over(g)); g.run(250); expect("... and the next task", g.b("mission"), 8)
+    # Fog
+    for fog, far, near in (6, 0, 2), (1, 2, 2):
+        g = fresh(fog); g.m.poke("goal", 0); a = g.tank(0, 9000, 90); g.run(10, g.hold(a)); got = g.b("aim_state"); g.field(); a = g.tank(0, 6000, 90); g.run(10, g.hold(a))
+        expect("a tank at 56 and at 37 m, %s fog" % ("in" if fog == 6 else "without"), (got, g.b("aim_state")), (far, near))
+    g = fresh(6); a = g.tank(0, 9000, 180); m = g.m; aims = set()
+    for _ in range(60): m.poke(a, 100, 18); g.run(); aims.add(m.b(a, 20))
+    expect("... which does not see the player either", aims, {0})
+    # Guns
+    g = fresh(5); a = g.tank(0, 7000, 0, "gun"); m = g.m; place = m.w(a + 2), m.w(a + 4); hurt = False
+    for _ in range(700): g.run(); hurt |= m.b("armour") < 8
+    expect("a gun shoots, but does not move", (hurt, (m.w(a + 2), m.w(a + 4)) == place), (True, True))
+    # The end
+    g = Game(1, 10); g.m.poke(site(g), 0); g.run(400); expect("the end of the campaign", (g.b("static"), g.b("mission"), g.b("music_on")), (1, 10, 1)); g.run(4, A); g.run(60); expect("... and back to the title", (g.b("demo"), g.b("static"), g.b("reached")), (1, 0, 10))
+    g = Game(1); g.run(4, START); g.run(20); g.run(4, B); g.run(100); m = g.m      # The menu
+    for k in RIGHT, LEFT, UP, DOWN, DOWN: g.run(4, k); g.run(8)
+    expect("the title: no task that has not been reached", (g.b("mission"), g.b("choice")), (1, 1))
+    m.poke("reached", 3); g.run(4, UP); g.run(8); [(g.run(4, RIGHT), g.run(8)) for _ in range(5)]; expect("... but all others", (g.b("mission"), g.b("choice")), (3, 0))
+
+
 # --- Projection and clipping ------------------------------------------------------
 
 CALL = 0x3300                                           # Free memory, for a program that calls routines.
@@ -203,14 +274,10 @@ CALL = 0x3300                                           # Free memory, for a pro
 class Routines:
     """Calls routines of the game: an empty picture, and then the addresses in the list."""
     def __init__(s):
-        m = s.m = new(1, start=CALL); y = m.sym
-        w = lambda a: [a & 255, a >> 8]
-        code = [0x31] + w(0x3FC0) + [0xCD] + w(y["make_squares"]) + [0xCD] + w(y["make_sines"])
-        for v, lo in ("logs", 0x6000), (y["logs"] + 2, 0x8000): code += [0x21] + w(lo) + [0x22] + w(y[v] if isinstance(v, str) else v)
-        code += [0x3E, 0x60, 0x32] + w(y["picture"])
-        loop = CALL + len(code); code += [0x3A] + w(CALL + 0xF0) + [0xB7, 0x28, 0xFA, 0xCD] + w(y["begin_picture"]) + [0x3A] + w(CALL + 0xF1) + [0x21] + w(CALL + 0x80) + [0xE5, 0x2A] + w(CALL + 0xF2) + [0xE9]
-        m.ram[0x4000:0x7F80] = 0; m.ram[CALL:CALL + 0xF8] = 0; m.ram[CALL:CALL + len(code)] = code
-        m.ram[CALL + 0x80:CALL + 0x8A] = [0xCD] + w(y["end_picture"]) + [0xAF, 0x32] + w(CALL + 0xF0) + [0xC3] + w(loop)
+        y = load_symbols(SYM); w = lambda a: [a & 255, a >> 8]; code = []
+        loop = CALL; code += [0x3A] + w(CALL + 0xF0) + [0xB7, 0x28, 0xFA, 0xCD] + w(y["begin_picture"]) + [0x3A] + w(CALL + 0xF1) + [0x21] + w(CALL + 0x80) + [0xE5, 0x2A] + w(CALL + 0xF2) + [0xE9]
+        code = code + [0] * (0x80 - len(code)) + [0xCD] + w(y["end_picture"]) + [0xAF, 0x32] + w(CALL + 0xF0) + [0xC3] + w(loop)
+        m = s.m = new(1, program=(CALL, bytes(code + [0] * (0xF8 - len(code)))))
         for _ in range(8): m.frame()
 
     def call(s, name, a=0):
@@ -423,30 +490,45 @@ def play_bot(seed):
     return seed, g.b("wave"), g.w("score"), g.clean(), g.errors(), g.times, g.checks
 
 
+def play_mission(seed):
+    """Seeds 1 to 10 are the missions, and then again."""
+    k = (seed - 1) % 10 + 1; g = Game(seed, k); bot = Bot(); n = 0
+    while g.b("sight") != 1 and n < 9000: g.run(1, bot.act); n += 1
+    g.run(40); won = g.b("armour") > 0 and n < 9000; g.run(220)
+    return seed, k, g.w("score"), g.clean(), g.errors(), g.times, g.checks, won and (g.b("mission") == k % 10 + 1 or k == 10)
+
+
 def play(pool, name, run, seeds):
-    times, clean, waves, checks = [], True, [], 0
-    for seed, wave, score, good, errors, t, n in pool.map(run, range(1, seeds + 1)):
+    times, clean, waves, checks, wins = [], True, [], 0, []
+    for seed, wave, score, good, errors, t, n, *won in pool.map(run, range(1, seeds + 1)):
         clean &= good; times += t; waves.append(wave); checks += n
-        print("  %s %d: wave %d, score %x00%s" % (name, seed, wave, score, "" if good else "  WRONG: %s" % errors), flush=True)
+        print("  %s %d: %s %d, score %x00%s%s" % (name, seed, "task" if won else "wave", wave, score, ", won" if won and won[0] else "", "" if good else "  WRONG: %s" % errors), flush=True); wins.append((wave, bool(won and won[0])))
     print("  " + rate(times)); expect("%s: no errors in %d pictures" % (name, checks), clean)
-    return waves, times
+    return wins if name == "campaign" else waves, times
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "rom"]
+    args = sys.argv[1:]
     if not args:
-        runs = [subprocess.Popen([sys.executable, __file__, t] + ["rom"] * ROM, stdout=subprocess.PIPE, text=True) for t in ("math", "hills", "cover", "rules", "random", "bot")]
-        codes = []
-        for p in runs: out, _ = p.communicate(); print(out); codes.append(p.returncode)
-        print("All tests passed" if not any(codes) else "SOME TESTS FAILED"); sys.exit(any(codes))
+        names = ["rules", "missions", "campaign", "bot", "random", "cover", "hills", "math"]; results = {}
+        def work():
+            while names:
+                n = names.pop(0); p = subprocess.run([sys.executable, __file__, n], capture_output=True, text=True); print(p.stdout + p.stderr, flush=True); results[n] = p.returncode
+        both = [threading.Thread(target=work) for _ in range(2)]; [b.start() for b in both]; [b.join() for b in both]
+        bad = [n for n in results if results[n]]; print("All tests passed" if not bad else "FAILED: " + ", ".join(bad)); sys.exit(bool(bad))
     seeds = int(args[1]) if len(args) > 1 else 6
     if args[0] == "rules": rules()
+    elif args[0] == "missions": missions()
     else:
-        with ProcessPoolExecutor(2) as pool:
+        with ProcessPoolExecutor(1) as pool:
             if args[0] == "math": maths(pool)
             elif args[0] == "hills": hills(pool)
             elif args[0] == "cover": cover(pool)
             elif args[0] == "random": play(pool, "random", play_random, seeds)
+            elif args[0] == "campaign":
+                wins, times = play(pool, "campaign", play_mission, int(args[1]) if len(args) > 1 else 20)
+                expect("the bot wins more than half of the tasks", 2 * sum(w for _, w in wins) > len(wins)); expect("... and both times the first two", all(w for k, w in wins if k < 3))
+                expect("at least 17 pictures per second on average", 50 * len(times) / sum(times) >= 17)
             elif args[0] == "bot":
                 waves, times = play(pool, "bot", play_bot, seeds)
                 expect("the bot gets to wave 4 or further", sorted(waves)[len(waves) // 2] >= 4)

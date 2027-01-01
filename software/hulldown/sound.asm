@@ -5,19 +5,24 @@
 ; aims.  The beep gets higher if it is on the right, and lower on the left.  It is high if it is
 ; ahead, and low behind.
 
-SFX_DUST:           equ 1           ; More important ones come later.
-SFX_ENEMY_SHOT:     equ 2
-SFX_SHOT:           equ 3
-SFX_WAVE:           equ 4
-SFX_CLANG:          equ 5
-SFX_CLEAR:          equ 6
-SFX_HIT:            equ 7
-SFX_BOOM:           equ 8
+SFX_SCAN:           equ 1
+SFX_DUST:           equ 2           ; More important ones come later.
+SFX_ENEMY_SHOT:     equ 3
+SFX_SHOT:           equ 4
+SFX_WAVE:           equ 5
+SFX_CLANG:          equ 6
+SFX_CLEAR:          equ 7
+SFX_HIT:            equ 8
+SFX_BOOM:           equ 9
 
 sfx_table:
-    dw sfx_dust, sfx_enemy_shot, sfx_shot, sfx_wave, sfx_clang, sfx_clear, sfx_hit, sfx_boom
+    dw sfx_scan, sfx_dust, sfx_enemy_shot, sfx_shot, sfx_wave, sfx_clang, sfx_clear, sfx_hit, sfx_boom
 
 ; Parts of an effect: frames, noise mask, timer count, change per frame.  0 = end.
+sfx_scan:
+    db 3, 0
+    dw 1100, 0
+    db 0
 sfx_dust:
     db 7, $1F
     dw 9000, 1200

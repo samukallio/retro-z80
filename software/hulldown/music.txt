@@ -14,3 +14,20 @@ bass D2 D2 | A1 D2 | D2 C2 | A1 A1 | A#1 F2 | C2 D2 | A1 A1 | D2 D2
 @song over once
 lead D4:4 C4:2 A#3 | A3:4 F3:2 E3 | D3:8
 bass D2 A1 D2
+
+; Briefing: quiet, and a little nervous.
+@song brief
+lead D4:4 .:2 D4 | F4:4 E4 | D4:4 .:2 A3 | C4:8 | D4:4 .:2 D4 | G4:4 F4 | E4:6 F4:2 | D4:8
+lead A4:4 .:2 A4 | A#4:4 A4 | G4:4 .:2 D4 | F4:8 | E4:4 .:2 E4 | G4:4 C#4 | D4:8 | .:8
+bass D2 D2 | D2 A1 | A#1 A#1 | C2 D2 | F2 F2 | G1 A#1 | A1 A1 | D2 D2
+
+; A mission is over.
+@song won once
+lead A4:2 A4 D5:4 | C#5:2 D5 F#5:4 | E5:2 D5 E5 F#5 | D5:8
+bass D2 D2 A1 D2
+
+; The end of the campaign.
+@song end
+lead D4:4 F#4 | A4:6 B4:2 | A4:4 F#4 | D4:8 | G4:4 B4 | D5:6 C#5:2 | B4:4 G4 | A4:8
+lead F#4:4 A4 | D5:6 E5:2 | F#5:4 D5 | B4:8 | G4:4 B4 | A4:6 G4:2 | F#4:4 E4 | D4:8
+bass D2 D2 | D2 D2 | G1 G1 | E2 A1 | D2 D2 | B1 B1 | G1 A1 | D2 D2

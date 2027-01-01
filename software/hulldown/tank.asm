@@ -4,6 +4,7 @@
 
 E_STATE:            equ 0           ; What it does, see game.asm.  0 = none
 E_LIFT:             equ 1           ; Flight of the turret, when it is destroyed.
+E_AT_SITE:          equ E_LIFT      ; Before that: not 0 = it aims at the building, not at the player.
 E_X:                equ 2
 E_Z:                equ 4
 E_HEADING:          equ 6           ; Like cam_heading.
@@ -310,7 +311,7 @@ is_covered:
     ld a, (POINTS + P_CODE)
     or a
     ret nz                          ; Carry is 0.
-    ld hl, 720
+    ld hl, 1000
     ld de, (obj_z)
     call ratio                      ; Columns on both sides, more than enough.
     ld b, a
@@ -357,6 +358,8 @@ _visible:
 AIM_COLUMNS:        equ 10          ; As far from its side as this.
 
 find_target:
+    bit FLAG_FRIEND, (iy + KIND_FLAGS)
+    ret nz
     ld a, (aim_state)               ; A nearer one.
     or a
     ret nz
@@ -426,6 +429,8 @@ _none:
 ;
 ; It does not stand on the ground, so it must not cover anything.
 draw_barrel:
+    bit FLAG_UNARMED, (iy + KIND_FLAGS)
+    ret nz
     ld hl, (obj_x)
     ld de, (box_x + 2)
     add hl, de
@@ -446,6 +451,8 @@ draw_barrel:
     sbc hl, de
     ld (POINTS + 2), hl
     ld (POINTS + 18), hl
+; A line from point 0 to point 1, if both are in the window, that does not cover anything.
+free_line:
     ld hl, POINTS
     call vertex
     ld hl, POINTS + 16
@@ -461,6 +468,64 @@ draw_barrel:
     ld a, $01
     call edge
     jp restore_tops
+
+; The mast of the building at IX, with a bar near its top.
+MAST_BAR:           equ 260         ; Half of its length,
+MAST_ABOVE:         equ 400         ; and what is above it.
+
+draw_mast:
+    ld hl, (obj_x)
+    ld (POINTS), hl
+    ld (POINTS + 16), hl
+    ld hl, (obj_z)
+    ld (POINTS + 4), hl
+    ld (POINTS + 20), hl
+    ld a, (iy + KIND_TOP)
+    call _height
+    ld (POINTS + 2), hl
+    ex de, hl
+    ld l, (iy + KIND_MAST)
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, de
+    ld (POINTS + 18), hl
+    push hl
+    ld a, P_NEW
+    ld (POINTS + P_CODE), a
+    ld (POINTS + 16 + P_CODE), a
+    ld a, $01
+    call edge
+    pop hl
+    ld de, -MAST_ABOVE
+    add hl, de
+    ld (POINTS + 2), hl
+    ld (POINTS + 18), hl
+    ld hl, (obj_x)
+    ld de, MAST_BAR
+    push hl
+    add hl, de
+    ld (POINTS + 16), hl
+    pop hl
+    or a
+    sbc hl, de
+    ld (POINTS), hl
+    jp free_line
+_height:
+    ; HL = height of A * 4 above the ground, from the camera
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    ld e, (ix + E_GROUND)
+    ld d, (ix + E_GROUND + 1)
+    add hl, de
+    ld de, (cam_y)
+    or a
+    sbc hl, de
+    ret
 
 ; IY = the properties of the tank at IX.  Keeps everything else.
 get_kind:
@@ -495,8 +560,9 @@ draw_tank:
 _flat:
     call get_kind
     ; Far away, the hill in front of it may not have all its lines, so that TOPS is not enough.
+    ld hl, far_tanks
     ld a, (ix + E_FAR)
-    cp HILL_FAR / 128 - 2
+    cp (hl)
     jr c, _near
     ld l, (ix + E_COVER)
     ld h, (ix + E_COVER + 1)
@@ -505,6 +571,14 @@ _flat:
     sbc hl, de
     ret p                           ; The camera is below what it can see.
 _near:
+    call _body
+    ; What the mast covers does not matter, but it has to come after the building.
+    ld ix, (tank_ptr)
+    call get_kind
+    bit FLAG_MAST, (iy + KIND_FLAGS)
+    ret z
+    jp draw_mast
+_body:
     call is_covered
     ret c
     call z, find_target

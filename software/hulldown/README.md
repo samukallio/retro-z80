@@ -1,19 +1,19 @@
 # Hull Down
 
-![Gameplay](hulldown.png)
+![Gameplay](hulldown.png) ![Briefing](briefing.png)
 
 A tank duel in wireframe 3D for the Retro-Z80. The hills decide it: stop just behind a ridge,
-where only your turret can be seen, fire, and go back to reload.
+where only your turret can be seen, fire, and go back to reload. There is a campaign of ten tasks, and
+a mode with endless waves of tanks.
 
 ## Playing
 
-`hulldown.bin` is a finished 8K ROM image for the EEPROM. The emulator takes it as an argument:
+`hulldown.bin` is a finished ROM image. It needs a 32K ROM, which means a Rev B board, or a Rev A board modified
+for it. The emulator takes the image as an argument:
 
 ```
 emulator.exe hulldown.bin
 ```
-
-After a reset, it takes 6 seconds to unpack. A line shows the progress.
 
 | Controller | Emulator | |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ After a reset, it takes 6 seconds to unpack. A line shows the progress.
 | A | Space | Fire |
 | B | Enter | Aim: twice the magnification, and slower turning |
 | Start | P | Pause. In the pause, B ends the game |
+| Select | Backspace | Map of the valley, with the goal and the guns |
 
 The gun finds the range itself. Turn until the frame appears around the sight, which means that it points
 at a tank. A shell takes time to arrive, so aim ahead of tanks that move.
@@ -35,6 +36,22 @@ until it fires. They are high for a gun ahead and low for one behind, rise for t
 the left. The radar shows enemies and hills around you, with ahead at the top and your field of view as
 two dotted lines.
 
+### Campaign
+
+Every task starts with a briefing and a map. Its goal is a cross that blinks on the radar, also if it is far
+away. If you fail, you can try the same task again. The title lets you start at any task that
+you have reached, with left and right.
+
+| Task | |
+| --- | --- |
+| 1 First Light, 5 The Gun Line, 6 White Morning | Destroy all enemies. Guns stand on ridges and cannot move. In fog, nobody sees farther than 48 m |
+| 2 The Road, 8 Last Convoy | Trucks drive along a road. Only one may get away |
+| 3 Relay Station, 9 No Step Back | The enemies attack a radio station. They shoot at it whenever they cannot see you |
+| 4 Open Eyes | Stop next to three masts, one after the other, while more and more tanks come |
+| 7 The Depot, 10 Headquarters | Find a building and destroy it. Its guards never end |
+
+### Endless waves
+
 | Enemy | From wave | Hits on the hull | Points | |
 | --- | --- | --- | --- | --- |
 | Tank | 1 | 2 | 200 | Goes from hill to hill, comes out to fire, and goes back |
@@ -44,8 +61,8 @@ two dotted lines.
 
 Each wave has one more enemy, up to 6, and at most 2 of them are there at once, or 3 from wave 6 on. They
 aim faster in every wave, and from wave 4 on they aim ahead of you. After a wave, you get 100 points for
-every part of the armour that is left, and 3 parts back. The best score survives a reset, but not
-switching off.
+every part of the armour that is left, and 3 parts back. The best score and the last task of the campaign
+survive a reset, but not switching off.
 
 ## Building
 
@@ -53,9 +70,8 @@ switching off.
 python tools/build.py
 ```
 
-This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
-It uses `rom.py` from the [library](../library/), but its own compressor. Only 17 bytes of the ROM are
-free, and 1.7K of the RAM for the program. The order of the source files matters for that.
+This needs Python 3, and Pasmo, either in the path or in the environment variable `PASMO`. It uses
+`rom.py` from the [library](../library/). The program in the RAM has 4.3K left, and the upper ROM 8.6K.
 
 | File | Contents |
 | --- | --- |
@@ -64,17 +80,25 @@ free, and 1.7K of the RAM for the program. The order of the source files matters
 | `scene.asm` | Ground, hills, mountains, shells and explosions |
 | `tank.asm` | Drawing tanks, and the gun of the player |
 | `game.asm` | Driving, enemies, shots and hits |
-| `hud.asm` | Instruments, radar, messages |
-| `menus.asm` | Title, waves, end of a game |
+| `radar.asm` | Radar |
+| `boot.asm` | Start: copies the program to the RAM, and makes the tables |
+| `mission.asm` | Campaign: tasks, goals, briefing, map |
+| `hud.asm` | Text, instruments, messages |
+| `menus.asm` | Title, waves, end of a game, new enemies |
+| `kinds.asm` | Properties of the tanks and buildings |
 | `sound.asm` | Sound effects, engine, warning, music |
 | `gfx.txt`, `music.txt` | Tiles and songs as text |
 | `data.asm` | Generated from the two files above and the system font |
-| `loader.asm` | Unpacks the game after a reset, without reading the RAM below $4000 |
+
+**Memory.** The program is assembled in one piece, with the addresses that it has in the computer. The
+lower 16K of the ROM has the parts that must be fast. After a reset, `boot.asm` copies them to the RAM at the
+same addresses, so the game starts at once. Everything from `boot.asm` on in the table stays in the upper 16K,
+where every access takes one cycle more.
 
 ## How the picture is made
 
 The window has 256 x 128 pixels. A new picture takes 2 or 3 frames, about 18 per second. In heavy fights
-it can take 4, and now and then 5 or 6. The game itself always runs at 50 steps per second, and makes up
+and near buildings it can take 4, and now and then 5 or 6. The game itself always runs at 50 steps per second, and makes up
 for slow pictures, so that the speed of everything stays the same.
 
 **Points.** Everything is turned around the camera with 16-bit numbers. The units differ between the
@@ -105,9 +129,8 @@ ones, and never touches the rest. If that is too much for one vertical blank, it
 draws the new lines in the first one, and erases the old ones in the next. Both are visible for one frame
 then, but there is never a part missing.
 
-**Size.** The game is almost 12K. The compressor, `tools/squeeze.py`, combines repeated strings with
-an adaptive arithmetic code (rANS). This saves about 300 bytes compared with the one in the library, but it
-is slow to unpack.
+**Buildings.** They are drawn like tanks that do not move, with a mast. So the rules for cover and for hidden lines
+are the same for them.
 
 ## Testing
 
@@ -116,14 +139,15 @@ which needs Clang and NumPy. In every frame, it also compares the VRAM with the 
 there, and counts stray memory accesses.
 
 ```
-python tools/test.py                  # Everything, in less than a minute
+python tools/test.py                  # Everything, in two minutes
 python tools/test.py math             # Projection and clipping, compared with exact results
 python tools/test.py hills            # No missing lines in hills and mountains, from random places
 python tools/test.py cover            # Tanks behind hills are not visible, also where the lines of a hill end
 python tools/test.py rules            # Driving, cover, shots and enemies, in prepared situations
+python tools/test.py missions         # The same for the goals of the campaign, the map and the briefings
 python tools/test.py random 6         # 6 games of 3 minutes with random buttons
-python tools/test.py bot 6            # 6 games of a simple player, and the picture rate
-python tools/test.py rules rom        # Use the finished ROM image. "math" always uses the unpacked game
+python tools/test.py bot 6            # 6 games of a simple player in the waves, and the picture rate
+python tools/test.py campaign 20      # The simple player in every task, twice
 ```
 
-`python tools/build.py quick` skips the compression, which is enough for the tests without `rom`.
+All of them use the finished ROM image.

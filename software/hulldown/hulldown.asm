@@ -11,6 +11,7 @@ INPUT_DATA_PORT:    equ $04
 CONTROL_PORT:       equ $08
 TIMER_PORT:         equ $0C
 TIMER_CONTROL_PORT: equ $0F
+ROM_PORT:           equ $1C
 
 BTN_LEFT:           equ 0
 BTN_RIGHT:          equ 1
@@ -25,7 +26,8 @@ BUTTONS_GO:         equ $05         ; Mask: A and Start, as new_presses returns 
 
 ; --- Memory map --------------------------------------------------------------
 ;
-; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
+; The ROM has 32K.  After a reset, boot copies its lower half to the RAM at the same addresses, and then
+; replaces it with the RAM.  The upper half is always at UPPER_ROM.
 ;
 ; The picture is drawn in two buffers in turn.  Each has the layout of the first rows of the
 ; VRAM, so that setting bit 15 of an address leads to the same byte of the VRAM.  The rest of
@@ -34,12 +36,15 @@ BUTTONS_GO:         equ $05         ; Mask: A and Start, as new_presses returns 
 CODE_LIMIT:         equ $3400
 SQUARES:            equ $3400       ; 1K, see make_squares.
 VARS:               equ $3800
-RECORD:             equ $3E00       ; The best score survives a reset: the loader keeps it.
+RECORD:             equ $3E00       ; The best score and the last task survive a reset: boot.asm keeps them.
 best:               equ RECORD
 best_check:         equ RECORD + 2
+reached:            equ RECORD + 4      ; The last mission that can be chosen,
+reached_check:      equ RECORD + 5      ; and the same, inverted.
 STACK_TOP:          equ $3FC0       ; The interrupt handler needs the rest, see begin_picture.
 PICTURE0:           equ $4000
 PICTURE1:           equ $6000
+UPPER_ROM:          equ $8000
 VRAM:               equ $C000
 
 ; Two pages of each buffer have no picture: the row at the top, and the one below the window.
@@ -55,6 +60,7 @@ VIEW_ROW:           equ 232         ; The screen starts with empty rows from the
 
 HILLS:              equ 16
 ENEMIES:            equ 3
+OBJECTS:            equ ENEMIES + 1 ; One more for the building of a mission.
 E_SIZE:             equ 34
 SHELLS:             equ 5
 S_SIZE:             equ 16
@@ -141,6 +147,7 @@ speed:              equ player + E_SPEED
 armour:             equ player + E_HEALTH
 reload:             equ player + E_RELOAD       ; Steps until the gun is loaded.
 enemies:            ds ENEMIES * E_SIZE
+site:               ds E_SIZE       ; The building of the mission, with the same layout.
 shells:             ds SHELLS * S_SIZE
 bursts:             ds BURSTS * B_SIZE
 zoom:               ds 1            ; 1 = everything looks twice as large.
@@ -168,6 +175,29 @@ aim_row:            ds 1            ; Where the gun of the player points, and at
 aim_state:          ds 1            ; 1 = it is close to a tank, 2 = a tank.
 warning:            ds 1            ; Direction of an enemy that is aiming, 255 = none.
 to_come:            ds 1            ; Enemies of this wave that are not here yet.
+most:               ds 1            ; How many can be here at the same time.
+
+; The mission, see mission.asm.
+mission:            ds 1            ; Its number, 0 = endless waves.
+mission_ptr:        ds 2
+mission_score:      ds 2            ; The score at its start.
+goal:               ds 1            ; See GOAL_*.
+goal_done:          ds 1            ; Posts or trucks
+goal_max:           ds 1
+siege:              ds 1            ; Not 0 = the enemies want to destroy the building.
+guard:              ds 1            ; Not 0 = they stay near the building.
+endless:            ds 1            ; Not 0 = there are always more enemies.
+spawn_next:         ds 2            ; The next one on the list.
+spawn_hill:         ds 1
+scan_time:          ds 1
+choice:             ds 1            ; In the title: 0 = campaign, 1 = waves.
+fog:                ds 1
+sight:              ds 1            ; How far tanks can see, in units of 256.
+hill_far:           ds 1            ; High byte of HILL_FAR.
+far_tanks:          ds 1            ; From this distance on, the lines of the hills are not enough to hide tanks.
+old_input:          ds 1
+static:             ds 1            ; Not 0 = the screen does not show a picture.
+mission_guns:       ds 1            ; Are there any on the map?
 
 ; What the screen shows.
 hud_shown:
@@ -176,6 +206,7 @@ shown_wave:         ds 1
 shown_bars:         ds 3
 shown_cover:        ds 1
 shown_warning:      ds 1
+shown_goal:         ds 1
 HUD_SHOWN:          equ $ - hud_shown
 queue_head:         ds 1            ; Offsets in QUEUE: the next free entry, and the next one to draw.
 queue_tail:         ds 1
@@ -195,8 +226,6 @@ burst_size:         ds 1
 kept:               ds 2            ; For keep_tops.
 kept_length:        ds 2
 radar_steps:        ds 2
-radar_x:            ds 1
-radar_y:            ds 1
 
 ; Sound.
 demo:               ds 1            ; The title: no sound effects, and nobody is playing.
@@ -216,7 +245,7 @@ sfx_change:         ds 2
 sfx_noise:          ds 1
 control:            ds 1
 engine_period:      ds 1            ; High byte of the timer count, 0 = off.
-warn_direction:     ds 1            ; The same as warning.
+warn_direction:     db 255          ; The same as warning.  Not 0, for boot.
 warn_time:          ds 1
 warn_frame:         ds 1
 far_limit:          ds 1            ; $80 minus the high byte of the largest Z of a point, 0 = no limit.
@@ -231,7 +260,7 @@ endif
 
 org $0000
 
-    ld sp, STACK_TOP
+    ld sp, $8000                    ; See boot.
     jp boot
 
     ds 8 - $
@@ -408,46 +437,6 @@ QUEUE_TIME:         equ 40          ; Characters per vertical blank.
 
 include "../library/read_input.asm"
 
-boot:
-    ; Silence the timer, and select square waves.
-    xor a
-    out (CONTROL_PORT), a
-    ld a, $36
-    out (TIMER_CONTROL_PORT), a
-    ld a, $76
-    out (TIMER_CONTROL_PORT), a
-    ld a, $B6
-    out (TIMER_CONTROL_PORT), a
-    ld a, r
-    ld l, a
-    ld h, $5A
-    ld (seed), hl
-    ; The record is still there after a reset.
-    ld hl, (best)
-    ld de, (best_check)
-    add hl, de
-    ld de, $A55A
-    or a
-    sbc hl, de
-    jr z, _record
-    ld hl, 0
-    ld (best), hl
-_record:
-    call make_squares
-    call make_sines
-    ld hl, PICTURE0
-    ld de, PICTURE0 + 1
-    ld bc, $3FFF
-    ld (hl), l
-    ldir
-    ld hl, PICTURE1                 ; Empty logs: the address after their ends.
-    ld (logs), hl
-    ld hl, $8000
-    ld (logs + 2), hl
-    ld a, PICTURE1 / 256
-    ld (picture), a
-    jp title
-
 ; --- Pictures ----------------------------------------------------------------
 
 ; HL = address in logs for the picture that is being drawn.
@@ -584,20 +573,36 @@ add_hl_a:
     inc h
     ret
 
-; They are in the order that can be packed best.
 include "engine.asm"
-include "sound.asm"
 include "scene.asm"
-include "game.asm"
-include "hud.asm"
-include "menus.asm"
 include "tank.asm"
+include "radar.asm"
+include "game.asm"
 include "../library/random.asm"
 include "../library/count_down.asm"
-include "data.asm"
 
 code_end:
 
 if $ > CODE_LIMIT
     .error "The game is too large"
+endif
+
+; --- Upper ROM ---------------------------------------------------------------
+;
+; What does not need speed: every access to the ROM takes one cycle more.
+
+org UPPER_ROM
+
+include "boot.asm"
+include "sound.asm"
+include "hud.asm"
+include "menus.asm"
+include "mission.asm"
+include "kinds.asm"
+include "data.asm"
+
+upper_end:
+
+if $ > VRAM
+    .error "The upper ROM is full"
 endif

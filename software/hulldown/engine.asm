@@ -42,67 +42,6 @@ mul8:
     MUL8
     ret
 
-; Fill the table: N * N / 4 for 0 to 511, with the high bytes 512 bytes after the low ones.
-make_squares:
-    ld hl, SQUARES
-    ld de, 0                        ; The square,
-    ld bc, 1                        ; and N + 1.
-_next:
-    ld (hl), e
-    set 1, h
-    ld (hl), d
-    res 1, h
-    inc hl
-    push hl
-    ld h, b
-    ld l, c
-    srl h
-    rr l
-    add hl, de
-    ex de, hl
-    pop hl
-    inc bc
-    bit 1, b
-    jr z, _next
-    ret
-
-; Fill the table of the sines by turning a vector: every step adds a part of one coordinate to
-; the other one.
-SINE_STEP:          equ 1609
-COS_START:          equ 65527       ; Half a step ahead of the sine, less the rounding errors.
-make_sines:
-    ld iy, sines
-    ld hl, 0
-    ld de, COS_START
-    ld b, 65
-_next:
-    push bc
-    ld (iy + 0), l
-    ld (iy + 1), h
-    inc iy
-    inc iy
-    push de
-    push hl
-    ld hl, SINE_STEP
-    call multiply_unsigned
-    pop de
-    add hl, de
-    ex (sp), hl
-    pop de
-    push de
-    push hl
-    ld hl, SINE_STEP
-    call multiply_unsigned
-    ex de, hl
-    pop hl
-    or a
-    sbc hl, de
-    ex de, hl
-    pop hl
-    pop bc
-    djnz _next
-    ret
-
 ; HL = HL * factor, where DE points to the factor: a fraction of 65536 (2 bytes), and the sign
 ; in bit 7 of the third byte.  HL has a sign as well.  Changes everything except for IY.
 multiply:

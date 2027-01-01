@@ -2,6 +2,8 @@
 
 RANGE:              equ 20000       ; Hills are on the radar up to here, in both directions, and tanks shoot.
 HILL_FAR:           equ 6656        ; The lines of hills end here, in units of Z: 83 m.
+FOG_FAR:            equ 3584        ; The same in fog: 45 m.
+FOG_SIGHT:          equ 30          ; Tanks are visible up to here in fog, in units of 256: 48 m.
 
 ; Hills are roofs on a rectangle, with the same slope of 1:4 on all sides.
 H_LENGTH:           equ 0           ; Half of the length and width, in units of 32.
@@ -87,7 +89,7 @@ for_hills:
     jr for_each
 for_enemies:
     ld ix, enemies
-    ld b, ENEMIES
+    ld b, OBJECTS
     ld de, E_SIZE
     jr for_each
 for_shells:
@@ -320,6 +322,16 @@ beside:
 ; Put the tank at IX on the list if it may be visible.
 find_tank:
     call get_kind
+    ld a, (ix + E_STATE)
+    cp ST_SITE
+    call z, radar_site
+    ld a, (fog)
+    or a
+    jr z, _clear
+    ld a, (ix + E_FAR)
+    cp FOG_SIGHT
+    ret nc
+_clear:
     call near_offset
     push ix
     call to_camera
@@ -417,12 +429,15 @@ draw_hill:
 draw_edges_of_hill:
     ld (hill_lines), a
     ld (hill_ptr), ix
+    ld a, (hill_far)
+    ld c, a
     ld a, (zoom)
     or a
-    ld a, $80 - HILL_FAR / 256
     jr z, _far
-    ld a, $80 - HILL_FAR / 512
+    srl c
 _far:
+    ld a, $80
+    sub c
     ld (far_limit), a
     ; Its height
     ld l, (ix + H_WIDTH)
@@ -996,6 +1011,9 @@ SKY_STEP:           equ 27          ; Columns from one to the next.
 SKY_HALF:           equ 128 * 1024 / SKY_STEP       ; Half of the window, as an angle.
 
 draw_skyline:
+    ld a, (fog)
+    or a
+    ret nz
     ld hl, (cam_heading)
     ld de, -SKY_HALF
     ld b, SKY_STEP

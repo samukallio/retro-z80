@@ -7,7 +7,23 @@
 print_char:
     push hl
     push de
-    ld e, a
+    sub $20
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld de, font_data
+    add hl, de
+    call print_tile
+    pop de
+    pop hl
+    ret
+
+; The same for the 8 bytes at HL.  Keeps DE.
+print_tile:
+    push de
+    ex de, hl
 _wait:
     ld a, (queue_head)
     ld l, a
@@ -17,45 +33,29 @@ _wait:
     cp h
     jr z, _wait
     ld h, QUEUE / 256
-    push hl
     ; Address in the VRAM
     ld a, b
     rrca
     rrca
     rrca
-    ld d, a
+    push af
     and $E0
     or c
     ld (hl), a
     inc l
-    ld a, d
+    pop af
     and $1F
     or VRAM / 256
     ld (hl), a
     inc l
-    ; Address in the font
-    push hl
-    ld a, e
-    sub $20
-    ld l, a
-    ld h, 0
-    add hl, hl
-    add hl, hl
-    add hl, hl
-    ld de, font_data
-    add hl, de
-    ex de, hl
-    pop hl
     ld (hl), e
     inc l
     ld (hl), d
-    pop hl
+    inc l
     ld a, l
-    add a, 4
     ld (queue_head), a
     inc c
     pop de
-    pop hl
     ret
 
 ; Print the text at DE, up to the 0, at row B, byte column C.
@@ -156,6 +156,7 @@ PANEL_ROW:          equ 146
 LEFT_COLUMN:        equ 1
 RIGHT_COLUMN:       equ 22
 BAR_ROWS:           equ 20          ; From one bar to the next.
+GOAL_ROW:           equ PANEL_ROW + BAR_ROWS
 
 TILE_FULL:          equ $60
 TILE_EMPTY:         equ $61
@@ -164,6 +165,7 @@ TILE_EMPTY:         equ $61
 text_top:
     db "WAVE ", 0
     db "BEST ", 0
+text_labels:
     db "ARMOUR", 0
     db "GUN", 0
     db "ENEMIES", 0
@@ -208,12 +210,31 @@ _frame:
     add hl, de
     djnz _frame
     ld c, 7
+    ld a, (mission)
+    or a
+    jr nz, _mission
     ld de, text_top
     call print
     ld c, 21
     call print                      ; text_best, and so on
     ld hl, best
     call print_score
+    jr _labels
+_mission:
+    ld de, text_task
+    call print
+    ld a, (fog)
+    or a
+    ld c, 29
+    ld de, text_fog
+    call nz, print
+    ld a, (goal)
+    ld de, text_goals
+    call find_text
+    ld bc, GOAL_ROW * 256 + RIGHT_COLUMN
+    call print
+    ld de, text_labels
+_labels:
     ld b, PANEL_ROW
 _label:
     ld c, LEFT_COLUMN
@@ -243,6 +264,9 @@ _enemy:
     jr nc, _hidden
     ld c, a
 _hidden:
+    ld a, (ix + E_AT_SITE)
+    or a
+    jr nz, _next
     ld a, (ix + E_AIM)
     or a
     jr z, _next
@@ -315,6 +339,9 @@ _bars:
     ld bc, 256 * (PANEL_ROW + 9) + RIGHT_COLUMN
     call _changed
     call nz, _cover
+    ld a, (goal)
+    or a
+    call nz, _goal
     ; Messages
     ld a, (message_time)
     or a
@@ -355,6 +382,54 @@ _draw:
     call print_char
     dec e
     jr nz, _tile
+    ret
+
+_goal:
+    ; The building, or what has been counted
+    ld b, a
+    ld a, (site + E_HEALTH)
+    dec b                           ; GOAL_DEFEND
+    jr z, _station
+    dec b                           ; GOAL_CONVOY
+    jr z, _number
+    dec b                           ; GOAL_SCOUT
+    jr z, _number
+    ld b, a
+    ld a, (site + E_KIND)
+    cp kind_depot & 255
+    ld a, b
+    jr nz, _station
+    inc a                           ; The depot has 16 parts,
+    srl a
+    jr _health
+_station:                           ; and the others 24.
+    add a, 2
+    ld b, 255                       ; A / 3
+_third:
+    inc b
+    sub 3
+    jr nc, _third
+    ld a, b
+_health:
+    call _new_goal
+    ret z
+    jr _bar
+_number:
+    ld a, (goal_done)
+    call _new_goal
+    ret z
+    add a, '0'
+    call print_char
+    ld de, text_of
+    call print
+    ld a, (goal_max)
+    add a, '0'
+    jp print_char
+_new_goal:
+    ld hl, shown_goal
+    ld bc, 256 * (GOAL_ROW + 9) + RIGHT_COLUMN
+    cp (hl)
+    ld (hl), a
     ret
 
 _cover:
@@ -401,220 +476,3 @@ add_score:
     daa
     ld (hl), a
     ret
-
-; --- Radar -------------------------------------------------------------------
-;
-; The radar is a part of the picture, so it is drawn again every time.  Up is where the player
-; looks.  A pixel is 512 units of the world.
-
-RADAR_X:            equ 128
-RADAR_Y:            equ RADAR_ROW + RADAR_ROWS / 2 - WINDOW_ROW     ; Counted from the window.
-
-; A pixel at column D, row E of the radar, from -32 and -28 on.  Keeps BC and DE.
-radar_pixel:
-    push de
-    call _draw
-    pop de
-    ret
-_draw:
-    ld a, (demo)
-    or a
-    ret nz
-    ld a, d
-    add a, 32
-    cp 64
-    ret nc
-    add a, RADAR_X - 32
-    ld d, a
-    ld a, e
-    add a, RADAR_ROWS / 2
-    cp RADAR_ROWS
-    ret nc
-    add a, RADAR_Y - RADAR_ROWS / 2
-    ld e, a
-    call picture_address
-    ex de, hl
-    ld a, h
-    and 7
-    ld hl, bits
-    add a, l
-    ld l, a
-    ld a, (hl)
-    ex de, hl
-    jp put_pixels
-
-; D, E = column and row of obj_x, obj_z.
-radar_place:
-    ld hl, (obj_x)
-    ld d, h
-    sra d
-    ld hl, (obj_z)
-    ld a, (zoom)
-    or a
-    jr z, _wide
-    add hl, hl
-_wide:
-    ld a, h
-    neg
-    ld e, a
-    ret
-
-; The ridge of the hill at IX, which is at obj_x, obj_z.
-radar_hill:
-    call radar_place
-    ; Two pixels along the ridge
-    ld hl, (radar_steps)
-    ld a, (ix + H_ALONG_Z)
-    or a
-    jr z, _along_x
-    ld a, l
-    neg
-    ld l, h
-    ld h, a
-_along_x:
-    ld a, (ix + H_LENGTH)
-    sub (ix + H_WIDTH)
-    rrca
-    rrca
-    rrca
-    rrca
-    rrca
-    and 7
-    inc a                           ; Pixels on both sides of the centre
-    ld b, a
-    ld c, a
-    ; The first one, from the centre, in units of 1/16
-    xor a
-_first:
-    sub h
-    djnz _first
-    ld (radar_x), a
-    ld b, c
-    xor a
-_first_y:
-    sub l
-    djnz _first_y
-    ld (radar_y), a
-    ld a, c
-    add a, a
-    inc a
-    ld b, a
-_pixel:
-    push bc
-    push de
-    push hl
-    ld a, (radar_x)
-    call _round
-    add a, d
-    ld d, a
-    ld a, (radar_y)
-    call _round
-    add a, e
-    ld e, a
-    call radar_pixel
-    pop hl
-    ld a, (radar_x)
-    add a, h
-    ld (radar_x), a
-    ld a, (radar_y)
-    add a, l
-    ld (radar_y), a
-    pop de
-    pop bc
-    djnz _pixel
-    ret
-_round:
-    add a, 8
-    sra a
-    sra a
-    sra a
-    sra a
-    ret
-
-; The tank at IX.
-radar_tank:
-    ld a, (ix + E_STATE)
-    cp ST_DYING
-    ret z
-    ld a, (ix + E_AIM)
-    or a
-    jr nz, _flash
-    bit FLAG_SILENT, (iy + KIND_FLAGS)
-    jr z, _shown
-    ld a, (ix + E_SPEED)
-    or a
-    ret z
-    jr _shown
-_flash:                             ; While it aims.
-    ld a, (frame_count)
-    and 8
-    ret z
-_shown:
-    call radar_place
-    ; Those that are farther away are at the edge.
-    ld a, d
-    ld b, 30
-    call _limit
-    ld d, a
-    ld a, e
-    ld b, 26
-    call _limit
-    ld e, a
-    call radar_pixel
-    inc d
-    call radar_pixel
-    inc e
-    call radar_pixel
-    dec d
-    jp radar_pixel
-_limit:
-    ; Keep A between -B and B.
-    bit 7, a
-    jr nz, _negative
-    cp b
-    ret c
-    ld a, b
-    ret
-_negative:
-    add a, b
-    jr c, _inside
-    xor a
-_inside:
-    sub b
-    ret
-
-; What the window shows, and the steps for the ridges.
-radar_view:
-    ld hl, view_dots
-    ld b, VIEW_DOTS
-_dot:
-    push bc
-    ld d, (hl)
-    inc hl
-    ld e, (hl)
-    inc hl
-    push hl
-    call radar_pixel
-    pop hl
-    pop bc
-    djnz _dot
-    ld a, 8
-    ld de, cam_cos
-    call small_multiply
-    ld a, l
-    push af
-    ld a, 8
-    ld de, cam_sin
-    call small_multiply
-    pop af
-    ld h, a
-    ld a, l
-    neg
-    ld l, a
-    ld (radar_steps), hl
-    ret
-
-view_dots:
-    db 0, 0, 0, 1, -1, 1, 1, 1
-    db -4, -8, 4, -8, -7, -14, 7, -14, -10, -20, 10, -20, -13, -26, 13, -26
-VIEW_DOTS:          equ 12

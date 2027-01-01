@@ -25,7 +25,8 @@ ST_WAIT:            equ 2           ; Stays behind a ridge for E_TIMER.
 ST_PEEK:            equ 3           ; Creeps forward until it sees the player.
 ST_BACK:            equ 4           ; Backs down again.
 ST_STAND:           equ 5           ; Stands in the open.
-ST_DYING:           equ 6
+ST_SITE:            equ 6           ; A building.
+ST_DYING:           equ 7
 
 E_SPEED:            equ 16          ; Units per step, with a sign.
 E_HEALTH:           equ 17
@@ -59,19 +60,10 @@ KIND_SCORE:         equ 15          ; In hundreds.
 FLAG_COVER:         equ 0           ; Shoots from behind a ridge.
 FLAG_MOVING:        equ 1           ; Shoots while it drives.
 FLAG_SILENT:        equ 2           ; Not on the radar while it stands still.
-
-kind_tank:
-    db 120, 68, 110, 52, 44, 240, 200
-    db 30, 22, 3, 40, 70, 9, 1, 1, 2
-kind_scout:
-    db 92, 56, 80, 36, 32, 170, 150
-    db 46, 40, 1, 32, 75, 12, 2, 1, 1
-kind_heavy:
-    db 150, 86, 130, 70, 62, 250, 215
-    db 20, 14, 5, 55, 80, 8, 0, 2, 4
-kind_hunter:
-    db 132, 72, 90, 40, 54, 160, 140
-    db 24, 18, 2, 28, 100, 4, 5, 2, 3
+FLAG_UNARMED:       equ 3
+FLAG_FRIEND:        equ 4           ; The player cannot destroy it.
+FLAG_MAST:          equ 5
+KIND_MAST:          equ KIND_TURN   ; For buildings: height of the mast, in units of 16.
 
 ; --- Directions --------------------------------------------------------------
 
@@ -321,14 +313,16 @@ _add:
 ; HL = height up to which hills hide the player from the tank at IX.  It is -4096 if there is no
 ; hill in between.  Keeps IX and IY.
 cover:
+    call player_offset
+; The same for another target, where HL, DE is the way from there to the tank.
+cover_of:
+    ld (see_dx), hl
+    ld (see_dz), de
     push iy
     push ix
     call get_kind
     call gun_height
     ld (eye_y), hl
-    call player_offset
-    ld (see_dx), hl
-    ld (see_dz), de
     ld hl, -4096
     ld (see_cover), hl
     push ix
@@ -528,7 +522,11 @@ step:
     ld hl, shake
     call count_down
     ld hl, message_time
-    jp count_down
+    call count_down
+    ld a, (goal)
+    cp GOAL_SCOUT
+    jp z, step_scan
+    ret
 _burst:
     inc (ix + B_AGE)
     ld a, (ix + B_AGE)
@@ -688,6 +686,15 @@ step_enemy:
     ld a, (ix + E_STATE)
     cp ST_DYING
     jp z, enemy_dies
+    cp ST_SITE
+    jr nz, _tank
+    ld a, (step_count)              ; The player has to know what can be seen of it.
+    and 3
+    inc a
+    cp b
+    ret nz
+    jp look
+_tank:
     ; Timers, in every other step.
     ld a, (step_count)
     rra
@@ -791,6 +798,8 @@ _moves:
     call target_offset
     call are_close
     ret nc
+    bit FLAG_UNARMED, (iy + KIND_FLAGS)
+    jp nz, truck_escapes
     bit FLAG_COVER, (iy + KIND_FLAGS)
     jp z, new_place
     ld a, (ix + E_SLOPE)
@@ -877,6 +886,7 @@ target_offset:
 
 ; Where is the player, how much of the player can be seen, and where is the target?
 look:
+    ld (ix + E_AT_SITE), 0
     call player_offset
     call negate
     ex de, hl
@@ -889,29 +899,7 @@ look:
     ld (ix + E_BEARING + 1), h
     pop de
     pop hl
-    ; The distance: the longer side, and 3/8 of the other one.
-    call absolute
-    ex de, hl
-    call absolute
-    or a
-    sbc hl, de
-    add hl, de
-    jr nc, _ordered
-    ex de, hl
-_ordered:
-    srl d
-    rr e
-    srl d
-    rr e
-    add hl, de
-    srl d
-    rr e
-    add hl, de
-    ld a, h
-    bit 7, h
-    jr z, _near
-    ld a, 127
-_near:
+    call distance
     ld (ix + E_FAR), a
     ld a, (ix + E_STATE)
     cp ST_MOVE
@@ -924,8 +912,10 @@ _no_target:
     call cover
     ld (ix + E_COVER), l            ; For draw_tank, at any distance.
     ld (ix + E_COVER + 1), h
-    ld a, (ix + E_FAR)
-    cp RANGE / 256
+    ld a, (sight)
+    dec a
+    cp (ix + E_FAR)
+    ccf
     ld c, COVER_ALL
     jr nc, _class
     ; Compare it with the heights of the player.
@@ -945,6 +935,45 @@ _no_target:
     inc c
 _class:
     ld (ix + E_CLASS), c
+    bit FLAG_UNARMED, (iy + KIND_FLAGS)
+    jr nz, _unarmed
+    ld a, (siege)
+    or a
+    ret z
+    ld a, c
+    cp COVER_ALL
+    ret nz
+    jp look_at_site
+_unarmed:
+    ld a, (ix + E_HEADING)          ; What is on the truck does not turn.
+    ld (ix + E_BEARING), a
+    ld a, (ix + E_HEADING + 1)
+    ld (ix + E_BEARING + 1), a
+    ret
+
+; A = length of the vector HL, DE / 256, or 127: the longer side, and 3/8 of the other one.
+distance:
+    call absolute
+    ex de, hl
+    call absolute
+    or a
+    sbc hl, de
+    add hl, de
+    jr nc, _ordered
+    ex de, hl
+_ordered:
+    srl d
+    rr e
+    srl d
+    rr e
+    add hl, de
+    srl d
+    rr e
+    add hl, de
+    ld a, h
+    bit 7, h
+    ret z
+    ld a, 127
     ret
 
 ; HL = height of the gun of the tank at IX.
@@ -964,9 +993,15 @@ gunnery:
     ld a, (armour)
     or a
     jr z, _lost
+    bit FLAG_UNARMED, (iy + KIND_FLAGS)
+    jr nz, _lost
     ld a, (ix + E_CLASS)
     cp COVER_ALL
+    jr nz, _sees
+    ld a, (ix + E_AT_SITE)
+    or a
     jr z, _lost
+_sees:
     ld a, (ix + E_RELOAD)
     or a
     jr nz, _lost
@@ -1012,12 +1047,20 @@ _lost:
 _advance:
 ; Look for a new place for the tank at IX.
 new_place:
+    ld a, (iy + KIND_SPEED)         ; Guns stay where they are.
+    or a
+    ret z
     ld (ix + E_STATE), ST_MOVE
     ld (ix + E_TIMER), 255
+    bit FLAG_UNARMED, (iy + KIND_FLAGS)
+    ret nz                          ; Trucks stay on their way.
     call random
     and 1
     inc a
     ld (ix + E_SHOTS), a
+    ld a, (guard)
+    or a
+    jr nz, _circle
     bit FLAG_COVER, (iy + KIND_FLAGS)
     jr z, _circle
     ; The far side of a hill that is not too close to the player, and not too far away.
@@ -1034,16 +1077,14 @@ _try:
 _hill:
     jp behind_hill
 _circle:
-    ; A place near the player, up to 90 degrees further around.
+    ; A place near the player or the building, up to 90 degrees further around.
     push ix
     pop hl
     ld de, E_TX
     add hl, de
     push hl
     ex de, hl
-    ld hl, cam_x                    ; and cam_z
-    ld bc, 4
-    ldir
+    call target_place
     call random
     and 127
     add a, 64
@@ -1052,6 +1093,20 @@ _circle:
     pop hl
     ld d, 56
     jp go_far
+
+; Copy the position around which the enemies drive to DE: the building, or the player.
+target_place:
+    ld a, (guard)
+    or a
+; The same: Z = the player.
+copy_place:
+    ld hl, cam_x                    ; and cam_z
+    jr z, _player
+    ld hl, site + E_X
+_player:
+    ld bc, 4
+    ldir
+    ret
 
 ; DE = address of a random hill.
 random_hill:
@@ -1158,6 +1213,16 @@ times_8:
 enemy_shot:
     ; Steps that the shell takes: the distance / 320.
     ld b, (ix + E_FAR)
+    ld a, (ix + E_AT_SITE)
+    or a
+    jr z, _distance
+    push iy
+    ld iy, site
+    call object_offset
+    pop iy
+    call distance
+    ld b, a
+_distance:
     ld c, 205
     call mul8
     ld a, d
@@ -1167,10 +1232,12 @@ enemy_shot:
 _steps:
     ld (shot_steps), a
     ; Later in the game, they aim at the place where the player will be.
-    ld hl, cam_x                    ; and cam_z
     ld de, see_x
-    ld bc, 4
-    ldir
+    ld a, (ix + E_AT_SITE)
+    or a
+    call copy_place
+    jr nz, _no_lead
+    ld a, (shot_steps)
     ld e, a
     ld a, (wave)
     cp LEAD_WAVE
@@ -1216,6 +1283,10 @@ _no_lead:
     pop de
     add hl, de
     push hl
+    ld a, (ix + E_AT_SITE)
+    or a
+    ld hl, 300                      ; The building is always on flat ground.
+    jr nz, _height
     ; Height: a little below the middle of what can be seen of the player.
     ld hl, (player + E_GROUND)
     ld e, (ix + E_COVER)
@@ -1234,6 +1305,7 @@ _open:
     add hl, de
     srl h
     rr l
+_height:
     push hl
     call gun_height
     ex de, hl
@@ -1352,10 +1424,9 @@ _ground:
     jp play_sfx
 _in_the_air:
     bit 7, (ix + S_OWNER)
-    ld iy, player
-    jr z, _hit
+    jr z, _enemy_shell
     ld iy, enemies
-    ld b, ENEMIES
+    ld b, OBJECTS
 _enemy:
     push bc
     ld a, (iy + E_STATE)
@@ -1368,6 +1439,22 @@ _enemy:
     add iy, de
     djnz _enemy
     ret
+_enemy_shell:
+    ld iy, player
+    call _hit
+    ld a, (ix + S_LIFE)
+    or a
+    ret z
+    ld a, (siege)
+    or a
+    ret z
+    ld iy, site
+    ld a, (iy + E_STATE)
+    cp ST_SITE
+    ret nz
+    call shell_hits
+    ret nc
+    jp site_hit
 _hit:
     ; Has it hit the tank at IY?  Carry if it has.
     ld a, (iy + E_HEALTH)
@@ -1375,6 +1462,20 @@ _hit:
     ret z
     call shell_hits
     ret nc
+    push af
+    ld l, (iy + E_KIND)
+    ld h, (iy + E_KIND + 1)
+    ld de, KIND_FLAGS
+    add hl, de
+    bit FLAG_FRIEND, (hl)
+    jr z, _damage
+    pop af
+    ld a, BURST_HIT
+    call shell_ends
+    scf
+    ret
+_damage:
+    pop af
     rra
     ld a, (ix + S_OWNER)
     res 7, a

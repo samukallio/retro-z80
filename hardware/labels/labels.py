@@ -365,7 +365,7 @@ def perigee():
 CHROME = '<radialGradient id="chrome" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#c5cbdb"/><stop offset=".8" stop-color="#6b7396"/><stop offset="1" stop-color="#ffb02e"/></radialGradient>'
 
 LABELS = [("plumb", "Plumb Bob", plumb, "1", ""), ("shrike", "Shrike", shrike, "1", ""), ("tetris", "Tetris", tetris, "1-2", ""), ("pong", "Pong", pong, "1-2", ""),
-          ("fold", "Fold", fold, "1", ""), ("burrow", "Burrow", burrow, "2", ""), ("perigee", "Perigee", perigee, "1-4", CHROME)]
+          ("fold", "Fold", fold, "1", ""), ("burrow", "Burrow", burrow, "1-2", ""), ("perigee", "Perigee", perigee, "1-4", CHROME)]
 
 
 # --- Output ------------------------------------------------------------------

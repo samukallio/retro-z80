@@ -32,8 +32,13 @@ def graphics(game):
 
 def tool(game, name="gfx"):
     """A module from the tools of a game."""
-    spec = importlib.util.spec_from_file_location(f"{game}_{name}", SOFTWARE / game / "tools" / f"{name}.py")
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+    folder = SOFTWARE / game / "tools"
+    spec = importlib.util.spec_from_file_location(f"{game}_{name}", folder / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(folder))             # It may load others from the same folder.
+    try: spec.loader.exec_module(m)
+    finally: sys.path.remove(str(folder))
+    return m
 
 
 def big(a, k): return np.kron(a, np.ones((k, k), bool)).astype(bool)
@@ -305,7 +310,7 @@ def perigee(l):
     l.text("PERIGEE", 249, 80, 3, 1, anchor=1); l.text("PINBALL AROUND THE SUN", 249, 105, 1, 1, anchor=1)
 
 
-LABELS = [("plumb", plumb, "1"), ("shrike", shrike, "1"), ("tetris", tetris, "1-2"), ("pong", pong, "1-2"), ("fold", fold, "1"), ("burrow", burrow, "2"), ("perigee", perigee, "1-4")]
+LABELS = [("plumb", plumb, "1"), ("shrike", shrike, "1"), ("tetris", tetris, "1-2"), ("pong", pong, "1-2"), ("fold", fold, "1"), ("burrow", burrow, "1-2"), ("perigee", perigee, "1-4")]
 
 
 def svg(a):

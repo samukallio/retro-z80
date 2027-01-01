@@ -1,0 +1,16 @@
+; Songs for two voices.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> [once]
+;   lead <note>:<steps>     2, 4, 6 or 8 steps.  '.' = rest, and the steps stay the same until the
+;                           next ':'.
+;   bass <note>             One for every 8 steps.  sound.asm adds the rhythm.
+
+; Title: a slow march.
+@song title
+lead D4:6 A4:2 G4:4 F4 | E4:6 F4:2 D4:8 | D4:6 A4:2 C5:4 A#4 | A4:8 .:8
+lead D5:6 C5:2 A#4:4 A4 | G4:6 A4:2 F4:8 | E4:4 F4 G4 E4 | D4:8 .:8
+bass D2 D2 | A1 D2 | D2 C2 | A1 A1 | A#1 F2 | C2 D2 | A1 A1 | D2 D2
+
+@song over once
+lead D4:4 C4:2 A#3 | A3:4 F3:2 E3 | D3:8
+bass D2 A1 D2

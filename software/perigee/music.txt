@@ -24,3 +24,12 @@ chords E3m:4 E3m E3m E3m | C3 C3 C3 C3 | A3m A3m A3m A3m | B2 B2 B27 B27
 lead E4:2 G4 B4 E5:4 D5:2 B4 G4 E4:12
 bass E3:6 D3:4 B2 G2:2 E2:12
 chords E3m:6 D3:4 B2m:4 C3:2 E3m:12
+
+; The table with the black hole: slow and low, with a melody that circles around a few notes.
+@song horizon 8
+lead A3:6 C4:2 E4:8 | D#4:6 C4:2 A3:8 | F3:6 A3:2 C4:4 E4 | G#3:4 B3 E4:8
+lead A4:6 G4:2 E4:8 | C5:6 B4:2 A4:4 E4 | F4:4 E4 D4 C4 | B3:4 G#3 A3:8
+bass A1:3 A1 E2:2 A2:3 G2 E2:2 | A1:3 A1 D#2:2 A2:3 G2 D#2:2 | F1:3 F1 C2:2 F2:3 E2 C2:2 | E1:3 E1 B1:2 E2:3 D2 B1:2
+bass A1:3 A1 E2:2 A2:3 G2 E2:2 | A1:3 A1 E2:2 A2:3 C3 E2:2 | D2:3 D2 A1:2 D2:3 F2 A1:2 | E1:3 E1 B1:2 A1:3 A1 E1:2
+chords .:4 A3m . A3m | . A3dim . A3dim | . F3 . F3 | . E3 . E3
+chords . A3m . A3m | . A3m . C3 | . D3m . D3m | . E3 . A3m

@@ -11,7 +11,7 @@ MIRROR = 240                        # The playfield is symmetrical, except for t
 
 # Kinds, see physics.asm.
 CIRCLE, SENSOR, ONE_WAY = 1, 2, 32
-WALL, RUBBER, SLING, BUMPER, TARGET = (i << 2 for i in range(5))
+WALL, RUBBER, SLING, BUMPER, TARGET, _, OUTER = (i << 2 for i in range(7))
 
 # Events, see game.asm.  The right one of a pair has the next number.
 EV_BUMPER, EV_SLING, EV_TARGET, EV_LANE, EV_ORBIT, EV_INLANE, EV_OUTLANE, EV_HOLE = 1, 4, 6, 12, 15, 17, 19, 21
@@ -65,7 +65,7 @@ def chain(points, mirrored=True, kind=WALL, event=0): return kind, points, mirro
 bars = target_bars()
 symmetrical = [(TARGET, b, True, False, EV_TARGET + 2 * i, 1) for i, b in enumerate(bars)] + [
     chain(island), chain(hood), chain(hood_inside), chain(guide), chain(sling, kind=RUBBER),
-    chain(sling_front, kind=SLING, event=EV_SLING), chain(post), chain(wall),
+    chain(sling_front, kind=SLING, event=EV_SLING), chain(post), chain(wall, kind=OUTER),
     (CIRCLE, corners(island) + corners(hood) + [(120, 204), (109, 236)], True, False, 0, 0),
     (CIRCLE, corners(guide) + corners(sling + sling[:1]), True, False, 0, 0), (CIRCLE, corners(post), True, False, 0, 0),
     (CIRCLE | BUMPER, bumpers[:1], True, False, EV_BUMPER, 1), (CIRCLE | BUMPER, bumpers[1:], False, False, EV_BUMPER + 2, 0),
@@ -75,7 +75,7 @@ symmetrical = [(TARGET, b, True, False, EV_TARGET + 2 * i, 1) for i, b in enumer
     (SENSOR, [(27, 376), (41, 384)], True, False, EV_INLANE, 1),
     (SENSOR, [(9, 384), (21, 392)], True, False, EV_OUTLANE, 1),
     (SENSOR, [(110, 224), (130, 230)], False, False, EV_HOLE, 0)]
-others = [chain(top, False), chain(divider, False), chain(gate, False, ONE_WAY), (CIRCLE, corners(divider), False, False, 0, 0)]
+others = [chain(top, False, OUTER), chain(divider, False), chain(gate, False, ONE_WAY), (CIRCLE, corners(divider), False, False, 0, 0)]
 
 # --- Decoration --------------------------------------------------------------
 

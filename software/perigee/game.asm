@@ -18,7 +18,8 @@ HOLE_X:             equ 120
 HOLE_Y:             equ 229
 
 ; Lights, in the order of tools/table.py: 3 lanes, 8 planets, 4 factors, hole, 2 orbits,
-; saver, 6 targets, 3 bumpers, 2 slingshots.
+; saver, 6 targets, 3 bumpers, 2 slingshots.  On the other table, the first 3 count hits of the
+; satellite, and the planets are turns around the hole.
 
 ; Something was touched.  A = number of the event, IX = ball.  Keeps IX.
 event:
@@ -64,6 +65,9 @@ _target:
     ld b, a
     cp 63
     jr z, _both
+    ld a, (table_number)
+    or a
+    jp nz, show_letters
     ld a, c                         ; Every other one is on the same side.
     rra
     ld a, 21
@@ -90,7 +94,7 @@ _both:
     jr nz, _bank_only
     inc a
     ld (hole_open), a
-    ld de, text_open
+    ld de, (info_open)
 _bank_only:
     ld a, SFX_BANK
     jp announce
@@ -189,13 +193,19 @@ _down:
     ld a, SFX_JACKPOT
     jp announce
 _travel:
+    ld a, (table_number)
+    or a
+    jp nz, light_letter
+
+; The journey goes on, twice after an inlane.
+travel:
     ld hl, boost
     ld a, (hl)
     ld (hl), 0
     or a
     call nz, next_planet
 
-; The journey goes on to the next planet.
+; ... to the next planet.
 next_planet:
     ld hl, planet
     inc (hl)
@@ -215,11 +225,9 @@ next_planet:
     jr nz, _name
     ld hl, extra_balls
     inc (hl)
-    ld de, text_extra
-    jr _planet
 _name:
     ; Find the name.
-    ld de, planet_names
+    ld de, (info_names)
 _skip:
     dec b
     jr z, _planet
@@ -235,8 +243,15 @@ _planet:
 _solar_system:
     ld (hl), 0
     ld de, $0500
+    ld hl, text_solar
+    ld a, (table_number)
+    or a
+    jr z, _goal
+    ld de, $0250                    ; This one is easier.
+    ld hl, text_light
+_goal:
     call add_thousands
-    ld de, text_solar
+    ex de, hl
     ld a, SFX_JACKPOT
     jp announce
 
@@ -252,6 +267,7 @@ inlane_event:
 _outlane:
     cp EV_HOLE
     jr z, hole_event
+    jp nc, satellite_event
     ld de, $0200
     call add_score
     ld a, SFX_OUTLANE
@@ -262,7 +278,7 @@ hole_event:
     ld (ix + B_STATE), BALL_HELD
     ld (ix + B_TIMER), 60
     ld bc, HOLE_X * 256 + (HOLE_Y & 255)
-    call place_ball
+    call place_ball                 ; This is the other end of the black hole.
     ld a, (multiball)
     or a
     jr z, _single
@@ -296,9 +312,15 @@ _single:
     ld (ix + B_TIMER), 150
     ld hl, MULTI_SAVER
     ld (saver), hl
+    call reverse_well
     ld hl, song_multi
     call play_music
     ld de, text_multi
+    ld a, (table_number)
+    or a
+    jr z, _started
+    ld de, text_white
+_started:
     ld a, SFX_JACKPOT
     jp announce
 _gift:
@@ -328,7 +350,7 @@ _saver:
 _open:
     ld a, 1
     ld (hole_open), a
-    ld de, text_open
+    ld de, (info_open)
     ld a, SFX_HOLE
 
 ; Show the message DE, and play sound effect A.
@@ -714,6 +736,7 @@ lose_ball:
 game_frame:
     call undraw_balls
     call read_input
+    call update_well
     ; Bits 0 and 1: left and right flipper.
     ld a, (input_state)
     ld c, a
@@ -756,6 +779,7 @@ _step:
 ; Draw everything, and show it.
 show_frame:
     call draw_lights
+    call draw_satellite
     call draw_flippers
     call draw_plunger
     ld ix, ball1
@@ -796,6 +820,11 @@ _ball:
 ; Flippers in A have just been pressed.  They also move the lights of the lanes.
 flipper_pressed:
     ld hl, lanes
+    ld b, a
+    ld a, (table_number)
+    or a
+    ld a, b
+    jr nz, _sound
     rrca
     ld a, (hl)
     jr nc, _right
@@ -811,6 +840,7 @@ _right:
 _store:
     and 7
     ld (hl), a
+_sound:
     ld a, SFX_FLIPPER
     jp play_sfx
 
@@ -936,10 +966,11 @@ _multiball:
     ret nc
     xor a
     ld (multiball), a
+    call reset_well
     ld a, (tilted)
     or a
     ret nz
-    ld hl, song_cruise
+    ld hl, (info_song)
     jp play_music
 _count:
     ld a, (hl)
@@ -1108,6 +1139,11 @@ _more:
     jr z, _closed
     ld (hl), 3
 _closed:
+    ld a, (well)
+    cp WELL_PUSH
+    jr nz, _black
+    ld (hl), 1
+_black:
     inc hl
     ; Orbits
     ld a, (multiball)
@@ -1152,6 +1188,9 @@ _dark:
     inc hl
     djnz _bumper
     ; The lane of the skill shot
+    ld a, (table_number)
+    or a
+    ret nz
     ld a, (skill)
     or a
     ret z
@@ -1285,45 +1324,3 @@ _number:
     or d
     jp print_char
 
-text_player:
-    db "PLAYER ", 0
-text_ball:
-    db "BALL ", 0
-text_bank:
-    db "TARGETS COMPLETE", 0
-text_open:
-    db "THE HOLE IS OPEN", 0
-text_skill:
-    db "SKILL SHOT 25000", 0
-text_factor:
-    db "BONUS MULTIPLIER", 0
-text_50000:
-    db "50000", 0
-text_10000:
-    db "10000", 0
-text_jackpot:
-    db "JACKPOT 50000", 0
-text_super:
-    db "SUPER JACKPOT 100000", 0
-text_extra:
-    db "SATURN - EXTRA BALL", 0
-text_solar:
-    db "SOLAR SYSTEM 500000", 0
-text_multi:
-    db "MULTIBALL", 0
-text_saver:
-    db "BALL SAVER", 0
-text_saved:
-    db "BALL SAVED", 0
-text_danger:
-    db "CAREFUL", 0
-text_tilt:
-    db "TILT", 0
-planet_names:
-    db "MERCURY", 0
-    db "VENUS", 0
-    db "EARTH", 0
-    db "MARS", 0
-    db "JUPITER", 0
-    db "SATURN", 0
-    db "URANUS", 0

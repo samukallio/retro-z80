@@ -10,15 +10,16 @@ title:
     ld sp, STACK_TOP
     call undraw_balls
     call clear_balls
+    call reset_well
     ld hl, 0
     ld (title_time), hl
-    ld hl, song_cruise
+    ld hl, (info_song)
     call play_music
 _loop:
     ld hl, (title_time)
     ld a, l
     and 127
-    call z, _new_text
+    call z, title_text
     ld hl, (title_time)
     inc hl
     ld (title_time), hl
@@ -58,6 +59,9 @@ _on:
     ld c, a
     and 1 << BTN_A | 1 << BTN_START
     jp nz, start_game
+    ld a, c
+    and 1 << BTN_UP | 1 << BTN_DOWN
+    jr nz, _table
     ld hl, players
     bit BTN_LEFT, c
     jr nz, _less
@@ -74,36 +78,65 @@ _less:
     ld (hl), a
     ld a, SFX_LANE
     call play_sfx
-    ld hl, (title_time)
-    ld de, 256                      ; Show this text again.
-    ld a, h
-    and $FE
-    ld h, a
-    ld a, l
-    and $80
-    ld l, a
-    ld a, h
-    and $FC
-    ld h, a
-    ld l, 0
-    inc h
+    ld hl, 3 * 128                  ; Show the number of players.
     ld (title_time), hl
     jr _loop
+_table:
+    ; The other table.
+    ld a, SFX_BANK
+    call play_sfx
+    call stop_music
+    ld a, (table_number)
+    xor 1
+    call load_table
+    ld hl, (info_song)
+    call play_music
+    ld hl, 128                      ; Show its name.
+    ld (title_time), hl
+    jp _loop
 
-; Text number title_time / 128
-_new_text:
+; Text number title_time / 128, 0 to 15: the title, the table, how to start, the players, 5 records and
+; 7 hints.
+title_text:
     add hl, hl
     ld a, h
-    and 7
+    and 15
     ld de, text_title
-    jr z, _show
+    jp z, show_text
+    dec a
+    jr z, _table
     dec a
     ld de, text_start
-    jr z, _show
+    jp z, show_text
     dec a
     jr z, _players
-    ; Records
-    sub 1
+    dec a
+    cp RECORD_COUNT
+    jr c, _record
+    ; Hints
+    sub RECORD_COUNT
+    add a, a
+    ld hl, hints_0
+    ld c, a
+    ld a, (table_number)
+    or a
+    jr z, _hint
+    ld hl, hints_1
+_hint:
+    ld a, c
+    call add_hl_a
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    jp show_text
+_table:
+    ld de, text_table_0
+    ld a, (table_number)
+    or a
+    jp z, show_text
+    ld de, text_table_1
+    jp show_text
+_record:
     push af
     call clear_info
     pop af
@@ -113,7 +146,7 @@ _new_text:
     call print_digit
     pop af
     ld b, a
-    ld hl, RECORDS
+    ld hl, (records_start)
     ld de, RECORD_SIZE
     inc b
     jr _find
@@ -139,8 +172,6 @@ _players:
     call print_digit
     ld de, text_players2
     jp print
-_show:
-    jp show_text
 
 text_title:
     db "PERIGEE", 0
@@ -150,6 +181,30 @@ text_players:
     db "PLAYERS < ", 0
 text_players2:
     db " >", 0
+text_table_0:
+    db "TABLE: SOLAR SYSTEM", 0
+text_table_1:
+    db "TABLE: EVENT HORIZON", 0
+
+; Up to 20 characters
+hints_0:
+    dw _1, _2, _3, _4, _5, _6, _7
+_1: db "SHOOT UP THE SIDES", 0
+_2: db "TO TRAVEL TO PLANETS", 0
+_3: db "INLANES COUNT TWICE", 0
+_4: db "HIT ALL SIX TARGETS", 0
+_5: db "THEN ENTER THE HOLE", 0
+_6: db "FOR MULTIBALL", 0
+_7: db "UP/DOWN: OTHER TABLE", 0
+hints_1:
+    dw _1, _2, _3, _4, _5, _6, _7
+_1: db "CIRCLE THE HOLE", 0
+_2: db "TO REACH LIGHT SPEED", 0
+_3: db "TARGETS SPELL ESCAPE", 0
+_4: db "ORBITS ADD A LETTER", 0
+_5: db "THEN FALL INTO IT", 0
+_6: db "HIT THE SATELLITE", 0
+_7: db "UP/DOWN: OTHER TABLE", 0
 
 clear_balls:
     xor a
@@ -265,7 +320,15 @@ play_ball:
     inc a
 _skill:
     add a, EV_LANE - 1
+    ld b, a
+    ld a, (table_number)
+    or a
+    ld a, b
+    jr z, _lane
+    ld a, SKILL_FRAMES
+_lane:
     ld (skill), a
+    call reset_well
     ; A complete bank can still be down from the last ball.
     ld a, (targets)
     cp 63
@@ -276,7 +339,7 @@ _targets:
     call new_ball
     ld a, (music_on)
     or a
-    ld hl, song_cruise
+    ld hl, (info_song)
     call z, play_music
 _frame:
     call game_frame
@@ -372,20 +435,31 @@ _wait:
 ; They survive a reset, but not turning off the power, so there is a check sum behind them.
 
 check_records:
+    ld hl, RECORDS + RECORD_BYTES + 1
+    ld de, first_records_1
+    call _check
+    ld hl, RECORDS
+    ld de, first_records_0
+_check:
+    push hl
     call sum_records
     cp (hl)
+    pop hl
     ret z
-    ld hl, first_records
-    ld de, RECORDS
+    push hl
+    ex de, hl
     ld bc, RECORD_BYTES
     ldir
+    pop hl
+
+; Write the check sum of the records at HL.
 sign_records:
     call sum_records
     ld (hl), a
     ret
 
+; A = check sum of the records at HL.  Goes to the place where it is.
 sum_records:
-    ld hl, RECORDS
     ld bc, RECORD_BYTES * 256 + $5A
 _add:
     ld a, (hl)
@@ -397,16 +471,25 @@ _add:
     djnz _add
     ret
 
-first_records:
+first_records_0:
     db "SUN", $00, $00, $10, $00
     db "JUP", $00, $00, $05, $00
     db "SAT", $00, $50, $02, $00
     db "MAR", $00, $00, $01, $00
     db "ION", $00, $50, $00, $00
+first_records_1:
+    db "SGR", $00, $00, $10, $00
+    db "CYG", $00, $00, $05, $00
+    db "LMC", $00, $50, $02, $00
+    db "VEL", $00, $00, $01, $00
+    db "NGC", $00, $50, $00, $00
 
 ; If the score is good enough, ask for the name and put it into the list.
 enter_record:
-    ld hl, RECORDS + 3
+    ld hl, (records_start)
+    inc hl
+    inc hl
+    inc hl
     ld b, RECORD_COUNT
 _find:
     push hl
@@ -441,8 +524,16 @@ _found:
     sub b
     ld c, a
     ld b, 0
-    ld hl, RECORDS + RECORD_BYTES - RECORD_SIZE - 1
-    ld de, RECORDS + RECORD_BYTES - 1
+    push bc
+    ld hl, (records_start)
+    ld bc, RECORD_BYTES - RECORD_SIZE - 1
+    add hl, bc
+    ld d, h
+    ld e, l
+    ld a, RECORD_SIZE
+    call add_hl_a
+    ex de, hl
+    pop bc
     lddr
 _last:
     pop de
@@ -539,6 +630,7 @@ _next:
     inc hl
     inc c
     djnz _letter
+    ld hl, (records_start)
     call sign_records
     ld b, 40
     jp wait_frames

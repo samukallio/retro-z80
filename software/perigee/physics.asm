@@ -31,9 +31,10 @@ MATERIAL_SLING:     equ 2 * 4
 MATERIAL_BUMPER:    equ 3 * 4
 MATERIAL_TARGET:    equ 4 * 4
 MATERIAL_FLIPPER:   equ 5 * 4
+MATERIAL_OUTER:     equ 6 * 4       ; The wall around the table
 
-SLING_KICK:         equ 3000
-BUMPER_KICK:        equ 3700
+SLING_KICK:         equ 3000 - 128  ; And up to 255 more.
+BUMPER_KICK:        equ 3700 - 128
 
 FLIP_X:             equ 78 * 8      ; Pivot of the left flipper, in 1/8 pixels.
 FLIP_Y:             equ 452 * 8
@@ -225,6 +226,9 @@ move_ball:
     add hl, hl
     add hl, hl
     ld c, h
+    ld a, (well)
+    or a
+    call nz, pull_ball
     xor a
     ld (sensor), a
     ld a, c                         ; List for this band and half
@@ -276,6 +280,9 @@ _outside:
 _done:
     ld a, (sensor)
     ld (ix + B_SENSOR), a
+    ld a, (well)
+    or a
+    call nz, collide_satellite
     ; The flippers.
     ld l, (ix + B_Y + 1)
     ld h, (ix + B_Y + 2)
@@ -333,7 +340,7 @@ collide:
     pop hl
     ld a, (kind)
     rrca
-    jr c, _circle
+    jp c, _circle
     ; Segment.  Distance from the line:
     ld c, (hl)
     inc hl
@@ -379,6 +386,15 @@ collide:
     or a
     sbc hl, de
     pop bc
+    ld a, (kind)
+    and $1C
+    cp MATERIAL_OUTER
+    jr nz, _exact
+    ld de, 8                        ; One pixel more at both ends.  The numbers are not exact, and
+    add hl, de                      ; a ball must not get through between two segments.
+    inc c
+    inc c
+_exact:
     bit 7, h
     ret nz
     add hl, hl
@@ -511,6 +527,10 @@ _sling:
     add hl, de
     ld de, SLING_KICK
 _kick:
+    add hl, de
+    call random                     ; A little different every time.  Otherwise, a ball can go on
+    ld e, a                         ; between the slingshots forever.
+    ld d, 0
     add hl, de
     call resolve_bounce
     jr _event

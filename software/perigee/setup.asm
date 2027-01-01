@@ -1,7 +1,64 @@
 ; --- Setup -------------------------------------------------------------------
 ;
-; Builds the table from the points in data.asm, see tools/table.py: the picture, and the elements
-; for physics.asm.  This runs once, and it is in the place where LIST will be.
+; Builds a table from its points in data.asm, see tools/table.py and tools/table2.py: the picture, and
+; the elements for physics.asm.
+
+; Make table A the current one, and draw it with the flippers and without any lights.  This takes
+; nearly a second.
+load_table:
+    ld (table_number), a
+    ld hl, tables
+    ld de, RECORDS
+    or a
+    jr z, _first
+    ld hl, tables + TABLE_INFO_SIZE
+    ld de, RECORDS + RECORD_BYTES + 1
+_first:
+    ld (records_start), de
+    ld de, table_info
+    ld bc, TABLE_INFO_SIZE
+    ldir
+_shown:
+    ld a, (frame_ready)             ; LIST must be free.
+    or a
+    jr nz, _shown
+    ld hl, light_want
+    ld de, light_want + 1
+    ld bc, 2 * LIGHT_COUNT - 1
+    ld (hl), a
+    ldir
+    ld (flip_pos), a
+    ld (flip_pos + 1), a
+    ld (flip_shown), a
+    ld (flip_shown + 1), a
+    ld (plunger), a
+    ld (satellite_shown), a
+    call clear_balls
+    call build_table
+    ; The status line is empty, except for the line below it.
+    ld hl, STATUS
+    ld de, STATUS + 1
+    ld bc, 9 * 32
+    ld (hl), 0
+    ldir
+    ld (hl), $FF
+    ld c, 31
+    ldir
+    ; The flippers are not in the picture yet.
+    ld b, 0
+    call toggle_flipper
+    ld b, 1
+    call toggle_flipper
+    ld hl, DIRTY
+_dirty:
+    ld (hl), $FF
+    inc l
+    jr nz, _dirty
+    ld a, 1
+    ld (status_dirty), a
+    ld a, $FF
+    ld (plunger_shown), a
+    jp reset_well
 
 build_table:
     ld hl, TABLE
@@ -31,36 +88,39 @@ _star:
     ld (heap), hl
     xor a
     ld (element_count), a
-    ld hl, dots
-    ld b, DOT_COUNT
+    ld hl, (info_symmetrical)
+    call build_shapes
+    xor a                           ; Diagonal lines
+    ld (fill_mask), a
+    ld a, (info_fill_count)
+    ld b, a
+    ld hl, (info_fills)
+    call fill_all
+    call mirror_table
+    ld hl, (info_dots)
+    ld a, (info_dot_count)
+    ld b, a
 _dot:
     push bc
     ld b, (hl)
     inc hl
     ld e, (hl)
     inc hl
-    ld d, 1
+    ld d, (hl)
+    inc hl
     push hl
     call plot
     pop hl
     pop bc
     djnz _dot
-    ld hl, shapes_symmetrical
-    call build_shapes
-    xor a                           ; Diagonal lines
-    ld (fill_mask), a
-    ld hl, fills_symmetrical
-    ld b, 2
-    call fill_all
-    call mirror_table
-    ld hl, shapes_others
+    ld hl, (info_others)
     call build_shapes
     ld a, 3                         ; Dots
     ld (fill_mask), a
     ld hl, fills_others
     ld b, 3
     call fill_all
-    ld hl, rings
+    ld hl, (info_rings)
 _ring:
     ld a, (hl)
     or a
@@ -81,7 +141,7 @@ _solid:
     inc hl
     jr _ring
 _logo:
-    ld de, text_title
+    ld de, (info_logo)
     ld hl, TABLE + 256 * 32 + 8
 _letter:
     ld a, (de)
@@ -352,21 +412,18 @@ _row:
     push de
     ld hl, 29
     add hl, de
-    ld b, 15
+    ld bc, 15 * 256 + MIRRORED / 256
 _column:
-    push bc
     ld a, (de)
     inc de
-    ld b, 8
-_bit:
-    rra
-    rl c
-    djnz _bit
-    ld a, c
+    push de
+    ld d, c
+    ld e, a
+    ld a, (de)
+    pop de
     or (hl)
     ld (hl), a
     dec hl
-    pop bc
     djnz _column
     pop hl
     ld de, 32
@@ -396,13 +453,17 @@ fill_all:
     inc hl
     ex (sp), hl
     ex de, hl                       ; DE = row, HL = rows
+    ld a, (fill_mask)
+    ld ixl, a
 _row:
     push hl
     push bc
-_pixel:
+    push de
     call pixel
-    push af
-    and (hl)
+    ld d, a
+_pixel:
+    ld a, (hl)
+    and d
     jr nz, _end
     ld a, b
     add a, e
@@ -410,24 +471,29 @@ _pixel:
     jr nz, _black
     ld a, b
     sub e
-    push hl
-    ld hl, fill_mask
-    and (hl)
-    pop hl
+    and ixl
     jr nz, _black
-    pop af
-    or (hl)
+    ld a, (hl)
+    or d
     ld (hl), a
-    push af
 _black:
-    pop af
     ld a, b
     add a, c
     ld b, a
-    jr nz, _pixel                   ; Beyond column 255
-    push af
+    jr z, _end                      ; Beyond column 255
+    bit 7, c
+    jr nz, _to_left
+    rlc d
+    jr nc, _pixel
+    inc l
+    jr _pixel
+_to_left:
+    rrc d
+    jr nc, _pixel
+    dec l
+    jr _pixel
 _end:
-    pop af
+    pop de
     pop bc
     pop hl
     inc de
@@ -816,24 +882,3 @@ _subtract:
     djnz _subtract
     pop bc
     ret
-
-; Variables
-point_x:            ds 1            ; First point of a segment ...
-point_y:            ds 2
-next_x:             ds 1            ; ... and the second.
-next_y:             ds 2
-point_kind:         ds 1
-shape_flags:        ds 1
-shape_base:         ds 2
-shape_event:        ds 1
-shape_step:         ds 1
-point_event:        ds 1
-line_x:             ds 2            ; 8.8 fixed point
-line_y:             ds 2
-line_step_x:        ds 2
-line_step_y:        ds 2
-line_count:         ds 1
-heap:               ds 2            ; End of the elements, and then of the lists.
-element_count:      ds 1
-fill_mask:          ds 1
-circle_row:         ds 1

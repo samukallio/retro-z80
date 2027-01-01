@@ -23,7 +23,9 @@ BTN_SELECT:         equ 7
 
 ; --- Memory map --------------------------------------------------------------
 ;
-; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
+; The game runs from RAM at $0000, where loader.asm unpacks it from the lower 16K of the ROM.
+; The upper 16K can always be read at $8000: everything is there that does not have to be fast,
+; the menus and the data.
 ;
 ; TABLE is the picture of the whole table, 256 x 502 pixels.  Everything that moves is drawn
 ; right into it.  Row R of the table is always shown from row R & 255 of the VRAM, and the
@@ -31,7 +33,7 @@ BTN_SELECT:         equ 7
 ; to write the rows that appear, and the status line above them.
 ;
 ; After the program are the elements that the ball can touch, see physics.asm.  setup.asm makes
-; them, and is itself in the memory that LIST needs later.
+; them, and uses the memory of LIST for its variables.
 ;
 ; DIRTY has one byte for every row of the VRAM, and one bit in it for every 4 bytes of the row
 ; that have changed.  Before the vertical blank, build_list collects these groups in LIST,
@@ -46,12 +48,13 @@ LIST:               equ LIST_END - LIST_BLOCKS * 48
 DIRTY:              equ $3C00
 WIDTHS:             equ $3D00       ; Shapes, see xor_shape.
 VARS:               equ $3E00
-VARS_LIMIT:         equ $3F50
-RECORDS:            equ $3F50       ; Survives a reset.
+VARS_LIMIT:         equ $3F38
+RECORDS:            equ $3F38       ; For both tables.  They survive a reset.
 STACK_TOP:          equ $4000
 TABLE:              equ $4000       ; 16K
 STATUS:             equ TABLE + TABLE_ROWS * 32
 VRAM:               equ $C000
+UPPER:              equ $8000       ; Upper half of the ROM
 
 TABLE_ROWS:         equ 502
 STATUS_ROWS:        equ 10
@@ -80,8 +83,10 @@ B_DRAWN:            equ 13          ; Set if it is in TABLE.
 B_ADDR:             equ 14          ; Where it is there.
 B_OLD_X:            equ 16          ; To find out if it is stuck, see check_stuck.
 B_OLD_Y:            equ 17
-B_SAVE:             equ 18          ; What was there before: 12 rows of 3 bytes.
-B_SIZE:             equ 54
+B_QUARTER:          equ 18          ; Quarter of the gravity well, 0-3 clockwise, or 255.
+B_TURN:             equ 19          ; Quarters that it has turned around the hole.
+B_SAVE:             equ 20          ; What was there before: 12 rows of 3 bytes.
+B_SIZE:             equ 56
 BALL_COUNT:         equ 3
 
 BALL_NONE:          equ 0
@@ -179,6 +184,33 @@ player:             ds 1
 players:            ds 1
 light_phase:        ds 4            ; What the four states of a light mean in this frame.
 title_time:         ds 2
+
+; The table, 0 or 1, and a copy of its description, see data.asm.
+table_number:       ds 1
+records_start:      ds 2
+table_info:
+info_dots:          ds 2
+info_dot_count:     ds 1
+info_symmetrical:   ds 2
+info_fills:         ds 2
+info_fill_count:    ds 1
+info_others:        ds 2
+info_rings:         ds 2
+info_lights:        ds 2
+info_logo:          ds 2
+info_song:          ds 2            ; For normal play
+info_names:         ds 2            ; Messages for the 8 steps of the journey
+info_open:          ds 2            ; Message when the hole opens
+TABLE_INFO_SIZE:    equ $ - table_info
+
+; Table 1: the black hole and its satellite, see horizon.asm.
+well:               ds 1            ; 0 = none, WELL_PULL or WELL_PUSH.
+satellite_phase:    ds 1
+satellite_x:        ds 1            ; Centre
+satellite_y:        ds 1
+satellite_row:      ds 1            ; Half of satellite_y
+satellite_time:     ds 1            ; Frames until it can be hit again.
+satellite_shown:    ds 1
 
 VARS_END:
 
@@ -289,32 +321,11 @@ boot:
     ld bc, VARS2_LIMIT - VARS2 - 1
     ld (hl), 0
     ldir
-    call build_table
-    ld hl, DIRTY
-_dirty:
-    ld (hl), $FF
-    inc l
-    jr nz, _dirty
-    ; The status line is empty, except for the line below it.
-    ld hl, STATUS
-    ld de, STATUS + 1
-    ld bc, 9 * 32
-    ld (hl), 0
-    ldir
-    ld (hl), $FF
-    ld c, 31
-    ldir
     ld a, 1
-    ld (status_dirty), a
     ld (players), a
-    ld a, $FF
-    ld (plunger_shown), a
     call check_records
-    ; The flippers are not in the picture yet.
-    ld b, 0
-    call toggle_flipper
-    ld b, 1
-    call toggle_flipper
+    xor a
+    call load_table
     jp title
 
 ; --- Frames ------------------------------------------------------------------
@@ -876,7 +887,7 @@ toggle_light:
     ld e, a
     add a, a
     add a, e
-    ld hl, lights
+    ld hl, (info_lights)
     call add_hl_a
     ld a, (hl)
     ld c, a
@@ -970,6 +981,12 @@ draw_ball:
     ld a, (ix + B_STATE)
     or a
     ret z
+    cp BALL_HELD                    ; In the black hole.
+    jr nz, _visible
+    ld a, (well)
+    or a
+    ret nz
+_visible:
     ; Upper left corner, less 6 pixels.
     ld l, (ix + B_Y + 1)
     ld h, (ix + B_Y + 2)
@@ -1179,10 +1196,10 @@ print_digit:
     jr print_char
 
 include "physics.asm"
+include "horizon.asm"
 include "game.asm"
-include "menus.asm"
 include "sound.asm"
-include "data.asm"
+include "setup.asm"                ; It fits, and is faster here than in the ROM.
 
 program_end:
 
@@ -1193,14 +1210,25 @@ if ELEMENTS + 2800 > VARS2
     .error "Too much code"
 endif
 
+code_end:                           ; What loader.asm unpacks.
+
 org LIST
 
-include "setup.asm"
+include "setup_vars.asm"
 
-code_end:
+; --- Upper half of the ROM ---------------------------------------------------
 
-if $ > LIST_END - 32
-    .error "Too much setup code"
+org UPPER
+
+include "data.asm"                  ; Starts with tables that are aligned.
+include "menus.asm"
+include "texts.asm"
+include "effects.asm"
+
+upper_end:
+
+if $ > VRAM
+    .error "The upper half of the ROM is full"
 endif
 
 end

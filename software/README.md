@@ -20,12 +20,13 @@ machine.
 | [`crypt/`](crypt/) | Crypt, a turn-based dungeon crawler where every enemy shows what it will do next |
 | [`apex/`](apex/) | Apex, a road race at night with curves, hills and traffic |
 | [`hulldown/`](hulldown/) | Hull Down, a tank duel in wireframe 3D, with a campaign of ten tasks |
+| [`galley/`](galley/) | Galley, a cooking game for two cooks in a ship's kitchen that tilts, for one or two players |
 | [`library/`](library/) | Code, build tools and the font, shared by the games |
 | [`archive/`](archive/) | The original programs: Tetris, Pong, Twister and a test of the audio hardware |
 
 Each game has its own build script, which is described in its `README.md`. Plumb Bob, Shrike, Pong, Perigee,
-Ping, Belay, Crypt, Apex and Hull Down need a 32K ROM, which means a Rev B board, or a Rev A board modified for
-it. The other games fit in 8K. The rest of this document is about the programs in the archive.
+Ping, Belay, Crypt, Apex, Hull Down and Galley need a 32K ROM, which means a Rev B board, or a Rev A board
+modified for it. The other games fit in 8K. The rest of this document is about the programs in the archive.
 
 ## Archive
 

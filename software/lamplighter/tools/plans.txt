@@ -1,0 +1,13 @@
+; What the thief does in every level, for tools/solve.py.  See solve() there for the words.
+THE HALL: coin0 coin1 gem coin2 exit
+THE SENTRY: coin0 coin1 lamp0 coin2 gem exit
+THE GALLERY: 7,13 throw^ coin0 gem coin1 coin2 exit
+THE PILLARS: coin0 coin1 gem coin2 exit
+THE DOORKEEPER: 11,4 throwv coin0 9,20 throw^ wait60 coin2 coin1 gem 16,9 throwv wait40 exit
+BEHIND THE DOOR: coin0 coin2 key door0 coin1 gem exit
+THE JAILER: coin1 steal coin0 door1 coin2 gem exit
+THE WATCHMAN: coin1 gem coin0 coin2 exit
+THE GRAVEL COURT: coin0 coin1 coin2 gem exit
+THE HOUND: coin0 coin1 gem coin2 exit
+THE TREASURY: coin0 steal coin1 coin2 door0 gem exit
+THE STAR: coin0 coin1 coin2 star exit

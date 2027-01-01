@@ -56,6 +56,11 @@ update_player:
     bit BTN_LEFT, a
     jr z, _not_left
     ld de, -RUN_SPEED
+    ld a, (perk_coffee)
+    or a
+    jr z, _slow_left
+    ld de, -RUN_SPEED - $70
+_slow_left:
     ld a, FLIP
     ld (facing), a
     jr _steer
@@ -63,6 +68,11 @@ _not_left:
     bit BTN_RIGHT, a
     jr z, _steer
     ld de, RUN_SPEED
+    ld a, (perk_coffee)
+    or a
+    jr z, _slow_right
+    ld de, RUN_SPEED + $70
+_slow_right:
     xor a
     ld (facing), a
 _steer:
@@ -387,32 +397,62 @@ reload:
 
 ; --- Weapons -----------------------------------------------------------------
 
-; Frames between shots, ammunition, damage, sprite.
+; Frames between shots, ammunition, damage, sprite, lifetime in frames.
 weapon_info:
-    db 9, 1, 2, SPR_SHOT_RIVET
-    db 15, 2, 1, SPR_SHOT_PEA
-    db 18, 2, 3, SPR_SHOT_LASER
-    db 5, 1, 1, SPR_SHOT_PEA
+    db 9, 1, 2, SPR_SHOT_RIVET, 30
+    db 15, 2, 1, SPR_SHOT_PEA, 30
+    db 18, 2, 3, SPR_SHOT_LASER, 30
+    db 5, 1, 1, SPR_SHOT_PEA, 14
+    db 24, 3, 3, SPR_SHOT_BOMB, 40
+    db 14, 2, 2, SPR_SHOT_BALL, 45
+    db 12, 1, 1, SPR_SHOT_SEEK, 45
+weapon_names:
+    db "RIVET GUN", 0
+    db "NAIL BOMB", 0
+    db "WELDING BEAM", 0
+    db "JACKHAMMER", 0
+    db "DYNAMITE", 0
+    db "PINBALLS", 0
+    db "WILL-O-WISPS", 0
 
 W_RIVET:            equ 0
 W_SPREAD:           equ 1
 W_LASER:            equ 2
 W_BURST:            equ 3
+W_BOMB:             equ 4
+W_BALL:             equ 5
+W_SEEK:             equ 6
+WEAPON_COUNT:       equ 7
 
 fire_weapon:
     ld a, (cooldown)
     or a
     ret nz
     ld a, (weapon)
+    ld e, a
     add a, a
     add a, a
+    add a, e
     ld e, a
     ld d, 0
     ld hl, weapon_info
     add hl, de
-    ld a, (hl)
+    ld b, (hl)
     inc hl
+    ; Oil shortens the time by a quarter, or by half.
+    ld a, (perk_oil)
+    or a
+    jr z, _no_oil
+    ld c, b
+    srl c
+    dec a
+    jr nz, _oiled
+    srl c
+_oiled:
+    ld a, b
+    sub c
     ld b, a
+_no_oil:
     ld a, (ammo)
     or a
     jr z, _empty
@@ -434,6 +474,8 @@ _enough:
     ld a, (weapon)
     cp W_SPREAD
     jr z, _spread
+    cp W_BALL
+    jr z, _balls
     cp W_BURST
     ld bc, 0
     jr nz, spawn_shot
@@ -449,6 +491,11 @@ _spread:
     ld bc, $0200
     call spawn_shot
     ld bc, 0
+    jr spawn_shot
+_balls:
+    ld bc, -$0280
+    call spawn_shot
+    ld bc, $0280
     jr spawn_shot
 _empty:
     ld a, 12
@@ -483,20 +530,24 @@ spawn_shot:
     ld c, a
     add a, a
     add a, a
+    add a, c
     ld e, a
     ld d, 0
     ld hl, weapon_info + 2
     add hl, de
-    ld a, (hl)
+    ld a, (perk_rivets)
+    add a, (hl)
     ld (iy+O_HP), a
     inc hl
     ld a, (hl)
     ld (iy+O_SPR), a
-    ld (iy+O_TIMER), 30
+    inc hl
+    ld a, (hl)
+    ld (iy+O_TIMER), a
     ld a, c
-    cp W_BURST
-    ret nz
-    ld (iy+O_TIMER), 14
+    cp W_BOMB
+    ret c
+    ld (iy+O_VY+1), 5           ; The last three are slower.
     ret
 
 ; Shoot to both sides from a broken brick at E, D.
@@ -531,12 +582,15 @@ _shot:
     push bc
     ld a, (ix+O_TYPE)
     or a
-    jr z, _next
+    jp z, _next
     dec (ix+O_TIMER)
-    jr z, _remove
+    jp z, _expired
+    ld a, (ix+O_SPR)
+    cp SPR_SHOT_SEEK
+    call z, seek
     call move_object
     call on_screen
-    jr nc, _remove
+    jp nc, _remove
     ; Break bricks, and stop at anything solid.
     ld a, (ix+O_X)
     add a, 4
@@ -545,12 +599,69 @@ _shot:
     add a, 6
     ld c, a
     call solid_at
-    jr z, _next
+    jp z, _next
     ld a, (ix+O_TYPE)
     dec a
     jr nz, _puff
+    ld a, (ix+O_SPR)
+    cp SPR_SHOT_BOMB
+    jr z, _bomb
+    push af
     call break_cell
+    pop bc
     jr c, _remove
+    ld a, b
+    cp SPR_SHOT_BALL
+    jr nz, _puff
+    ; It can get stuck in a corner.  Do not let it leave the shaft.
+    ld a, (ix+O_X)
+    sub 24
+    cp 201
+    jp nc, _remove
+    ; Bounce off: sideways, unless it was already in the rock before it moved sideways.
+    ld a, (ix+O_X)
+    bit 7, (ix+O_VX+1)
+    jr z, _from_left
+    add a, 8
+_from_left:
+    ld b, a
+    ld a, (ix+O_Y)
+    add a, 6
+    ld c, a
+    call solid_at
+    ld hl, O_VX
+    ld de, O_X - O_VX
+    jr z, _flip
+    ld hl, O_VY
+_flip:
+    push ix
+    pop bc
+    add hl, bc
+    xor a
+    sub (hl)
+    ld (hl), a
+    inc hl
+    sbc a, a
+    sub (hl)
+    ld (hl), a
+    ; Take the step back.
+    add a, a
+    dec hl
+    add hl, de
+    add a, (hl)
+    ld (hl), a
+    jr _next
+_expired:
+    ld a, (ix+O_SPR)
+    cp SPR_SHOT_BOMB
+    jr nz, _remove
+_bomb:
+    ld (ix+O_TYPE), 0
+    ld e, (ix+O_X)
+    ld d, (ix+O_Y)
+    call cell_of
+    call blow_up_safe
+    jr _next
 _puff:
     ld e, (ix+O_X)
     ld d, (ix+O_Y)
@@ -561,7 +672,67 @@ _next:
     ld de, O_SIZE
     add ix, de
     pop bc
-    djnz _shot
+    dec b
+    jp nz, _shot
+    ret
+
+; Steer the shot IX towards the enemy below it that is closest sideways.
+seek:
+    ld iy, ENEMIES
+    ld de, O_SIZE
+    ld bc, ENEMY_COUNT * 256 + 255  ; C = smallest distance
+_enemy:
+    ld a, (iy+O_TYPE)
+    or a
+    jr z, _next
+    cp T_GHOST
+    jr c, _target
+    cp T_BOSS
+    jr z, _target
+    cp T_SAW
+    jr c, _next
+_target:
+    cp T_BEETLE
+    jr z, _next
+    ld a, (iy+O_Y)
+    sub (ix+O_Y)
+    cp 160
+    jr nc, _next
+    ld a, (iy+O_X)
+    add a, 4
+    sub (ix+O_X)
+    ld l, a                     ; The sign
+    jr nc, _right
+    neg
+    ld h, 255
+    jr _compare
+_right:
+    ld h, 0
+_compare:
+    cp c
+    jr nc, _next
+    ld c, a
+    ld a, h
+    ld (blast_size), a
+_next:
+    add iy, de
+    djnz _enemy
+    ld a, c
+    cp 255
+    ret z
+    ; Towards it, at 3 pixels per frame at most.
+    ld de, $0300
+    ld a, (blast_size)
+    or a
+    jr z, _steer
+    ld de, -$0300
+_steer:
+    ld l, (ix+O_VX)
+    ld h, (ix+O_VX+1)
+    ld bc, $0080
+    call approach
+    ld (ix+O_VX), l
+    ld (ix+O_VX+1), h
     ret
 
 ; --- Common to all objects ---------------------------------------------------
@@ -650,6 +821,308 @@ _next:
 enemy_code:
     dw walk, fly, spin, walk, hover, aim, haunt, crate, explode, boss
     dw hang, saw
+    dw fuse, spider, hopper, eye
+
+; A walking charge of powder.  It lights its fuse when the player comes close.
+fuse:
+    ld a, (ix+O_XF)             ; Not used for walking: the time left, 0 = not lit.
+    or a
+    jr nz, _lit
+    ld a, (PLAYER+O_X)
+    sub (ix+O_X)
+    add a, 32
+    cp 65
+    jp nc, walk
+    ld a, (PLAYER+O_Y)
+    sub (ix+O_Y)
+    add a, 40
+    cp 53
+    jp nc, walk
+    ld (ix+O_XF), 24
+    ld a, SFX_EMPTY
+    jp play_sfx
+_lit:
+    dec (ix+O_XF)
+    jr z, _explode
+    ld a, (ix+O_XF)
+    and 2
+    ld a, SPR_FUSE2
+    jr z, _blink
+    ld a, NONE
+_blink:
+    ld (ix+O_SPR), a
+    ret
+_explode:
+    call kill_now
+    ld a, (ix+O_X)
+    add a, 4
+    ld e, a
+    ld a, (ix+O_Y)
+    add a, 4
+    ld d, a
+    call cell_of
+    jp blow_up
+
+; Climb along the wall to the height of the player, and leap across.
+spider:
+    ; Not used for moving: the side of the wall it is on.
+    ld a, (ix+O_VY)
+    or a
+    jr nz, _known
+    ld a, (ix+O_X)
+    rlca
+    ld a, -4
+    jr nc, _side
+    ld a, 4
+_side:
+    ld (ix+O_VY), a
+_known:
+    ld a, (ix+O_VX+1)
+    or a
+    jr nz, _leaping
+    ld c, 1
+    ld a, (PLAYER+O_Y)
+    sub (ix+O_Y)
+    jr z, _leap
+    jp p, _down
+    ld c, -1
+    neg
+_down:
+    cp 5
+    jr c, _leap
+    ; Stop in front of anything that is in the way, and keep to the wall.
+    ld a, (ix+O_X)
+    add a, 8
+    ld b, a
+    push bc
+    ld a, c
+    add a, a
+    add a, a
+    add a, a
+    add a, 8
+    add a, (ix+O_Y)
+    ld c, a
+    call cell_at
+    or a
+    jr nz, _blocked
+    ld a, b
+    add a, 16
+    bit 7, (ix+O_VY)
+    jr z, _wall
+    sub 32
+_wall:
+    ld b, a
+    call solid_at
+    jr z, _blocked
+    pop bc
+    ld a, (ix+O_Y)
+    add a, c
+    ld (ix+O_Y), a
+    jr _picture
+_blocked:
+    pop bc
+    jr _picture
+_leap:
+    ld a, (ix+O_TIMER)
+    and 15
+    jr nz, _picture
+    sub (ix+O_VY)
+    ld (ix+O_VX+1), a
+    ld a, SFX_JUMP
+    jp play_sfx
+_leaping:
+    add a, (ix+O_X)
+    ld e, a
+    ld b, a
+    bit 7, (ix+O_VX+1)
+    jr nz, _edge
+    add a, 15
+    ld b, a
+_edge:
+    ld a, (ix+O_Y)
+    add a, 8
+    ld c, a
+    call solid_at
+    jr nz, _arrived
+    ld (ix+O_X), e
+    jr _picture
+_arrived:
+    ld a, (ix+O_VX+1)
+    ld (ix+O_VY), a
+    ld (ix+O_VX+1), 0
+_picture:
+    ld a, (ix+O_TIMER)
+    rrca
+    rrca
+    and 1
+    add a, SPR_SPIDER1
+    bit 7, (ix+O_VY)
+    jr nz, _right
+    add a, FLIP
+_right:
+    ld (ix+O_SPR), a
+    ret
+
+; A machine that jumps towards the player.
+hopper:
+    ; Gravity.
+    ld l, (ix+O_VY)
+    ld h, (ix+O_VY+1)
+    ld de, $0090
+    add hl, de
+    bit 7, h
+    jr nz, _slow
+    ld a, h
+    cp 6
+    jr nc, _fast
+_slow:
+    ld (ix+O_VY), l
+    ld (ix+O_VY+1), h
+_fast:
+    ld h, (ix+O_X)
+    ld l, (ix+O_Y)
+    push hl
+    call move_object
+    pop hl
+    ; Walls.
+    push hl
+    ld a, (ix+O_X)
+    add a, 2
+    bit 7, (ix+O_VX+1)
+    jr nz, _left
+    add a, 12
+_left:
+    ld b, a
+    ld a, l
+    add a, 8
+    ld c, a
+    call solid_at
+    pop hl
+    jr z, _no_wall
+    ld (ix+O_X), h
+    ld (ix+O_VX+1), 0
+_no_wall:
+    ld a, (ix+O_X)
+    add a, 8
+    ld b, a
+    bit 7, (ix+O_VY+1)
+    jr nz, _rising
+    ld a, (ix+O_Y)
+    add a, 15
+    ld c, a
+    call cell_at
+    or a
+    ld a, SPR_HOPPER2
+    jr z, _set
+    ; On the ground.
+    ld a, c
+    and $F0
+    sub 16
+    ld (ix+O_Y), a
+    xor a
+    ld (ix+O_VY), a
+    ld (ix+O_VY+1), a
+    ld (ix+O_VX+1), a
+    ld a, (ix+O_TIMER)
+    and 31
+    cp 24
+    ld a, SPR_HOPPER1
+    jr c, _set
+    ld a, (ix+O_TIMER)
+    and 31
+    cp 31
+    ld a, SPR_HOPPER2           ; It squats before it jumps.
+    jr nz, _set
+    ld (ix+O_VY+1), -6
+    ld a, (PLAYER+O_X)
+    cp (ix+O_X)
+    ld a, 2
+    jr nc, _jump
+    ld a, -2
+_jump:
+    ld (ix+O_VX+1), a
+    ld a, SPR_HOPPER1
+_set:
+    ld (ix+O_SPR), a
+    ret
+_rising:
+    ld a, (ix+O_Y)
+    ld c, a
+    call solid_at
+    ld a, SPR_HOPPER1
+    jr z, _set
+    ld (ix+O_VY+1), 0
+    jr _set
+
+; Float below the player, and shoot in any direction.
+eye:
+    ld hl, $0100
+    ld bc, $0010
+    ld a, (PLAYER+O_Y)
+    push af
+    add a, 72
+    ld (PLAYER+O_Y), a          ; Chase a place below the player.
+    call chase
+    pop af
+    ld (PLAYER+O_Y), a
+    call bounce_off_walls
+    ld a, (ix+O_TIMER)
+    and 63
+    jr z, _shoot
+    cp 52                       ; It squints before it shoots.
+    ld a, SPR_EYE1
+    jr c, _open
+    ld a, SPR_EYE2
+_open:
+    ld c, a
+    ld a, (PLAYER+O_X)
+    cp (ix+O_X)
+    ld a, c
+    jr nc, _right
+    add a, FLIP
+_right:
+    ld (ix+O_SPR), a
+    ret
+_shoot:
+    ld a, (ix+O_X)
+    add a, 4
+    ld e, a
+    ld a, (ix+O_Y)
+    add a, 4
+    ld d, a
+    ld a, (PLAYER+O_X)
+    add a, 4
+    sub e
+    ld c, 0
+    jr nc, _x
+    dec c
+_x:
+    call _times_6
+    ld c, l
+    ld b, h
+    call spawn_eshot
+    ret nz
+    ld a, (PLAYER+O_Y)
+    add a, 4
+    sub d
+    ld c, 0
+    jp p, _y
+    dec c
+_y:
+    call _times_6
+    ld (iy+O_VY), l
+    ld (iy+O_VY+1), h
+    ret
+; HL = the signed number C, A times 6.
+_times_6:
+    ld l, a
+    ld h, c
+    ld b, h
+    ld c, l
+    add hl, hl
+    add hl, bc
+    add hl, hl
+    ret
 
 ; Hang from the ceiling, and fall when the player is below.
 hang:
@@ -784,6 +1257,10 @@ _picture:
     cp T_SLUG
     ld a, SPR_SLUG1
     jp z, animate
+    ld a, (ix+O_TYPE)
+    cp T_FUSE
+    ld a, SPR_FUSE1
+    jp z, animate
     ld a, SPR_BEETLE1
     jp animate
 _maybe_fall:
@@ -911,271 +1388,6 @@ _first:
     ld (ix+O_SPR), a
     ret
 
-; --- The boss ----------------------------------------------------------------
-;
-; Four enemies side by side.  The first one does the thinking, and the others
-; follow it.  O_HP is the number of the part.
-
-BOSS_HP:            equ 120
-BOSS_SPRITES:       equ 60          ; In the unused part of MIRROR.
-BOSS_PARTS:         equ ENEMIES + (ENEMY_COUNT - 4) * O_SIZE
-
-init_boss:
-    ld a, BOSS_HP
-    ld (boss_hp), a
-    ld a, 104
-    ld (boss_x), a
-    ld a, 222
-    ld (boss_sy), a
-    xor a
-    ld (boss_timer), a
-    ld (boss_dive), a
-    ld (boss_flash), a
-    ld (boss_hidden), a
-    ld ix, BOSS_PARTS
-    ld b, 4
-_part:
-    ld (ix+O_TYPE), T_BOSS
-    ld a, 4
-    sub b
-    ld (ix+O_HP), a
-    add a, BOSS_SPRITES
-    ld (ix+O_SPR), a
-    ld (ix+O_Y), 200
-    ld de, O_SIZE
-    add ix, de
-    djnz _part
-    ; Enlarge the face of the ghost to twice its size.
-    ld hl, spr16_data + SPR_GHOST1 * 32
-    ld de, MIRROR + (BOSS_SPRITES - FLIP) * 32
-    call _half
-_half:
-    ld b, 8
-_row:
-    push bc
-    ld c, (hl)
-    inc hl
-    call _wide
-    ld c, (hl)
-    inc hl
-    push de
-    push hl
-    ld hl, 28
-    add hl, de
-    ex de, hl
-    pop hl
-    inc de
-    inc de
-    call _wide
-    pop de
-    inc de
-    inc de
-    pop bc
-    djnz _row
-    ld a, e
-    add a, 32
-    ld e, a
-    ret nc
-    inc d
-    ret
-; Write byte C with every pixel doubled, and the same again in the next row.
-_wide:
-    call _nibble
-    ld (de), a
-    inc de
-    inc de
-    ld (de), a
-    dec de
-    call _nibble
-    ld (de), a
-    inc de
-    inc de
-    ld (de), a
-    dec de
-    ret
-_nibble:
-    ld b, 4
-_bit:
-    rr c
-    rra
-    sra a
-    djnz _bit
-    ret
-
-boss:
-    ld a, (ix+O_HP)
-    or a
-    call z, _think
-    ; Take the place that belongs to this part.
-    ld c, (ix+O_HP)
-    ld a, c
-    and 1
-    rrca
-    rrca
-    rrca
-    rrca
-    ld hl, boss_x
-    add a, (hl)
-    ld (ix+O_X), a
-    ld a, c
-    and 2
-    add a, a
-    add a, a
-    add a, a
-    ld hl, boss_sy
-    add a, (hl)
-    ld hl, camera
-    add a, (hl)
-    ld (ix+O_Y), a
-    ; Flash when it has been hit.
-    ld a, c
-    add a, BOSS_SPRITES
-    ld c, a
-    ld a, (boss_hidden)
-    or a
-    jr z, _visible
-    ld c, NONE
-_visible:
-    ld (ix+O_SPR), c
-    ret
-_think:
-    ld hl, boss_flash
-    call count_down
-    ld a, (hl)
-    and 1
-    ld (boss_hidden), a
-    ld hl, boss_timer
-    inc (hl)
-    ld b, (hl)
-    ; Follow the player sideways.
-    ld a, (PLAYER+O_X)
-    sub 8
-    ld hl, boss_x
-    cp (hl)
-    jr z, _x_done
-    jr c, _go_left
-    ld a, (hl)
-    cp 190
-    jr nc, _x_done
-    inc (hl)
-    jr _x_done
-_go_left:
-    ld a, (hl)
-    cp 33
-    jr c, _x_done
-    dec (hl)
-_x_done:
-    ; Wait at the bottom, and rise twice per cycle.  Stomping makes it dive.
-    ld hl, boss_dive
-    ld a, (hl)
-    or a
-    ld c, 206
-    jr z, _no_dive
-    dec (hl)
-    jr _height
-_no_dive:
-    ld c, 184
-    ld a, b
-    and 127
-    cp 80
-    jr c, _height
-    ld c, 118
-_height:
-    ld hl, boss_sy
-    ld a, (hl)
-    cp c
-    jr z, _y_done
-    jr c, _sink
-    sub 2
-    jr _set_y
-_sink:
-    inc a
-_set_y:
-    ld (hl), a
-_y_done:
-    ; It eats its way through the bricks.
-    ld a, (hl)
-    ld hl, camera
-    add a, (hl)
-    add a, 8
-    ld c, a
-    call _bite
-    ld a, c
-    add a, 16
-    ld c, a
-    call _bite
-    ld a, (boss_timer)
-    ld b, a
-    ; Shoot upwards, more often when it is weak.
-    ld a, (boss_hp)
-    cp BOSS_HP / 2
-    ld a, 31
-    jr nc, _strong
-    ld a, 15
-_strong:
-    and b
-    ret nz
-    ld a, (boss_x)
-    add a, 12
-    ld e, a
-    ld a, (boss_sy)
-    ld hl, camera
-    add a, (hl)
-    ld d, a
-    ld a, b
-    and 63
-    jr z, _bat
-    ld bc, 0
-    ld a, (PLAYER+O_X)
-    sub e
-    jr nc, _aim_right
-    dec b
-_aim_right:
-    ld c, a                     ; Up to one pixel per frame towards the player.
-    sla c
-    rl b
-    call spawn_eshot
-    ret nz
-    ld (iy+O_VY+1), -2
-    ret
-_bat:
-    ld a, T_BAT
-    jp spawn_enemy
-_bite:
-    ld a, (boss_x)
-    add a, 8
-    call _bite_one
-    ld a, (boss_x)
-    add a, 24
-_bite_one:
-    ld b, a
-    call cell_at
-    jp break_cell
-
-stomp_boss:
-    ld a, 36
-    ld (boss_dive), a
-    ld a, SFX_STOMP
-    call play_sfx
-    ld a, 6
-; Take A hit points from the boss.
-hurt_boss:
-    push hl
-    ld h, a
-    ld a, (boss_hp)
-    sub h
-    jr nc, _alive
-    xor a
-_alive:
-    ld (boss_hp), a
-    pop hl
-    ld a, 5
-    ld (boss_flash), a
-    ld a, 1
-    ld (hud_change), a
-    ld a, SFX_HIT
-    jp play_sfx
-
 ; Shoot sideways at regular intervals.
 aim:
     ld a, (ix+O_X)
@@ -1252,13 +1464,20 @@ hit_by_shots:
     ld a, (ix+O_TYPE)
     or a
     ret z
+    call get_enemy_info
+    inc hl
+    inc hl
+    inc hl
+    ld a, (hl)
+    and F_STOMP + F_SHOT
+    ret z
+    ld a, (ix+O_TYPE)
     cp T_BOSS
-    jr z, _yes
-    cp T_SAW
-    jr z, _yes
-    cp T_GHOST
-    ret nc
-_yes:
+    jr nz, _touchable
+    ld a, (boss_under)
+    or a
+    ret nz
+_touchable:
     ld iy, SHOTS
     ld b, SHOT_COUNT
 _shot:
@@ -1288,6 +1507,13 @@ _shot:
     cp SPR_SHOT_LASER
     jr z, _damage
     ld (iy+O_TYPE), 0
+    cp SPR_SHOT_BOMB
+    jr nz, _damage
+    pop bc
+    ld e, (iy+O_X)
+    ld d, (iy+O_Y)
+    call cell_of
+    jp blow_up_safe
 _damage:
     ld a, (ix+O_TYPE)
     cp T_BOSS
@@ -1304,6 +1530,9 @@ _damage:
 _boss:
     ; Even the beam stops here.  It would hit all of the parts many times over.
     ld (iy+O_TYPE), 0
+    ld a, (boss_armor)
+    or a
+    jr nz, _deflect
     ld a, c
     call hurt_boss
     pop bc
@@ -1316,13 +1545,25 @@ _deflect:
 _next:
     ld de, O_SIZE
     add iy, de
-    djnz _shot
+    dec b
+    jp nz, _shot
     ret
 _kill:
     ; Fall through.
 
 ; Kill the enemy IX: count the combo, drop gems and explode.
 kill_enemy:
+    ld a, (ix+O_TYPE)
+    cp T_FUSE
+    jr nz, kill_now
+    ; This one takes its neighbours along, a moment later.
+    ld a, (ix+O_XF)
+    dec a
+    cp 4
+    ret c
+    ld (ix+O_XF), 4
+    ret
+kill_now:
     ld hl, combo
     ld a, (hl)
     cp 99
@@ -1365,6 +1606,12 @@ touch_player:
     ld a, (ix+O_TYPE)
     cp T_BOOM
     ret z
+    cp T_BOSS
+    jr nz, _touchable
+    ld a, (boss_under)
+    or a
+    ret nz
+_touchable:
     ld a, (PLAYER+O_X)
     sub (ix+O_X)
     add a, 11
@@ -1378,7 +1625,7 @@ touch_player:
     ret nc
     ld a, (ix+O_TYPE)
     cp T_CRATE
-    jr z, open_crate
+    jp z, open_crate
     ; Land on it if the player comes from above.
     ld a, c
     add a, 15
@@ -1393,7 +1640,7 @@ touch_player:
     inc hl
     bit 0, (hl)
     jr z, _hurt
-    ; Stomp.
+    ; Stomp.  A lit fuse goes out.
     ld hl, BOUNCE_SPEED
     ld (PLAYER+O_VY), hl
     xor a
@@ -1403,7 +1650,7 @@ touch_player:
     ld a, (ix+O_TYPE)
     cp T_BOSS
     jp z, stomp_boss
-    call kill_enemy
+    call kill_now
     ld a, (perk_heavy)
     or a
     call nz, shockwave
@@ -1428,11 +1675,32 @@ hurt_player:
     ret nz
     ld a, 90
     ld (hurt_timer), a
+    ; The hard hat takes the first hit.
+    ld hl, hat_on
+    ld a, (hl)
+    or a
+    jr z, _no_hat
+    ld (hl), 0
+    ld a, 1
+    ld (hud_change), a
+    ld a, SFX_HIT
+    jp play_sfx
+_no_hat:
     ld hl, hp
     ld a, (hl)
     or a
     ret z
     dec (hl)
+    jr nz, _lives
+    ld a, (perk_spare)
+    or a
+    jr z, _lives
+    xor a
+    ld (perk_spare), a
+    ld (hl), 2
+    ld hl, text_spare
+    call show_message
+_lives:
     xor a
     ld (combo), a
     inc a
@@ -1452,21 +1720,21 @@ open_crate:
     ld (ix+O_SPR), SPR_BOOM1
     ld (ix+O_TIMER), 0
     ; Any weapon except the current one.
-    ld b, 3
-    call random_below
-    inc a
-    ld hl, weapon
-    add a, (hl)
-    and 3
-    ld (hl), a
+    call other_weapon
+    ld (weapon), a
+    call show_weapon
     ld hl, hp
     ld a, (hp_max)
     cp (hl)
     jr z, _full
-    ; One in four also contains a repair.
+    ; One in four also contains a repair, and all of them where a boss lives.
+    ld a, (boss_arena)
+    or a
+    jr nz, _repair
     call random
     and 3
     jr nz, _full
+_repair:
     inc (hl)
 _full:
     call reload
@@ -1475,34 +1743,80 @@ _full:
     ld a, SFX_BANK
     jp play_sfx
 
+text_spare:         db "SPARE BOB TO THE RESCUE", 0
+
+; A = any weapon except the current one.
+other_weapon:
+    ld b, WEAPON_COUNT - 1
+    call random_below
+    inc a
+    ld hl, weapon
+    add a, (hl)
+    cp WEAPON_COUNT
+    ret c
+    sub WEAPON_COUNT
+    ret
+
+; Show the name of weapon A.
+show_weapon:
+    ld hl, weapon_names
+    call skip_texts
+    jp show_message
+
 ; Heavy boots: a stomp also hurts whatever is close to it.  The enemy IX that was
 ; stomped is an explosion by now, so it is left alone.
 shockwave:
     ld e, (ix+O_X)
     ld d, (ix+O_Y)
     ld c, 48
+; Kill all enemies within C pixels of E, D.  Keeps BC, DE and IX.
+kill_around:
+    push bc
     push ix
+    ld a, c
+    add a, a
+    inc a
+    ld (blast_size), a
     ld ix, ENEMIES
     ld b, ENEMY_COUNT
 _enemy:
     ld a, (ix+O_TYPE)
     or a
     jr z, _next
-    cp T_GHOST
-    jr nc, _next
+    push de
+    call get_enemy_info
+    pop de
+    inc hl
+    inc hl
+    inc hl
+    bit 2, (hl)
+    jr z, _next
+    ld hl, blast_size
     ld a, (ix+O_X)
     sub e
     add a, c
-    cp 97
+    cp (hl)
     jr nc, _next
     ld a, (ix+O_Y)
     sub d
     add a, c
-    cp 97
+    cp (hl)
     jr nc, _next
     push bc
     push de
+    ld a, (ix+O_TYPE)
+    cp T_BOSS
+    jr nz, _kill
+    ; Only once, and not for all of its parts.
+    ld a, (boss_under)
+    ld hl, boss_flash
+    or (hl)
+    ld a, 6
+    call z, hurt_boss
+    jr _done
+_kill:
     call kill_enemy
+_done:
     pop de
     pop bc
 _next:
@@ -1512,6 +1826,7 @@ _next:
     pop de
     djnz _enemy
     pop ix
+    pop bc
     ret
 
 ; The B button spends the combo on a blast that clears the screen.
@@ -1534,8 +1849,12 @@ _enemy:
     ld a, (ix+O_TYPE)
     or a
     jr z, _next
-    cp T_CRATE
-    call c, kill_enemy
+    call get_enemy_info
+    inc hl
+    inc hl
+    inc hl
+    bit 3, (hl)
+    call nz, kill_enemy
 _next:
     ld de, O_SIZE
     add ix, de
@@ -1756,7 +2075,37 @@ _next:
 ; Add A gems (BCD).
 add_gems:
     ld c, a
+    ld hl, gems_total           ; For the record.
+    call _add
     ld hl, gems
+    call _add
+    ld a, 1
+    ld (hud_change), a
+    ; Every 100 gems repair one point.
+    ld hl, gems_heal
+    ld a, (perk_cutter)
+    or a
+    ld a, c
+    call nz, _heal
+    ld a, c
+_heal:
+    add a, (hl)
+    daa
+    ld (hl), a
+    ret nc
+    push hl
+    ld hl, hp
+    ld a, (hp_max)
+    cp (hl)
+    jr z, _healthy
+    inc (hl)
+    ld a, SFX_BANK
+    call play_sfx
+_healthy:
+    pop hl
+    ret
+_add:
+    ld a, c
     add a, (hl)
     daa
     ld (hl), a
@@ -1765,27 +2114,11 @@ add_gems:
     adc a, 0
     daa
     ld (hl), a
-    jr nc, _fits
+    ret nc
     ld (hl), $99                ; Stop at 9999.
     dec hl
     ld (hl), $99
-_fits:
-    ld a, 1
-    ld (hud_change), a
-    ; Every 100 gems repair one point.
-    ld hl, gems_heal
-    ld a, c
-    add a, (hl)
-    daa
-    ld (hl), a
-    ret nc
-    ld hl, hp
-    ld a, (hp_max)
-    cp (hl)
-    ret z
-    inc (hl)
-    ld a, SFX_BANK
-    jp play_sfx
+    ret
 
 ; --- Enemy shots -------------------------------------------------------------
 

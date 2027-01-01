@@ -193,6 +193,8 @@ _next:
 tile_address:
     cp C_ROCK
     jr z, _rock
+    cp C_BRICK
+    jr z, _brick
     add a, 4 - C_BRICK          ; The other tiles follow the four kinds of rock.
     ld l, a
     ld h, 0
@@ -206,6 +208,22 @@ tile_address:
     ret
 _rock:
     ld hl, (rock_tile)
+    ret
+_brick:
+    ; The bricks of the first area are among the other tiles, the rest follow them.
+    ld a, (area)
+    or a
+    ld hl, tile_data + 4 * 32
+    ret z
+    add a, a
+    add a, a
+    add a, a
+    add a, a
+    add a, a
+    ld c, a
+    ld b, 0
+    ld hl, tile_data + 8 * 32
+    add hl, bc
     ret
 
 ; Outline the rock cell HL where it borders on something else.  DE = address of
@@ -365,16 +383,18 @@ _no_gap:
     jr nz, _row
     ; Choose a new template.
     ld b, LEVELS_PER_AREA
-    ; There is no rock where the boss lives.
-    ld a, (boss_hp)
+    ; There is no rock where a boss lives: all of them use the last area.
+    ld a, (boss_arena)
     or a
+    ld a, (area)
     jr z, _any
     ld b, 4
+    ld a, 3
 _any:
+    ld c, a
     call random_below
     ld b, a
-    ld a, (area)
-    ld c, a
+    ld a, c
     add a, a
     add a, a
     add a, a
@@ -443,8 +463,8 @@ _ore:
     ld a, C_ORE
     jr _store
 _platform:
-    ; Spikes, but not where the boss lives.
-    ld a, (boss_hp)
+    ; Spikes, but not where a boss lives.
+    ld a, (boss_arena)
     or a
     jr nz, _plain
     ld a, (area)
@@ -549,12 +569,8 @@ _busy:
     pop bc
     ret
 
-; A keg at E, D explodes, and takes the cells around it along.  C = its cell.
+; A keg at E, D explodes, and takes the cells and enemies around it along.  C = its cell.
 blow_up:
-    ld a, 12
-    ld (shake), a
-    ld a, SFX_NOVA
-    call play_sfx
     push bc
     ld a, (PLAYER+O_X)
     add a, 4
@@ -569,6 +585,16 @@ blow_up:
     cp 2 * KEG_RADIUS + 1
     call c, hurt_player
 _far:
+    pop bc
+; The same, but without hurting the player.
+blow_up_safe:
+    ld a, 12
+    ld (shake), a
+    ld a, SFX_NOVA
+    call play_sfx
+    push bc
+    ld c, 34
+    call kill_around
     ; Not at the edge of the map, because the rows are a ring.
     ld a, (camera)
     ld b, a
@@ -580,7 +606,7 @@ _far:
     ret nc
     push bc
     ld b, 8
-    ld hl, _around
+    ld hl, cells_around
 _cell:
     push hl
     ld a, (hl)
@@ -593,7 +619,23 @@ _cell:
     djnz _cell
     pop bc
     ret
-_around:
+; C = cell that contains the 8 x 8 pixels at E, D.
+cell_of:
+    ld a, e
+    add a, 4
+    rrca
+    rrca
+    rrca
+    rrca
+    ld c, a
+    ld a, d
+    add a, 4
+    xor c
+    and $F0
+    xor c
+    ld c, a
+    ret
+cells_around:
     db -17, -16, -15, -1, 1, 15, 16, 17
 
 remove_broken_cells:
@@ -678,7 +720,7 @@ _not_full:
     ld a, 255
 _rate:
     ld c, a
-    ld a, (boss_hp)
+    ld a, (boss_arena)
     or a
     jr z, _no_boss
     ld c, 80
@@ -715,6 +757,11 @@ _no_boss:
     jr z, _air
     ; On the ground: sometimes a crate, otherwise something that walks.
     call random
+    ld hl, boss_arena
+    bit 0, (hl)
+    jr z, _shaft
+    srl a                       ; More of them in the arena.
+_shaft:
     cp 30
     ld a, T_CRATE
     jr c, spawn_enemy
@@ -733,7 +780,7 @@ _air:
     ld a, T_STALACTITE
     jr z, spawn_enemy
 _no_ceiling:
-    ; Next to a wall there may be a turret.
+    ; Next to a wall there may be a turret or a spider.
     ld a, c
     cp 2
     jr z, _wall
@@ -746,23 +793,27 @@ _pick:
     ld a, (area)
     add a, a
     add a, a
+    add a, a
     ld e, a
     ld d, 0
     add hl, de
     call random
-    and 3
+    and 7
     ld e, a
     add hl, de
     ld a, (hl)
     pop de
     jr spawn_enemy
 _wall:
-    ld a, (boss_hp)
+    ld a, (boss_arena)
     or a
     jr nz, _fly
     ld a, (area)
-    cp 2
-    jr c, _fly
+    or a
+    jr z, _fly
+    dec a
+    ld a, T_SPIDER
+    jr z, spawn_enemy
     ld a, T_TURRET
     ; Fall through.
 
@@ -828,29 +879,38 @@ clear_motion:
     ld (iy+O_TIMER), a
     ret
 
-; Four choices for every area.
+; Eight choices for every area.
 ground_types:
-    db T_SLUG, T_SLUG, T_SLUG, T_URCHIN
-    db T_SLUG, T_BEETLE, T_URCHIN, T_SLUG
-    db T_SAW, T_BEETLE, T_SLUG, T_SLUG
-    db T_BEETLE, T_URCHIN, T_URCHIN, T_BEETLE
+    db T_SLUG, T_SLUG, T_SLUG, T_SLUG, T_SLUG, T_URCHIN, T_FUSE, T_FUSE
+    db T_SLUG, T_SLUG, T_SLUG, T_BEETLE, T_BEETLE, T_URCHIN, T_URCHIN, T_BEETLE
+    db T_SAW, T_SAW, T_BEETLE, T_SLUG, T_HOPPER, T_HOPPER, T_HOPPER, T_HOPPER
+    db T_BEETLE, T_BEETLE, T_BEETLE, T_URCHIN, T_URCHIN, T_HOPPER, T_FUSE, T_URCHIN
 air_types:
-    db T_BAT, T_JELLY, T_BAT, T_JELLY
-    db T_BAT, T_BAT, T_JELLY, T_BAT
-    db T_BAT, T_JELLY, T_BAT, T_JELLY
-    db T_BAT, T_BAT, T_JELLY, T_BAT
+    db T_BAT, T_JELLY, T_BAT, T_JELLY, T_BAT, T_JELLY, T_BAT, T_JELLY
+    db T_BAT, T_BAT, T_JELLY, T_BAT, T_BAT, T_BAT, T_JELLY, T_BAT
+    db T_BAT, T_JELLY, T_BAT, T_JELLY, T_BAT, T_JELLY, T_BAT, T_JELLY
+    db T_BAT, T_EYE, T_JELLY, T_BAT, T_EYE, T_BAT, T_JELLY, T_EYE
 
-; Hit points, gems, sprite, flags (bit 0: may be stomped, bit 1: may be shot).
+; Hit points, gems, sprite, flags: what can kill it.
+F_STOMP:            equ 1
+F_SHOT:             equ 2
+F_BLAST:            equ 4           ; Lead boots, kegs and dynamite.
+F_NOVA:             equ 8           ; The B button.
+F_ALL:              equ 15
 enemy_info:
-    db 2, 2, SPR_SLUG1, 3
-    db 1, 2, SPR_BAT1, 3
-    db 2, 3, SPR_URCHIN1, 2
-    db 1, 4, SPR_BEETLE1, 1
-    db 2, 3, SPR_JELLY1, 3
-    db 3, 4, SPR_TURRET, 3
-    db 1, 0, SPR_GHOST1, 0
+    db 2, 2, SPR_SLUG1, F_ALL
+    db 1, 2, SPR_BAT1, F_ALL
+    db 2, 3, SPR_URCHIN1, F_ALL - F_STOMP
+    db 1, 4, SPR_BEETLE1, F_ALL - F_SHOT
+    db 2, 3, SPR_JELLY1, F_ALL
+    db 3, 4, SPR_TURRET, F_ALL
+    db 1, 0, SPR_GHOST1, F_NOVA
     db 1, 0, SPR_CRATE, 0
     db 1, 0, SPR_BOOM1, 0
-    db 1, 0, SPR_GHOST1, 3
+    db 1, 0, SPR_GHOST1, F_STOMP + F_SHOT + F_BLAST
     db 1, 0, SPR_STALACTITE, 0
-    db 3, 3, SPR_SAW, 2
+    db 3, 3, SPR_SAW, F_SHOT + F_BLAST
+    db 1, 3, SPR_FUSE1, F_ALL
+    db 2, 3, SPR_SPIDER1, F_ALL
+    db 3, 4, SPR_HOPPER1, F_ALL
+    db 3, 5, SPR_EYE1, F_ALL

@@ -1,76 +1,162 @@
 ; --- Title -------------------------------------------------------------------
 
-text_plumb:         db "PLUMB", 0
-text_bob:           db "BOB", 0
 text_start:         db "PRESS A", 0
-text_how1:          db "A: JUMP, SHOOT IN AIR", 0
-text_how2:          db "LAND OR STOMP: RELOAD", 0
-text_how3:          db "B: BLAST AT COMBO 4", 0
+text_how_shoot:     db "A: JUMP. IN THE AIR,", 0, "SHOOT AND FALL SLOWER", 0
+text_how_stomp:     db "STOMP OR SHOOT THEM", 0, "LANDING RELOADS", 0
+text_how_urchin:    db "SPIKES: ONLY SHOOT", 0, 0
+text_how_beetle:    db "SHELLS: ONLY STOMP", 0, 0
+text_how_blast:     db "B: BLAST, AFTER FOUR", 0, "KILLS WITHOUT LANDING", 0
+text_how_crate:     db "CRATES: NEW WEAPONS", 0, "GEMS: HEAL AND BUY", 0
 text_best:          db "BEST", 0
 
+; The title picture takes turns with an explanation until a button is pressed.
 title:
     ld hl, song_title
     call play_music
-    xor a
-    ld (stage), a
+_picture:
     call init_world_empty
-    ld hl, text_plumb
-    ld bc, 6 * 256 + 4
-    call draw_big_text
-    ld hl, text_bob
-    ld bc, 10 * 256 + 8
-    call draw_big_text
+    call init_menu_hud
+    ld hl, picture_title
+    ld de, SHADOW
+    call unpack
     ld hl, text_start
-    ld bc, 12 * 256 + 19
-    call draw_text
-    ld hl, text_how1
-    ld bc, 5 * 256 + 23
-    call draw_text
-    ld hl, text_how2
-    ld bc, 5 * 256 + 25
-    call draw_text
-    ld hl, text_how3
-    ld bc, 5 * 256 + 27
+    ld bc, 2 * 256 + 20
     call draw_text
     ld a, (best_stage)
     or a
     jr z, _no_best
     ld hl, text_best
-    ld bc, 9 * 256 + 30
+    ld bc, 2 * 256 + 24
     call draw_text
-    inc b
     ld a, (best_stage)
     dec a
+    ld bc, 2 * 256 + 26
     call draw_stage_a
-    inc b
     ld hl, best
+    ld bc, 2 * 256 + 28
     call draw_gems
 _no_best:
-    call init_menu_hud
     call show_all
-    ; Bob falls past the letters while waiting.
-    ld ix, PLAYER
-    ld (ix+O_TYPE), 1
-    ld (ix+O_X), 33
-    ld (ix+O_SPR), SPR_BOB_FALL
-_loop:
+    ; A bat crosses the shaft in front of the skull.
+    ld hl, ENEMIES
+    ld (hl), 1
+    ld a, 1
+    ld (facing), a
+    ld a, 170
+    ld (ENEMIES + O_X), a
+    ld bc, 500
+_bat:
+    push bc
+    ld hl, facing
+    ld a, (ENEMIES + O_X)
+    add a, (hl)
+    ld (ENEMIES + O_X), a
+    cp 162
+    jr z, _turn
+    cp 178
+    jr nz, _on
+_turn:
+    xor a
+    sub (hl)
+    ld (hl), a
+_on:
+    ld a, (tick)
+    rrca
+    rrca
+    and 15
+    cp 8
+    jr c, _up
+    cpl
+    and 7
+_up:
+    add a, 68
+    ld (ENEMIES + O_Y), a
+    ld a, (tick)
+    rrca
+    rrca
+    rrca
+    and 1
+    add a, SPR_BAT1
+    ld (ENEMIES + O_SPR), a
+    call menu_frame
+    pop bc
+    jp nz, new_game
+    dec bc
+    ld a, b
+    or c
+    jr nz, _bat
+
+    ; How to play.
+    call init_world_empty
+    ld ix, _how
+    ld b, 6
+_line:
+    push bc
+    ld a, (ix+0)
+    ld b, 36
+    ld c, (ix+1)
+    push ix
+    call xor_sprite
+    pop ix
+    ld l, (ix+2)
+    ld h, (ix+3)
+    ld a, (ix+1)
+    rrca
+    rrca
+    rrca
+    and $1F
+    ld c, a
+    ld b, 7
+    push ix
+    call draw_text
+    inc c
+    ld b, 7
+    call draw_text
+    pop ix
+    ld bc, 4
+    add ix, bc
+    pop bc
+    djnz _line
+    ld hl, text_start
+    ld bc, 12 * 256 + 28
+    call draw_text
+    call show_all
+    ld bc, 500
+_wait:
+    push bc
+    call menu_frame
+    pop bc
+    jr nz, new_game
+    dec bc
+    ld a, b
+    or c
+    jr nz, _wait
+    jp _picture
+_how:
+    db SPR_BOB_SHOOT, 24
+    dw text_how_shoot
+    db SPR_SLUG1, 56
+    dw text_how_stomp
+    db SPR_URCHIN1, 88
+    dw text_how_urchin
+    db SPR_BEETLE1, 120
+    dw text_how_beetle
+    db SPR_BOOM1, 152
+    dw text_how_blast
+    db SPR_CRATE, 184
+    dw text_how_crate
+
+; One frame of a menu.  Z is clear if A or B has been pressed.
+menu_frame:
     call read_input
     call random
-    ld ix, PLAYER
-    inc (ix+O_Y)
-    ld a, (ix+O_Y)
-    cp 232
-    jr c, _visible
-    ld (ix+O_Y), 8
-    ld a, (ix+O_X)
-    xor $EE                     ; 33 or 207
-    ld (ix+O_X), a
-_visible:
+    ld hl, tick
+    inc (hl)
     call render
     call wait_frame
     ld a, (input_pressed)
     and 1 << BTN_A | 1 << BTN_B
-    jr z, _loop
+    ret
 
 new_game:
     ld hl, stage
@@ -88,28 +174,35 @@ new_game:
 ; --- Playing a stage ---------------------------------------------------------
 
 play_stage:
-    ; Every fourth stage starts a new area with different music.
     xor a
     ld (boss_hp), a
+    ld (boss_phase), a
+    ld (boss_arena), a
+    ld (boss_armor), a
+    ld a, (perk_hat)
+    ld (hat_on), a
+    ; The last stage of every area has a boss.
+    ld a, (stage)
+_third:
+    sub 3
+    jr nc, _third
+    inc a                       ; Was -1 for the last one.
+    ld a, 1
+    jr z, _boss_stage
+    dec a
+_boss_stage:
+    ld (boss_stage), a
     ld a, (stage)
     call area_of_stage
-    ld hl, song_mine
-    rrca
-    jr nc, _song
-    ld hl, song_deep
-_song:
-    ld a, (stage)
-    cp STAGE_COUNT - 1
-    jr nz, _no_boss_song
-    ld (boss_hp), a             ; Tells the level generator to leave out rock.
-    ld hl, song_boss
-_no_boss_song:
+    call area_song
     ld de, (music_song)
     or a
     sbc hl, de
     add hl, de
     call nz, play_music
 
+    xor a
+    ld (message_timer), a
     call init_world
     call init_player
     ; The name of the area is written into the shaft.
@@ -122,9 +215,6 @@ _no_boss_song:
     ld a, (stage)
     ld bc, 14 * 256 + 11
     call draw_stage_a
-    ld a, (stage)
-    cp STAGE_COUNT - 1
-    call z, init_boss
     call update_hud
     call show_all
 
@@ -135,6 +225,15 @@ game_loop:
     call nz, pause
     ld hl, tick
     inc (hl)
+    ld hl, message_timer
+    ld a, (hl)
+    or a
+    jr z, _no_message
+    dec (hl)
+    jr nz, _no_message
+    ld a, 1
+    ld (hud_change), a
+_no_message:
     ld hl, freeze
     ld a, (hl)
     or a
@@ -159,29 +258,42 @@ _show:
     ld a, (hp)
     or a
     jp z, game_over
-    ld a, (stage)
-    cp STAGE_COUNT - 1
-    jr z, _boss
+    call check_boss
     ld a, (tail_rows)
     cp 20
-    jr c, game_loop
+    jp c, game_loop
+    xor a
+    ld (message_timer), a
+    ld a, (boss_phase)
+    cp BOSS_DEAD
+    jr nz, _no_boss
+    ld a, (area)
+    cp 3
+    call z, victory
+    call shop
+_no_boss:
     call choose_perk
-_next_stage:
     ld hl, stage
     ld a, (hl)
     cp STAGE_LAST               ; Stay there instead of starting over at 1-1.
     adc a, 0
     ld (hl), a
     jp play_stage
-_boss:
-    ; The shaft goes on for as long as the boss lives.
-    ld a, 50
-    ld (rows_left), a
-    ld a, (boss_hp)
-    or a
-    jr nz, game_loop
-    call victory
-    jr _next_stage
+
+; HL = music of area A.
+area_song:
+    add a, a
+    ld e, a
+    ld d, 0
+    ld hl, _songs
+    add hl, de
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ex de, hl
+    ret
+_songs:
+    dw song_mine, song_cave, song_works, song_deep
 
 ; Wait for START to be pressed again.
 pause:
@@ -320,7 +432,19 @@ perk_info:
     db -2, 255
     dw perk_repair
     db 0, 255                   ; Never runs out.
-PERK_COUNT:         equ 10
+    dw perk_hat
+    db 1, 1
+    dw perk_rivets
+    db 1, 2
+    dw perk_oil
+    db 1, 2
+    dw perk_spare
+    db 1, 1
+    dw perk_coffee
+    db 1, 1
+    dw perk_cutter
+    db 1, 1
+PERK_COUNT:         equ 16
 PERK_NOVA:          equ 8
 PERK_REPAIR:        equ 9
 
@@ -335,6 +459,12 @@ perk_texts:
     db "RICH VEIN", 0, "MORE GEMS", 0
     db "SHORT FUSE", 0, "BLAST AT COMBO 2", 0
     db "FIRST AID", 0, "REPAIR 3 HEARTS", 0
+    db "HARD HAT", 0, "FIRST HIT IS FREE", 0
+    db "HOT RIVETS", 0, "SHOTS HURT MORE", 0
+    db "OILED TRIGGER", 0, "SHOOT FASTER", 0
+    db "SPARE BOB", 0, "ONE MORE CHANCE", 0
+    db "COFFEE", 0, "RUN FASTER", 0
+    db "GEM CUTTER", 0, "GEMS HEAL TWICE", 0
 
 text_clear:         db "STAGE CLEAR", 0
 text_choose:        db "TAKE ONE WITH YOU", 0
@@ -529,6 +659,8 @@ _moved:
     ld hl, perk_choice
     add hl, de
     ld a, (hl)
+; Take upgrade A.
+take_perk:
     push af
     call get_perk
     ld e, (hl)
@@ -554,6 +686,259 @@ _repair:
     inc (hl)
     djnz _repair
     ret
+
+; --- The shop ----------------------------------------------------------------
+
+; After every boss, the gems are good for something.
+SHOP_HEART:         equ 0
+SHOP_WEAPON:        equ 1
+SHOP_LUNCH:         equ 2
+SHOP_PERK:          equ 3
+SHOP_LEAVE:         equ 4
+SOLD:               equ $FF
+
+; Prices in BCD.
+shop_prices:        db $20, $35, $70, $60, $00
+text_shop:          db "COMPANY STORE", 0
+text_shop_heart:    db "REPAIR A HEART", 0
+text_shop_lunch:    db "LUNCH BOX", 0
+text_shop_leave:    db "KEEP FALLING", 0
+text_sold:          db "--", 0
+text_poor:          db "NOT ENOUGH GEMS", 0
+text_healthy:       db "NOTHING TO REPAIR", 0
+
+shop:
+    ld a, 1
+    ld (in_shop), a
+    ld hl, song_shop
+    call play_music
+    ; The goods: a weapon and an upgrade.
+    call other_weapon
+    ld (shop_weapon), a
+_again:
+    ld b, PERK_COUNT
+    call random_below
+    cp 1
+    jr z, _again                ; The lunch box is there anyway.
+    cp PERK_REPAIR
+    jr z, _again
+    ld c, a
+    call perk_allowed
+    jr z, _found
+    ; Take the first aid if there does not seem to be anything left.
+    ld hl, temp_text
+    call random
+    cp 8
+    jr nc, _again
+    ld c, PERK_REPAIR
+_found:
+    ld a, c
+    ld (shop_perk), a
+    xor a
+    ld (cursor), a
+    ld hl, shop_sold
+    ld b, 4
+_clear:
+    ld (hl), a
+    inc hl
+    djnz _clear
+_draw:
+    call init_world_empty
+    ld hl, text_shop
+    ld bc, 9 * 256 + 4
+    call draw_text
+    ld hl, text_shop_heart
+    ld bc, 8 * 256 + 9
+    call draw_text
+    ld a, (shop_weapon)
+    ld hl, weapon_names
+    call skip_texts
+    ld bc, 8 * 256 + 13
+    call draw_text
+    ld hl, text_shop_lunch
+    ld bc, 8 * 256 + 17
+    call draw_text
+    ld a, (shop_perk)
+    add a, a
+    ld hl, perk_texts
+    call skip_texts
+    ld bc, 8 * 256 + 21
+    call draw_text
+    ld hl, text_shop_leave
+    ld bc, 8 * 256 + 25
+    call draw_text
+    ; Prices.
+    ld e, 0
+_price:
+    push de
+    ld a, e
+    add a, a
+    add a, a
+    add a, 9
+    ld c, a
+    ld b, 24
+    ld d, 0
+    ld hl, shop_sold
+    add hl, de
+    ld a, (hl)
+    or a
+    jr nz, _sold
+    ld hl, shop_prices
+    add hl, de
+    ld a, (hl)
+    call draw_bcd
+    jr _priced
+_sold:
+    ld hl, text_sold
+    call draw_text
+_priced:
+    pop de
+    inc e
+    ld a, e
+    cp SHOP_LEAVE
+    jr nz, _price
+    call update_hud
+    call show_all
+    call settle
+    ld ix, PLAYER
+    ld (ix+O_TYPE), 1
+    ld (ix+O_X), 38
+
+_loop:
+    call read_input
+    ld hl, tick
+    inc (hl)
+    ; The messages in the status line.
+    ld hl, message_timer
+    ld a, (hl)
+    or a
+    jr z, _no_message
+    dec (hl)
+    jr nz, _no_message
+    ld a, 1
+    ld (hud_change), a
+_no_message:
+    ld hl, cursor
+    ld a, (input_pressed)
+    bit BTN_UP, a
+    jr z, _not_up
+    ld a, (hl)
+    or a
+    jr z, _moved
+    dec (hl)
+    jr _click
+_not_up:
+    bit BTN_DOWN, a
+    jr z, _moved
+    ld a, (hl)
+    cp SHOP_LEAVE
+    jr z, _moved
+    inc (hl)
+_click:
+    ld a, SFX_EMPTY
+    call play_sfx
+_moved:
+    ; 32 rows per entry.
+    ld a, (cursor)
+    rrca
+    rrca
+    rrca
+    add a, 68
+    ld (PLAYER + O_Y), a
+    ld a, (tick)
+    rrca
+    rrca
+    rrca
+    and 1
+    add a, SPR_BOB_RUN1
+    ld (PLAYER + O_SPR), a
+    call show_game
+    ld a, (input_pressed)
+    bit BTN_A, a
+    jr z, _loop
+
+    ld a, (cursor)
+    cp SHOP_LEAVE
+    jr nz, _buy
+    xor a
+    ld (message_timer), a
+    ld (in_shop), a
+    ret
+_buy:
+    ld e, a
+    ld d, 0
+    ld hl, shop_sold
+    add hl, de
+    ld a, (hl)
+    or a
+    jr nz, _loop
+    push hl
+    ld a, e
+    or a
+    jr nz, _useful
+    ld hl, hp
+    ld a, (hp_max)
+    cp (hl)
+    jr nz, _useful
+    ld hl, text_healthy
+    jr _refuse
+_useful:
+    ld a, e
+    cp SHOP_LUNCH
+    jr nz, _room
+    ld a, (hp_max)
+    cp 8
+    ld hl, text_healthy
+    jr nc, _refuse
+_room:
+    ; Pay.
+    ld hl, shop_prices
+    add hl, de
+    ld c, (hl)
+    ld hl, (gems)
+    ld a, l
+    sub c
+    daa
+    ld l, a
+    ld a, h
+    sbc a, 0
+    daa
+    ld h, a
+    jr nc, _pay
+    ld hl, text_poor
+_refuse:
+    call show_message
+    ld a, SFX_HURT
+    call play_sfx
+    pop hl
+    jp _loop
+_pay:
+    ld (gems), hl
+    pop hl
+    ld (hl), 1
+    ld a, SFX_BANK
+    call play_sfx
+    ld a, e
+    or a
+    jr nz, _not_heart
+    ld (shop_sold), a           ; As many as you like.
+    ld hl, hp
+    inc (hl)
+    jp _draw
+_not_heart:
+    dec a
+    jr nz, _not_weapon
+    ld a, (shop_weapon)
+    ld (weapon), a
+    jp _draw
+_not_weapon:
+    dec a
+    ld a, 1
+    jr z, _take
+    ld a, (shop_perk)
+_take:
+    call take_perk
+    jp _draw
 
 ; A shaft with nothing in it.
 init_world_empty:
@@ -592,13 +977,13 @@ game_over:
     jr c, _no_record
     jr nz, _record
     ld de, (best)
-    ld hl, (gems)
+    ld hl, (gems_total)
     or a
     sbc hl, de
     jr c, _no_record
 _record:
     ld (best_stage), a
-    ld hl, (gems)
+    ld hl, (gems_total)
     ld (best), hl
 _no_record:
     call init_world_empty
@@ -609,45 +994,26 @@ _no_record:
     call wait_for_a
     jp title
 
+; Bob has beaten the last boss.
 victory:
-    ld b, 4
-_burst:
-    push bc
-    ld a, SFX_NOVA
-    call play_sfx
-    ld a, 20
-    ld (shake), a
-    ld a, (boss_x)
-    add a, 12
-    ld e, a
-    ld a, (boss_sy)
-    add a, 12
-    ld hl, camera
-    add a, (hl)
-    ld d, a
-    call spawn_dust
-    call spawn_dust
-    call spawn_dust
-    ; The boss blinks, and is gone at the end.
-    ld a, BOSS_SPRITES
-    call show_boss
-    ld a, NONE
-    call show_boss
-    pop bc
-    djnz _burst
-    ld hl, song_title
+    ld hl, song_end
     call play_music
     call init_world_empty
+    call clear_shadow
+    ld hl, picture_end
+    ld de, SHADOW + 128 * 32
+    call unpack
     ld hl, text_done1
-    ld bc, 8 * 256 + 3
+    ld bc, 8 * 256 + 1
     call draw_big_text
     ld hl, text_done2
-    ld bc, 4 * 256 + 8
+    ld bc, 4 * 256 + 5
     call draw_big_text
+    ld bc, 8 * 256 + 10
+    call draw_results_at
     ld hl, text_deeper
-    ld bc, 5 * 256 + 26
+    ld bc, 5 * 256 + 31
     call draw_text
-    call draw_results
 
 wait_for_a:
     call init_menu_hud
@@ -668,22 +1034,6 @@ _loop:
     halt
     djnz _loop
     jp read_input
-
-; Show the boss with the sprites from A on, or not at all, for 12 frames.
-show_boss:
-    ld hl, BOSS_PARTS + O_SPR
-    ld de, O_SIZE
-    ld b, 4
-_part:
-    ld (hl), a
-    add hl, de
-    cp NONE
-    jr z, _hidden
-    inc a
-_hidden:
-    djnz _part
-    ld b, 12
-    jr let_it_play
 
 ; A lot of dust around the player.
 player_burst:
@@ -714,20 +1064,27 @@ let_it_play:
     ret
 
 draw_results:
-    ld hl, text_reached
     ld bc, 8 * 256 + 16
+draw_results_at:
+    push bc
+    ld hl, text_reached
     call draw_text
     inc b
     ld a, (stage)
     call draw_stage_a
+    pop bc
+    inc c
+    inc c
+    push bc
     ld hl, text_gems
-    ld bc, 8 * 256 + 19
     call draw_text
     inc b
-    ld hl, gems
+    ld hl, gems_total
     call draw_gems
+    pop bc
+    inc c
+    inc c
     ld hl, text_combo
-    ld bc, 8 * 256 + 22
     call draw_text
     inc b
     ld a, (combo_best)

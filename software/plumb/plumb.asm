@@ -22,8 +22,10 @@ BTN_START:          equ 6
 
 ; --- Memory map --------------------------------------------------------------
 ;
-; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
-; There is room for 12K of code and data.
+; The game runs from RAM at $0000, where loader.asm unpacks it from the lower half of
+; the ROM.  There is room for 13K of code.  The upper half of the ROM is always visible
+; at $8000.  It contains the graphics, levels, songs and texts, and code that does not
+; have to be fast.
 ;
 ; The picture is composed in SHADOW, a copy of the VRAM in RAM.  Both are used as
 ; a ring of 256 pixel rows: world row Y is always stored in row Y mod 256, and
@@ -32,7 +34,6 @@ BTN_START:          equ 6
 ; ever has to be redrawn.  Changed areas are copied to the VRAM through STREAM,
 ; a list that the interrupt handler can write out at full speed.
 
-MIRROR:             equ $3000       ; Sprites facing left, 1K.
 RECTS:              equ $3400       ; Changed areas, 4 bytes each.
 RECT_MAX:           equ 64
 STACK_TOP:          equ $4000
@@ -44,6 +45,7 @@ MAP:                equ $6A00       ; 16 x 16 cells.
 VARS:               equ $6B00
 OBJECTS:            equ $6C00
 SHIFT_TABLE:        equ $7000       ; For every shift, 256 low and 256 high bytes.
+ROM:                equ $8000       ; Upper half of the ROM, 16K.
 VRAM:               equ $C000
 
 ; --- Objects -----------------------------------------------------------------
@@ -65,7 +67,7 @@ O_DIRTY:            equ 15
 O_SIZE:             equ 16
 
 NONE:               equ $FF
-FLIP:               equ 32          ; Add to a 16x16 sprite to face left.
+; Add FLIP to a 16x16 sprite to face left.
 
 ENEMY_COUNT:        equ 14
 SHOT_COUNT:         equ 8
@@ -94,6 +96,10 @@ T_BOOM:             equ 9
 T_BOSS:             equ 10
 T_STALACTITE:       equ 11
 T_SAW:              equ 12
+T_FUSE:             equ 13
+T_SPIDER:           equ 14
+T_HOPPER:           equ 15
+T_EYE:              equ 16
 
 ; Map cells.
 C_EMPTY:            equ 0
@@ -113,7 +119,8 @@ RUN_SPEED:          equ $01E0
 CAMERA_LINE:        equ 88
 CAMERA_MAX:         equ 6
 STAGE_ROWS:         equ 90
-STAGE_COUNT:        equ 12
+STAGE_COUNT:        equ 12          ; Stages in the four areas, before they start over.
+BOSS_ROWS:          equ 50          ; A boss appears when so many rows are left.
 STAGE_LAST:         equ 254         ; Counted from 0, like the variable stage.
 STAGE_LONGEST:      equ 82          ; Stages do not get longer after this one.
 STAGE_FULL:         equ 25          ; From here on, enemies appear at the highest rate.
@@ -181,8 +188,29 @@ perk_heavy:         ds 1
 perk_recycle:       ds 1
 perk_shrapnel:      ds 1
 perk_rich:          ds 1
+perk_hat:           ds 1
+perk_rivets:        ds 1
+perk_oil:           ds 1
+perk_spare:         ds 1
+perk_coffee:        ds 1
+perk_cutter:        ds 1
+gems_total:         ds 2            ; BCD, including the ones that were spent.
 nova_combo:         ds 1            ; Combo needed for a blast.
 perks_end:
+hat_on:             ds 1            ; The hard hat has not been used in this stage.
+message:            ds 2            ; Text in the status line.
+message_timer:      ds 1
+blast_size:         ds 1
+boss_stage:         ds 1            ; This stage has a boss.
+boss_phase:         ds 1            ; See check_boss.
+boss_arena:         ds 1            ; Set if the generator has to leave out rock.
+boss_row:           ds 1            ; Value of gen_row at which the boss appears.
+boss_kind:          ds 1
+boss_half:          ds 1            ; Half of the hit points at the start.
+boss_frame:         ds 1            ; First of the four sprites.
+boss_vx:            ds 1
+boss_armor:         ds 1            ; Shots bounce off.
+boss_under:         ds 1            ; It is below the ground, and cannot be touched.
 boss_hp:            ds 1            ; 0 = there is no boss.
 boss_x:             ds 1
 boss_sy:            ds 1            ; Row on the screen.
@@ -191,6 +219,10 @@ boss_dive:          ds 1
 boss_flash:         ds 1
 boss_hidden:        ds 1            ; For all of its parts, so that it flashes as one.
 perk_choice:        ds 3
+in_shop:            ds 1
+shop_weapon:        ds 1
+shop_perk:          ds 1
+shop_sold:          ds 4
 perk_repair:        ds 1            ; Not used, but every upgrade changes something.
 no_rows:            ds 1            ; Set to create an empty shaft.
 temp_text:          ds 2
@@ -297,7 +329,6 @@ boot:
     out (TIMER_CONTROL_PORT), a
 
     call make_shift_table
-    call make_mirror
     ld hl, $BEEF
     ld (seed), hl
     jp title
@@ -332,29 +363,6 @@ _store:
     bit 3, c
     jr z, _shift
     ret
-
-; Mirror all of the 16x16 sprites.
-make_mirror:
-    ld hl, spr16_data
-    ld de, MIRROR
-_row:
-    ld c, (hl)
-    inc hl
-    ld a, (hl)
-    inc hl
-    call reverse_bits
-    ld (de), a
-    inc de
-    ld a, c
-    call reverse_bits
-    ld (de), a
-    inc de
-    ld a, d
-    cp MIRROR / 256 + 4
-    jr nz, _row
-    ret
-
-include "../library/reverse_bits.asm"
 
 ; --- Utilities ---------------------------------------------------------------
 
@@ -431,12 +439,7 @@ xor_sprite:
     jr nz, xor_small
     add hl, hl
     add hl, hl
-    cp FLIP
-    ld de, spr16_data
-    jr c, _facing
-    ld de, MIRROR - FLIP * 32
-_facing:
-    add hl, de
+    set 7, h                        ; The sprites are at the start of the ROM.
     ex de, hl
     call shadow_address
     ld a, b
@@ -1236,6 +1239,33 @@ _line:
     inc l
     djnz _line
 
+    ld a, (message_timer)
+    or a
+    jr z, _no_message
+    ; A text in the middle instead of everything else.
+    ld hl, (message)
+    ld b, 32
+_length:
+    ld a, (hl)
+    inc hl
+    or a
+    jr z, _centre
+    dec b
+    jr _length
+_centre:
+    srl b
+    ld e, b
+    ld d, HUD / 256
+    ld hl, (message)
+_char:
+    ld a, (hl)
+    inc hl
+    or a
+    ret z
+    call hud_char
+    jr _char
+_no_message:
+
     ld de, HUD + 1
     ld a, (hp)
     ld c, a
@@ -1251,6 +1281,10 @@ _hp:
 _heart:
     call hud_icon
     djnz _hp
+    ld a, (hat_on)
+    or a
+    ld a, SPR_HAT
+    call nz, hud_icon
 
     ld a, (combo)
     cp 2
@@ -1327,6 +1361,68 @@ _shot_row:
     dec l
     jr _ammo
 
+; Show the text at HL in the status line for a while.
+show_message:
+    ld (message), hl
+    ld a, 80
+    ld (message_timer), a
+    ld a, 1
+    ld (hud_change), a
+    ret
+
+; Unpack a picture from HL to DE.  The format is the same as in ../library/loader.asm.
+unpack:
+    ld ix, -1
+    ld a, $80
+_literals:
+    call _get_length
+    ldir
+    call _get_bit
+    jr c, _new
+    call _get_length
+_copy:
+    push hl
+    push ix
+    pop hl
+    add hl, de
+    ldir
+    pop hl
+    call _get_bit
+    jr nc, _literals
+_new:
+    ld c, $FE
+    call _get_gamma
+    inc c
+    ret z
+    ld b, c
+    ld c, (hl)
+    inc hl
+    rr b
+    rr c
+    push bc
+    pop ix
+    ld bc, 1
+    call nc, _get_gamma_rest
+    inc bc
+    jr _copy
+_get_length:
+    ld bc, 1
+_get_gamma:
+    call _get_bit
+    ret c
+_get_gamma_rest:
+    call _get_bit
+    rl c
+    rl b
+    jr _get_gamma
+_get_bit:
+    add a, a
+    ret nz
+    ld a, (hl)
+    inc hl
+    rla
+    ret
+
 ; Convert A (0-99) to BCD.
 to_bcd:
     push bc
@@ -1349,10 +1445,21 @@ _tens:
 include "world.asm"
 include "actors.asm"
 include "sound.asm"
-include "menus.asm"
-include "gfx.asm"
 
 code_end:
-if $ > MIRROR
+if $ > RECTS
     .error "The game does not fit into the RAM"
+endif
+
+; --- Upper half of the ROM ---------------------------------------------------
+
+org ROM
+
+include "gfx.asm"                   ; Starts with the sprites.
+include "bosses.asm"
+include "menus.asm"
+
+rom_end:
+if $ > VRAM
+    .error "The upper half of the ROM is full"
 endif

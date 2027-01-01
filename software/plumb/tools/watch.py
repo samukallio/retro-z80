@@ -19,7 +19,6 @@ def player(m, seed, delay, first=0):
         if first: m.poke("stage", first - 1); m.poke("rows_left", 1)
         bot = Bot(rng, delay, 0.004 if delay < 6 else 0.02)
         for i in range(3): m.poke("perk_choice", 0, i)
-        boss = False
         while m.b("hp"):
             if m.b("perk_choice") or m.b("perk_choice", 1):
                 stage, pick, n = m.b("stage"), rng.randrange(3), 0
@@ -29,14 +28,19 @@ def player(m, seed, delay, first=0):
                     else: yield DOWN if n > 60 and n % 10 < 3 and m.b("cursor") < pick else 0
                 for i in range(3): m.poke("perk_choice", 0, i)
                 bot.hist.clear()
-            elif m.b("stage") == 11 and boss and not m.b("boss_hp"):
-                # Look at the victory screen, and then dig deeper.
+            elif m.b("in_shop"):
+                # Repair what is possible, and go on.
+                for _ in range(80): yield 0
+                while m.b("in_shop"):
+                    want = 0 if m.b("hp") < m.b("hp_max") and m.w("gems") >= 0x20 else 4
+                    c = m.b("cursor")
+                    for i in range(40): yield (A if c == want else DOWN if c < want else UP) if i < 3 else 0
+                bot.hist.clear()
+            elif m.b("boss_phase") == 3 and m.b("tail_rows") >= 20 and m.b("area") == 3:
+                # Look at the ending, and then dig deeper.
                 for _ in range(250): yield 0
-                while m.b("stage") == 11: yield from press(25)
-                bot.hist.clear(); boss = False
-            else:
-                boss = m.b("stage") == 11 and m.b("boss_hp") > 0
-                yield bot.decide(m)
+                while not m.b("in_shop"): yield from press(25)
+            else: yield bot.decide(m)
         # Game over: back to the title, and once more.
         for _ in range(250): yield 0
         yield from press(25)

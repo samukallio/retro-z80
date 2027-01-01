@@ -8,25 +8,32 @@ C_TURRET:           equ 4
 C_HANGAR:           equ 5
 C_TANK:             equ 6
 C_DECORATION:       equ 7
+C_SILO:             equ 8
+C_DECORATION2:      equ 9
 
-; Chunks and their number, tile of the land without edges, decoration, bits of the
-; random number that choose the tile for the sea, and the four tiles for the sea.
+; Chunks and their number, tile of the land without edges, bits of the random number
+; that choose the tile for the sea, the four tiles for the sea, and the tiles for the
+; cells from C_BOAT on.
+SECTOR_SIZE:        equ 18
 sector_info:
     dw chunks_coast
-    db CHUNKS_COAST, TILE_COAST_EDGE, TILE_PALMS, 3
+    db CHUNKS_COAST, TILE_COAST_EDGE, 3
     db TILE_EMPTY, TILE_WAVE1, TILE_EMPTY, TILE_WAVE2
+    db TILE_BOAT, 0, 0, TILE_TURRET, TILE_HANGAR, TILE_TANK, TILE_PALMS, TILE_SILO, TILE_REEF
     dw chunks_canyon
-    db CHUNKS_CANYON, TILE_CANYON_EDGE, TILE_ROCKS, 3
+    db CHUNKS_CANYON, TILE_CANYON_EDGE, 3
     db TILE_SAND, TILE_SAND, TILE_SAND, TILE_SAND
+    db 0, 0, 0, TILE_BUNKER, TILE_MINE_HEAD, TILE_DRUMS, TILE_ROCKS, TILE_SILO, TILE_CACTUS
     dw chunks_city
-    db CHUNKS_CITY, TILE_CITY_EDGE, TILE_BLOCKS, 0
+    db CHUNKS_CITY, TILE_CITY_EDGE, 0
     db TILE_LANE, TILE_EMPTY, TILE_LANE, TILE_EMPTY
+    db 0, 0, 0, TILE_FLAK, TILE_TOWER, TILE_REACTOR, TILE_BLOCKS, TILE_SILO, TILE_VENT
 
 ; IY = information about this sector.
 get_sector:
     ld a, (sector)
     ld hl, sector_info
-    ld de, 10
+    ld de, SECTOR_SIZE
     call add_multiple
     push hl
     pop iy
@@ -185,13 +192,13 @@ _cell:
     jr nz, _feature
     ; Sea: choose one of four tiles.
     call random
-    and (iy+5)
+    and (iy+4)
     xor b
     and 3
     push hl
     push iy
     pop hl
-    add a, 6
+    add a, 5
     add a, l
     ld l, a
     jr nc, _page
@@ -216,16 +223,18 @@ _page3:
 _feature:
     ld c, a
     cp C_DECORATION
-    call nz, spawn_ground           ; Something to shoot at.
+    jr z, _tile
+    cp C_DECORATION2
+    jr z, _tile
+    call spawn_ground               ; Something to shoot at.
     ld a, TILE_EMPTY                ; Leave it out if there are too many.
     jr nz, _store
-    ld a, c
-    cp C_DECORATION
-    ld a, (iy+4)
-    jr z, _store
+_tile:
     push hl
-    ld hl, feature_tiles - 1
+    push iy
+    pop hl
     ld a, c
+    add a, 9 - C_BOAT
     add a, l
     ld l, a
     jr nc, _page2
@@ -249,9 +258,6 @@ _store:
 ; Tile for every combination of edges.  The others do not appear.
 edge_tiles:
     db 0, 1, 2, 3, 4, 0, 5, 0, 6, 7, 0, 0, 8
-
-feature_tiles:
-    db TILE_BOAT, TILE_EMPTY, TILE_EMPTY, TILE_TURRET, TILE_HANGAR, TILE_TANK
 
 ; A = edges of the land at HL, column B: 1 = north, 2 = east, 4 = south, 8 = west.
 edges:
@@ -295,27 +301,6 @@ _no_east:
 
 ; --- Missions ----------------------------------------------------------------
 
-; Formations: enemy, number, frames between them, X of the first, distance between them.
-; The later ones are more dangerous.
-formations:
-    db T_DART, 3, 14, 60, 28
-    db T_SAUCER, 5, 16, 40, 0
-    db T_DART, 4, 1, 40, 50
-    db T_MINE, 3, 8, 50, 60
-    db T_DART, 5, 10, 24, 44
-    db T_SAUCER, 6, 12, 190, -24
-    db T_WASP, 2, 20, 60, 100
-    db T_GUNSHIP, 1, 1, 110, 0
-    db T_SAUCER, 4, 1, 30, 50
-    db T_DART, 6, 9, 118, 0
-    db T_MINE, 5, 20, 20, 48
-    db T_BOMBER, 1, 1, 100, 0
-    db T_WASP, 4, 24, 30, 56
-    db T_GUNSHIP, 2, 30, 50, 120
-    db T_BOMBER, 2, 50, 40, 120
-
-WAVE_COUNT:         equ 22
-
 PHASE_WAVES:        equ 0
 PHASE_CLEAR:        equ 1           ; All waves are done: wait for an empty sky.
 PHASE_WARNING:      equ 2
@@ -325,35 +310,22 @@ PHASE_DEAD:         equ 5
 PHASE_DONE:         equ 6           ; Back to the hangar.
 PHASE_LOST:         equ 7
 
-; A mission is a sequence of random formations.  It is always the same one, because it
-; only depends on this number.
+; The formations of a mission are in waves.asm.
 init_script:
     ld a, (mission)
-    add a, 200                      ; With this one, they get harder at a steady rate.
-    ld (script), a
-    ld a, WAVE_COUNT
-    ld (script_left), a
+    ld hl, missions
+    ld de, 2
+    call add_multiple
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ld (script), de
     xor a
     ld (phase), a
     ld (wave_left), a
     ld (boss_hp), a
     ld a, 60
     ld (wave_wait), a
-    ret
-
-; Next number of the sequence in A.
-next_script:
-    ld hl, script
-    ld a, (hl)
-    add a, a
-    add a, a
-    add a, (hl)
-    add a, 57
-    ld (hl), a
-    rrca
-    rrca
-    rrca
-    rrca
     ret
 
 ; Decide what comes next.
@@ -399,28 +371,21 @@ _wait:
     ret
 
 _next_wave:
-    ld hl, script_left
+    ; Number of the formation, + 128 for its mirror image, and the pause after it.
+    ld hl, (script)
     ld a, (hl)
-    or a
+    cp END_OF_MISSION
     jr z, _finished
-    dec (hl)
-    ; One of 8 formations.  Half of them get more difficult with every mission, the
-    ; other half more slowly.
-    call next_script
     ld b, a
-    ld a, (mission)
-    cp 7
-    jr c, _window
-    ld a, 7
-_window:
-    bit 7, b
-    jr z, _harder
-    srl a
-_harder:
-    ld c, a
+    and $80
+    ld (wave_flip), a
+    inc hl
+    ld a, (hl)
+    ld (wave_gap), a
+    inc hl
+    ld (script), hl
     ld a, b
-    and 7
-    add a, c
+    and $7F
     ld hl, formations
     ld de, 5
     call add_multiple
@@ -432,15 +397,6 @@ _harder:
     inc hl
     ld a, (hl)
     ld (wave_x), a
-    ; Mirror image, and pause after it.
-    call next_script
-    ld c, a
-    and 1
-    ld (wave_flip), a
-    ld a, c
-    and $7E
-    add a, 24
-    ld (wave_gap), a
     ret
 _finished:
     ld a, PHASE_CLEAR
@@ -491,6 +447,11 @@ _modulo:
     ld a, 150
     ld (phase_timer), a
     ld hl, song_boss
+    ld a, (sector)
+    cp 2
+    jr nz, _song
+    ld hl, song_last
+_song:
     call play_music
     ld a, 2
     ld (hud_change), a

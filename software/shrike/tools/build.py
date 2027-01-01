@@ -1,4 +1,4 @@
-"""Build shrike.bin, an 8K ROM image for the EEPROM and the emulator.
+"""Build shrike.bin, a 32K ROM image for the EEPROM and the emulator.
 
   python tools/build.py [quick]
 
@@ -11,4 +11,4 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
 from rom import build
 
-build(root, "shrike", quick="quick" in sys.argv)
+build(root, "shrike", quick="quick" in sys.argv, upper="upper.asm")

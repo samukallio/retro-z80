@@ -10,7 +10,8 @@ the font, which is the system font.
 
 ## Playing
 
-`shrike.bin` is a finished 8K ROM image for the EEPROM. The emulator takes it as an argument:
+`shrike.bin` is a finished ROM image for the EEPROM. It needs a board with a 32K ROM: Rev B, or a Rev A
+board modified for it. The emulator takes it as an argument:
 
 ```
 emulator.exe shrike.bin
@@ -43,6 +44,11 @@ emulator.exe shrike.bin
 
 * You have three **ships**. After losing one, you fly the same mission again, with everything that you
   had before it.
+* **Every sector has its own enemies.** Over the coast, gliders swoop down and climb away again, and
+  balloons are in the way, but always leave something behind. In the canyon, beetles break into two
+  darts, and scarabs can only be hurt while they are open to shoot. In the city, drones fly in circles,
+  and carriers launch seekers that follow you. Missile silos on the ground fire three shots at a time,
+  but not during the fight with a boss.
 * Enemies get tougher and shoot more often with every mission, and their bullets get faster.
 * The third mission of every sector ends with a **boss**. After the last one, the game starts over
   with faster bullets and tougher enemies, and you keep your ship.
@@ -54,16 +60,19 @@ python tools/build.py
 ```
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
-The game is larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into
-the RAM. The compressor, the loader and the sound engine are in the [library](../library/).
+The build script compresses the program, and `loader.asm` unpacks it into the RAM from the lower half of
+the ROM. Graphics, terrain, waves and music stay in the upper half, where the game can always read them.
+The compressor, the loader and the sound engine are in the [library](../library/).
 
 | File | Contents |
 | --- | --- |
 | `shrike.asm` | Memory map, interrupt handler, renderer, text |
-| `world.asm` | Terrain, formations and missions |
+| `world.asm` | Terrain, and the course of a mission |
+| `upper.asm` | Everything in the upper half of the ROM |
+| `waves.asm` | Formations, and the waves of every mission |
 | `game.asm` | Player, weapons, enemies, bosses, pickups |
 | `menus.asm` | Title, main loop, status line, hangar |
-| `sound.asm` | Sound effects |
+| `sound.asm`, `sfx.asm` | Sound effects |
 | `gfx.txt`, `levels.txt`, `music.txt` | Sprites, tiles, terrain and songs as text |
 | `gfx.asm` | Generated from the three files above |
 | `loader.asm` | Unpacks the game after a reset |
@@ -84,8 +93,9 @@ all other objects are drawn every other frame, one half of them at a time. Objec
 are only drawn again if something changed next to them. A frame may also start before the previous one
 has been shown, so a single slow one is usually not visible.
 
-The enemies of a mission come from a table of formations, in an order that only depends on the number
-of the mission. They are the same every time, but the ground is not.
+The waves of every mission are written down in `waves.asm`, as a list of formations and pauses. They are
+the same every time, but the ground is not. At the start of a mission, the game prepares the sprites
+of its sector, in place of those of the sector before.
 
 ## Testing
 
@@ -99,6 +109,8 @@ python tools/bot.py 8 14              # 8 games with a delay of 14 frames
 python tools/bot.py 4 14 7 2          # Start from mission 7, with better equipment (0-3)
 python tools/bot.py 2 14 1 0 rom      # Use the finished ROM image
 ```
+
+It plays two games at a time, or as many as the variable `JOBS` says.
 
 `tools/profile.py` shows how much time every subroutine takes in a mission. While working on the game,
 `python tools/build.py quick` skips the compression, which is enough for both of them.

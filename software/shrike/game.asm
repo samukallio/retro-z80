@@ -1,15 +1,6 @@
 ; --- Enemies -----------------------------------------------------------------
 
-T_DART:             equ 1           ; Dives straight down.
-T_SAUCER:           equ 2           ; Swings from side to side.
-T_WASP:             equ 3           ; Stops, and then rams the player.
-T_GUNSHIP:          equ 4           ; Stays for a while and shoots.
-T_BOMBER:           equ 5           ; Slow and heavy.
-T_MINE:             equ 6           ; Bursts into bullets.
-T_PART:             equ 7           ; Other parts of a bomber or boss.
-T_BOSS:             equ 8
-T_GROUND:           equ 9           ; Something in the terrain.
-T_BOOM:             equ 10
+; The types T_* are in waves.asm.
 
 ; Per type: hit points, more of them per mission, money (BCD, units of 10), sprite,
 ; speed (128 = 1 pixel per frame), frames until the first shot.
@@ -20,6 +11,13 @@ enemy_info:
     db 9, 3, $25, SPR_GUNSHIP, 150, 60
     db 22, 6, $50, SPR_BOMBER, 80, 50
     db 6, 1, $10, SPR_MINE, 90, 0
+    db 2, 1, $10, SPR_EXTRA1, 220, 50
+    db 8, 2, $15, SPR_EXTRA2, 45, 0
+    db 7, 2, $30, SPR_EXTRA1, 90, 60
+    db 5, 2, $30, SPR_EXTRA2, 64, 50
+    db 2, 1, $08, SPR_EXTRA1, 0, 60
+    db 9, 3, $30, SPR_EXTRA2, 150, 60
+    db 1, 0, $03, SPR_SWAP, 170, 0
 
 sine:
     db 0, 19, 37, 53, 68, 80, 89, 94, 96, 94, 89, 80, 68, 53, 37, 19
@@ -106,6 +104,16 @@ _hp:
     ld (iy+O_A), -10
     ret
 _not_saucer:
+    cp T_GLIDER
+    jr nz, _not_glider
+    ; Towards the other side.
+    ld (iy+O_VX), $E0
+    bit 7, c
+    ret z
+    ld (iy+O_VX), -$E0
+    ld (iy+O_VX+1), -1
+    ret
+_not_glider:
     cp T_BOMBER
     ret nz
     push iy
@@ -139,6 +147,33 @@ spawn_part:
     ld (iy+O_VX), b
     ld (iy+O_Y+1), 16 / 2
     ld (iy+O_SY), 255
+    ret
+
+; Create an enemy of type A where IX is, with sprite E, D hit points and sideways speed HL.
+spawn_child:
+    push af
+    push hl
+    ld hl, ENEMIES
+    ld b, ENEMY_COUNT
+    call find_free
+    pop hl
+    pop bc
+    ret nz
+    ld (iy+O_TYPE), b
+    ld (iy+O_SPR), e
+    ld (iy+O_HP), d
+    ld (iy+O_VX), l
+    ld (iy+O_VX+1), h
+    ld (iy+O_VY), 170
+    ld (iy+O_TIMER), 50
+    ld a, (ix+O_X)
+    ld (iy+O_X), a
+    ld a, (ix+O_Y)
+    ld (iy+O_Y), a
+    ld a, (ix+O_Y+1)
+    ld (iy+O_Y+1), a
+    ld a, (ix+O_SY)
+    ld (iy+O_SY), a
     ret
 
 ; Create an object for the target C of the terrain, column B, in the top row of cells.
@@ -249,7 +284,9 @@ _blink:
 
 enemy_handlers:
     dw update_dart, update_saucer, update_wasp, update_gunship, update_bomber
-    dw update_mine, update_part, update_boss, update_ground, update_boom
+    dw update_mine, update_glider, update_balloon, update_beetle, update_scarab
+    dw update_drone, update_gunship, update_seeker
+    dw update_part, update_boss, update_ground, update_boom
 
 ; Move IX by its velocity.  It bounces at the left and right edge.
 move:
@@ -317,11 +354,16 @@ update_dart:
     ld b, 90
 ; Shoot at the player every B frames.
 shoot_timer:
-    ld a, (ix+O_SY)
-    cp 170
-    ret nc
-    cp 6
-    ret c
+    call shot_due
+    ret nz
+shoot_at_player:
+    call angle_to_player
+    jp shoot
+
+; Z is set every B frames, or more often in later missions, in the upper part of the screen.
+shot_due:
+    call in_range
+    ret nz
     dec (ix+O_TIMER)
     ret nz
     ld a, (mission)
@@ -333,9 +375,20 @@ shoot_timer:
     ld a, b
     sub c
     ld (ix+O_TIMER), a
-shoot_at_player:
-    call angle_to_player
-    jp shoot
+    xor a
+    ret
+
+; Z is set if IX is high enough on the screen to shoot.
+in_range:
+    ld a, (ix+O_SY)
+    sub 6
+    cp 164
+    jr nc, _no
+    xor a
+    ret
+_no:
+    or 1
+    ret
 
 update_saucer:
     ; Accelerate towards one side for a while, and then to the other.
@@ -427,6 +480,14 @@ _right:
     ret nz
     ld (ix+O_TIMER), 50
     inc (ix+O_STATE)
+    ld a, (ix+O_TYPE)
+    cp T_CARRIER
+    jr nz, _gunship
+    ld a, T_SEEKER
+    ld hl, 0
+    ld de, 2 * 256 + SPR_SWAP
+    jp spawn_child
+_gunship:
     ld a, (sector)
     or a
     jp z, shoot_at_player
@@ -498,6 +559,107 @@ _pair:
     ret
 
 update_mine:
+update_balloon:
+    jp move
+
+update_glider:
+    ; Slower and slower, and then up again.
+    ld l, (ix+O_VY)
+    ld h, (ix+O_VY+1)
+    dec hl
+    dec hl
+    ld (ix+O_VY), l
+    ld (ix+O_VY+1), h
+    push hl
+    call move
+    pop hl
+    bit 7, h
+    ld b, 80
+    jr z, _stay
+    ld a, (ix+O_SY)
+    inc a
+    jr nz, _stay
+    ld (ix+O_TYPE), 0               ; Above the screen.
+    ret
+_stay:
+    jp shoot_timer
+
+update_beetle:
+    call move
+    ld b, 120
+    jp shoot_timer
+
+update_scarab:
+    call move
+    dec (ix+O_TIMER)
+    ret nz
+    ld a, (ix+O_SPR)
+    cp SPR_SWAP
+    jr z, _close
+    ld (ix+O_SPR), SPR_SWAP
+    ld (ix+O_TIMER), 50
+    call in_range
+    ret nz
+    jr shoot_three
+_close:
+    ld (ix+O_SPR), SPR_EXTRA2
+    ld (ix+O_TIMER), 45
+    ret
+
+; Three shots at the player.
+shoot_three:
+    call angle_to_player
+    ld c, a
+    ld b, 1
+    jp shoot_fan
+
+update_drone:
+    inc (ix+O_STATE)
+    ld a, (ix+O_STATE)
+    srl a
+    srl a
+    push af
+    call sine_of
+    ld e, l
+    ld d, h
+    add hl, hl
+    add hl, de
+    ld (ix+O_VX), l
+    ld (ix+O_VX+1), h
+    pop af
+    add a, 8
+    call sine_of
+    ld e, l
+    ld d, h
+    sra d
+    rr e
+    add hl, de
+    ld de, 50
+    add hl, de
+    ld (ix+O_VY), l
+    ld (ix+O_VY+1), h
+    call move
+    ld b, 110
+    jp shoot_timer
+
+update_seeker:
+    ld de, 14
+    ld a, (PLAYER+O_X)
+    cp (ix+O_X)
+    jr nc, _right
+    ld de, -14
+_right:
+    ld l, (ix+O_VX)
+    ld h, (ix+O_VX+1)
+    add hl, de
+    ; At most 2 pixels per frame.
+    ld a, h
+    add a, 2
+    cp 4
+    jr nc, _fast
+    ld (ix+O_VX), l
+    ld (ix+O_VX+1), h
+_fast:
     jp move
 
 ; The parts follow the main object, which is always updated first.
@@ -552,10 +714,18 @@ update_ground:
     ld l, a
     call set_y
     ld a, (ix+O_STATE)
-    cp C_HANGAR
-    ret nc
     ld b, 130
-    jp shoot_timer
+    cp C_HANGAR
+    jp c, shoot_timer
+    cp C_SILO
+    ret nz
+    ld a, (phase)
+    cp PHASE_BOSS                   ; The boss is enough.
+    ret z
+    ld b, 150
+    call shot_due
+    ret nz
+    jp shoot_three
 
 update_boom:
     call move_with_ground
@@ -686,6 +856,17 @@ _damage:
     ret z
     cp T_BOOM
     ret z
+    cp T_SCARAB
+    jr nz, _no_scarab
+    ld a, (ix+O_SPR)
+    cp SPR_SWAP
+    jr z, _normal
+    ld a, c
+    cp 16
+    jr nc, _normal                  ; Bombs always work.
+    ld a, SFX_ARMOR
+    jp play_sfx
+_no_scarab:
     cp T_BOSS
     jr nz, _normal
     ld a, (boss_hp)
@@ -742,13 +923,25 @@ _burst:
     cp 36
     jr c, _burst
 _no_mine:
+    ld a, (ix+O_TYPE)
+    cp T_BEETLE
+    jr nz, _no_beetle
+    ld hl, $0100
+    call _half
+    ld hl, -$0100
+    call _half
+_no_beetle:
     ; Sometimes something is left behind.
     ld a, (ix+O_TYPE)
     ld c, 128
     cp T_GUNSHIP
     jr z, _drop
-    cp T_BOMBER
+    cp T_CARRIER
+    jr z, _drop
     ld c, 255
+    cp T_BOMBER
+    jr z, _drop
+    cp T_BALLOON
     jr z, _drop
     ld c, 14
 _drop:
@@ -756,6 +949,14 @@ _drop:
     cp c
     call c, spawn_pickup
     jp explode
+_half:
+    ld a, (level)
+    srl a
+    inc a
+    ld d, a
+    ld e, SPR_DART
+    ld a, T_DART
+    jp spawn_child
 
 _ground:
     ld a, SFX_GROUND
@@ -1011,8 +1212,8 @@ _not_left:
     and 31
     ret
 
-; HL = 1.5 pixels per frame in 9.7 fixed point, times the sine of the angle A.
-direction:
+; HL = 96 times the sine of the angle A.
+sine_of:
     and 31
     ld e, a
     and 15
@@ -1031,6 +1232,11 @@ _positive:
     rla
     sbc a, a
     ld h, a
+    ret
+
+; HL = 1.5 pixels per frame in 9.7 fixed point, times the sine of the angle A.
+direction:
+    call sine_of
     ld e, l
     ld d, h
     add hl, hl

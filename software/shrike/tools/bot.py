@@ -7,7 +7,8 @@ It looks at the state of the game in the RAM, but only gets to see it after a de
 import collections, multiprocessing, os, random, sys
 from play import *
 
-NAMES = "none dart saucer wasp gunship bomber mine part boss ground boom".split()
+PART, BOSS_TYPE, GROUND, BOOM = 14, 15, 16, 17
+NAMES = "none dart saucer wasp gunship bomber mine glider balloon beetle scarab drone carrier seeker part boss ground boom".split()
 WAVES, CLEAR, WARNING, BOSS, LEAVE, DEAD, DONE, LOST = range(8)
 FRAMES = 50 * 60 * 3 + 0            # Limit for one mission.
 
@@ -19,8 +20,8 @@ def objects(m): return m.ram[m.sym["OBJECTS"]:m.sym["OBJECTS"] + m.sym["OBJECT_C
 def dead_targets(m):
     """Number of targets in the picture that cannot be hit, because there is no object for them."""
     number = m.ram[m.sym["MAP"]:m.sym["MAP"] + 512].reshape(32, 16); tile = number << 3 & 0xFF | number >> 5
-    cam = m.w("camera"); alive = {((int(e[14]) | int(e[15]) << 8) & 0x1F0, int(e[2]) >> 4) for e in objects(m) if e[0] == 9}
-    ys, xs = np.nonzero((tile >= m.sym["TILE_BOAT"]) & (tile <= m.sym["TILE_HANGAR"]))
+    cam = m.w("camera"); alive = {((int(e[14]) | int(e[15]) << 8) & 0x1F0, int(e[2]) >> 4) for e in objects(m) if e[0] == GROUND}
+    ys, xs = np.nonzero((tile >= m.sym["TILE_BOAT"]) & (tile <= m.sym["TILE_SILO"]))
     return sum((y * 16, x) not in alive for y, x in zip(ys.tolist(), xs.tolist()) if 8 <= (y * 16 - cam & 0x1FF) < 224)
 
 
@@ -31,7 +32,7 @@ class View:
         p = o[player]
         s.alive, s.x, s.y = int(p[0]), int(p[2]), int(p[5])
         row = lambda e: ((int(e[3]) | int(e[4]) << 8) >> 7) - 32
-        s.enemies = [(int(e[0]), int(e[2]), row(e), s16(e, 6) / 256, s16(e, 8) / 128, int(e[11])) for e in o[:pickups] if 0 < e[0] < 10]
+        s.enemies = [(int(e[0]), int(e[2]), row(e), s16(e, 6) / 256, s16(e, 8) / 128, int(e[11])) for e in o[:pickups] if 0 < e[0] < BOOM]
         s.pickups = [(int(e[2]), row(e)) for e in o[pickups:pickups + 3] if e[0]]
         s.bullets = [(int(e[2]), row(e), s16(e, 6) / 256, s16(e, 8) / 128) for e in o[player + 1:] if e[0]]
         s.hp, s.bombs, s.phase = m.b("shield"), m.b("bombs"), m.b("phase")
@@ -57,13 +58,13 @@ class Bot:
                     ax, ay = ex + vx * u - px - 4.5, ey + vy * u - py - 6
                     if abs(ax) < 9 and abs(ay) < 11: cost += 90 - t * 2
                 for k, ex, ey, vx, vy, hp in v.enemies:
-                    if k == 9: continue
+                    if k == GROUND: continue
                     u = t + s.delay
                     ax, ay = ex + vx * u - px, ey + vy * u - py
                     if abs(ax) < 16 and abs(ay) < 20: cost += 150 - t * 2
             px = min(238, max(0, x + dx * 12)); py = min(238, max(24, y + dy * 12))
-            aims = [abs(ex + (8 if k in (5,) else 16 if k == 8 else 0) - px) * (.25 if k != 9 else .4) + (200 - ey) * .06 + (12 if k == 9 else 0)
-                    for k, ex, ey, vx, vy, hp in v.enemies if k != 7 and -8 < ey < y - 20]
+            aims = [abs(ex + (8 if k in (5,) else 16 if k == BOSS_TYPE else 0) - px) * (.25 if k != GROUND else .4) + (200 - ey) * .06 + (12 if k == GROUND else 0)
+                    for k, ex, ey, vx, vy, hp in v.enemies if k != PART and -8 < ey < y - 20]
             aims += [(abs(ex - px - 4) + abs(ey - py)) * .2 for ex, ey in v.pickups]
             cost += min(aims, default=abs(px - 120) * .1) + abs(py - 195) * .15
             if best is None or cost < best[0]: best = (cost, b)
@@ -82,7 +83,7 @@ class PictureCheck:
         cam = m.w("camera"); r = m.ram
         world = (np.arange(256) + cam) & 0x1FF
         number = r[m.sym["MAP"]:m.sym["MAP"] + 512].reshape(32, 16); cells = (number << 3 | number >> 5)[world >> 4]                # 256 x 16
-        tiles = r[m.sym["tile_data"]:m.sym["tile_data"] + 32 * 64].reshape(-1, 2, 16)
+        tiles = m.upper[m.sym["tile_data"] - 0x8000:][:32 * 256].reshape(-1, 2, 16)
         img = tiles[cells, :, (world & 15)[:, None]].reshape(256, 32)
         out = np.empty((256, 32), np.uint8); out[world & 255] = img
         for e in objects(m):
@@ -137,12 +138,13 @@ def wrong_sprites(m):
             if (pixels[..., 1] != p[1:-1, 1:-1]).any(): wrong.append((name, shift, "pixels"))
             if (1 - pixels[..., 0] != mask).any(): wrong.append((name, shift, "mask"))
 
-    bits = lambda a, n: np.unpackbits(r[a:a + 16 * n].reshape(16, n), axis=1, bitorder="little")
+    bits = lambda a, n: np.unpackbits(m.upper[a - 0x8000:][:16 * n].reshape(16, n), axis=1, bitorder="little")
     for n in range(7):
-        compare("small %d" % n, np.unpackbits(r[m.sym["small_data"] + 6 * n:][:6].reshape(6, 1), axis=1, bitorder="little"), m.sym["SMALL"] + 128 * n, 8, 2)
-    for n, name in enumerate("ship bank -bank boom1 boom2 boom3 dart saucer wasp gunship mine bomber -bomber".split()):
+        compare("small %d" % n, np.unpackbits(m.upper[m.sym["small_data"] - 0x8000 + 6 * n:][:6].reshape(6, 1), axis=1, bitorder="little"), m.sym["SMALL"] + 128 * n, 8, 2)
+    own = ("saucer glider balloon", "scarab_open beetle scarab", "seeker drone carrier")[m.b("sector")].split()
+    for n, name in enumerate(("ship bank -bank boom1 boom2 boom3 dart %s wasp gunship mine bomber -bomber %s %s" % tuple(own)).split()):
         a = m.sym["gfx_" + name.lstrip("-")]
-        if "b" == name.lstrip("-")[0] and "boom" not in name: art = bits(a, 2)[:, ::-1 if name[0] == "-" else 1]
+        if name.lstrip("-") in ("bank", "bomber"): art = bits(a, 2)[:, ::-1 if name[0] == "-" else 1]
         else: art = bits(a, 1); art = np.hstack([art, art[:, ::-1]])
         compare(name, art, m.sym["SPRITES"] + 384 * n, 16, 3)
     return wrong
@@ -196,6 +198,7 @@ def game(args):
         m.frame(A); m.frame(A)
         t = 0
         while m.b("phase") >= DONE or m.b("PLAYER") == 0 or t < 40: m.frame(); t += 1
+        res["sprites"] += wrong_sprites(m)
         bot.hist.clear(); start = int("%x" % m.w("money")); hp = m.b("shield"); tick = m.b("tick"); f = 0; ready = False
         age, kinds, life, escaped, bullets, lost, boss = [0] * 13, [0] * 13, [], 0, 0, 0, 0
         while m.b("phase") < DONE and f < FRAMES:
@@ -207,14 +210,15 @@ def game(args):
             o = objects(m); bullets += int((o[index(m, "PLAYER") + 1:, 0] != 0).sum()); boss += m.b("phase") == BOSS
             for i in range(index(m, "GROUND")):
                 k = int(o[i][0])
-                if 1 <= kinds[i] <= 6 and k in (0, 10): life.append(age[i]) if k == 10 else None; escaped += k == 0
+                if 1 <= kinds[i] < PART and k in (0, BOOM): life.append(age[i]) if k == BOOM else None; escaped += k == 0
                 if k != kinds[i]: age[i] = 0
                 kinds[i] = k; age[i] += 8 <= o[i][5] < 250
             t2 = m.b("tick"); res["total"] += 1
             if t2 == tick: res["slow"] += 1; res["slowm"][mission + 1] += 1
             tick = t2; res["idle"] = min(res["idle"], m.halted); res["glitch"] += m.glitches
             h = m.b("shield")
-            if h < hp or m.b("phase") == DEAD and hp >= 0:
+            if m.b("phase") == DEAD and hp < 0: h = hp      # Already counted.
+            elif h < hp or m.b("phase") == DEAD:
                 v = bot.hist[-1]
                 e = min(v.enemies, key=lambda e: abs(e[1] - v.x) + abs(e[2] - v.y), default=(0, 999, 999, 0, 0, 0))
                 d = min([abs(x - 4 - v.x) + abs(y - 4 - v.y) for x, y, _, _ in v.bullets] + [999])
@@ -238,7 +242,7 @@ if __name__ == "__main__":
     rom = "rom" in sys.argv; a = [int(x) for x in sys.argv[1:] if x != "rom"] + [None] * 4
     n, delay, first, kit = a[0] or 12, 8 if a[1] is None else a[1], a[2] or 1, a[3] or 0
     new(1, rom).close()
-    with multiprocessing.Pool(min(n, 10, os.cpu_count() - 2)) as p:
+    with multiprocessing.Pool(min(n, int(os.environ.get("JOBS", 2)))) as p:
         rs = p.map(game, [(1 + i, delay, first, kit, rom) for i in range(n)], chunksize=1)
     per = collections.defaultdict(list)
     for r in rs:

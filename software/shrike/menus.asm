@@ -136,16 +136,13 @@ _speed:
     call init_player
     call init_script
     ld a, (mission)
-    ld hl, song_sortie
-    sub 1
-    jr z, _raid
-    sub 3
-    jr z, _raid
-    sub 3
-    jr nz, _music
-_raid:
-    ld hl, song_raid
-_music:
+    ld hl, mission_songs
+    ld de, 2
+    call add_multiple
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ex de, hl
     call play_music
     call show_all
     ld a, 2

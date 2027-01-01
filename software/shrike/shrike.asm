@@ -20,6 +20,8 @@ BTN_A:              equ 4
 BTN_B:              equ 5
 BTN_START:          equ 6
 
+include "build/upper.sym"           ; Labels of the data in the ROM, see upper.asm.
+
 ; --- Memory map --------------------------------------------------------------
 ;
 ; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
@@ -118,6 +120,10 @@ SPR_WASP:           equ 8
 SPR_GUNSHIP:        equ 9
 SPR_MINE:           equ 10
 SPR_BOMBER:         equ 11          ; Left and right half.
+; In these slots, every sector has sprites of its own, see sector_sprites.
+SPR_SWAP:           equ 7           ; In place of the saucer, which only flies in the first sector.
+SPR_EXTRA1:         equ 13
+SPR_EXTRA2:         equ 14
 SPR_BOSS:           equ 9           ; 6 parts, replacing the last few enemies.
 
 SMALL_ROWS:         equ 6           ; They are only 6 rows high.
@@ -171,8 +177,7 @@ chunk_flip:         ds 1
 chunk_last:         ds 1
 
 ; Mission.
-script:             ds 1            ; See next_script.
-script_left:        ds 1            ; Formations that are still to come.
+script:             ds 2            ; Next formation of the mission, see waves.asm.
 wave_info:          ds 2
 wave_left:          ds 1
 wave_wait:          ds 1
@@ -405,7 +410,33 @@ _source:
     inc a
     cp sprite_formats_end - sprite_formats
     jr nz, _next
+
+    ; The ones of this sector.
+    ld a, (sector)
+    ld hl, sector_sprites
+    ld de, 6
+    call add_multiple
+    ld a, SPR_SWAP
+    call _own
+    ld a, SPR_EXTRA1
+    call _own
+    ld a, SPR_EXTRA2
+_own:
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    push hl
+    ex de, hl
+    ld c, LOAD_SYM
+    call prepare_sprite
+    pop hl
     ret
+
+sector_sprites:
+    dw gfx_saucer, gfx_glider, gfx_balloon
+    dw gfx_scarab_open, gfx_beetle, gfx_scarab
+    dw gfx_seeker, gfx_drone, gfx_carrier
 
 ; Prepare the six parts of the boss of this sector.
 prepare_boss:
@@ -1776,6 +1807,5 @@ _sector:
     include "game.asm"
     include "menus.asm"
     include "sound.asm"
-    include "gfx.asm"
 
 code_end:

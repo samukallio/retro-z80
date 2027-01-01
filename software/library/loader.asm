@@ -2,8 +2,9 @@
 ;   Loader for games that are larger than the ROM: this is what is actually in it.
 ;
 ;   Unpacks the game into the RAM at $0000.  While the ROM is enabled, reads from
-;   $0000-$1FFF return the ROM, and writes go to the RAM.  The unpacker has to read its
-;   own output, so it works at BUFFER, and the result is copied down afterwards.
+;   $0000-$3FFF return the ROM ($0000-$1FFF in the old memory map), and writes go to the
+;   RAM.  The unpacker has to read its own output, so it works at BUFFER, and the result is
+;   copied down afterwards.  Nothing below $4000 is read back, so this works in both maps.
 ;
 ;   The packed game is build/game.lz, made by tools/rom.py.  The game defines:
 ;
@@ -12,14 +13,14 @@
 ;   VARS, VARS_SIZE                 area to clear afterwards.  It must contain all variables
 ;                                   that the interrupt handler of the game uses, because
 ;                                   an interrupt may come before the game can clear them.
-;                                   The 64 bytes below $4000 are the stack of the loader.
-;   SWITCH                          5 bytes in the RAM above $2000 for the last step,
-;                                   outside of everything else.  They are overwritten.
+;   SWITCH                          5 bytes in the RAM above $4000 for the last step, and
+;                                   the 64 bytes below them are the stack of the loader.
+;                                   Outside of everything else.  They are overwritten.
 ; ============================================================================
 
 org $0000
 
-    ld sp, $4000                    ; Above everything that is cleared.
+    ld sp, SWITCH
     xor a
     out ($08), a                    ; No sound.
     ld hl, packed
@@ -103,10 +104,11 @@ finish:
     ld bc, CODE_SIZE
     ldir
     ld hl, VARS
-    ld de, VARS + 1
-    ld (hl), c
-    ld bc, VARS_SIZE - 1
-    ldir
+    ld bc, VARS_SIZE
+_clear:
+    ld (hl), 0                      ; Without ldir, which would read the ROM.
+    cpi                             ; Only for HL + 1 and BC - 1.
+    jp pe, _clear
     ld hl, switch_code
     ld de, SWITCH
     push de

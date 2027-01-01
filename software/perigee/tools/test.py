@@ -75,7 +75,7 @@ class Game:
         if bad.any() or line.any(): s.wrong += 1; s.last_wrong = s.frames, cam, np.argwhere(bad)[:3].tolist(), np.argwhere(line)[:3].tolist(), s.balls()
 
     def report(s): return "frames %d  slow %d  glitches %d  bad accesses %d  code writes %d  wrong pictures %d/%d  in walls %d  longest rest %d" % (
-        s.frames, s.slow, s.glitches, s.m.stat(4), s.m.stat(5), s.wrong, s.checks, s.walls, s.longest)
+        s.frames, s.slow, s.glitches, s.m.bad_accesses + s.m.upper_reads, s.m.stat(5), s.wrong, s.checks, s.walls, s.longest)
 
 
 class Bot:

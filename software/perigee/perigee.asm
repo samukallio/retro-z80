@@ -336,9 +336,7 @@ boot:
 ; a frame was too slow, the next ones start right away for a while.  This makes up for frames
 ; that take a little longer than 1/50 second.
 present:
-    ld a, (frame_ready)             ; The last one may still be waiting.
-    or a
-    jr nz, present
+    call wait_shown                 ; The last one may still be waiting.
     call build_list
     ld a, 1
     ld (frame_ready), a
@@ -347,14 +345,21 @@ present:
     ld hl, late
     ld a, (hl)
     or a
-    jr z, _wait
+    jr z, wait_shown
     dec (hl)
     ret
-_wait:
-    ld a, (frame_ready)
-    or a
-    jr nz, _wait
-    ret
+
+; Wait until the interrupt has shown the last frame, and LIST is free.  Returns A = 0.
+;
+; An interrupt between CP and HALT would cost a frame, so there is as little as possible.
+wait_shown:
+    ld hl, frame_ready
+    xor a
+_check:
+    cp (hl)
+    ret z
+    halt
+    jr _check
 
 ; Collect the changed groups in LIST: address, and 4 bytes of data.  Those that do not
 ; fit stay marked for the next frame.

@@ -18,10 +18,7 @@ _first:
     ld de, table_info
     ld bc, TABLE_INFO_SIZE
     ldir
-_shown:
-    ld a, (frame_ready)             ; LIST must be free.
-    or a
-    jr nz, _shown
+    call wait_shown                 ; LIST must be free.
     ld hl, light_want
     ld de, light_want + 1
     ld bc, 2 * LIGHT_COUNT - 1

@@ -13,7 +13,7 @@ hist = m.profile(1); hist[:] = 0; total = collections.Counter(); slow = collecti
 for _ in range(frames):
     hist[:] = 0; m.frame(); m.poke("title_timer", 0, 1); late = not m.stat(3); count += late; one = collections.Counter()
     for a in np.nonzero(hist)[0]: one[names[max(0, bisect.bisect_right(names, (a, "~")) - 1)][1]] += int(hist[a])
-    total += one; busy.append(159744 - one["present"])
+    total += one; busy.append(159744 - one["wait_shown"])
     if late: slow += one
     streak += late
     if not late: rows[streak] += bool(streak); streak = 0

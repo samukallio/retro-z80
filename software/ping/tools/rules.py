@@ -93,7 +93,7 @@ def records():
     expect("Every sector that was reached can be chosen", got, [1, 2, 0, 1]); g.run(1, LEFT); g.run(3); g.run(1, LEFT); g.run(3); expect("In the other direction", m.b("sector"), 2)
     got = []
     for _ in range(4): g.run(1, DOWN); g.run(3); got.append(m.b("menu_line"))
-    expect("The lines of the menu", got, [1, 2, 2, 2] if got[2] == 2 else [1, 2, 0, 1]); m.poke("menu_line", 2); g.run(1, A); g.run(40); expect("Help", m.stat(4), 0); g.run(1, A); g.run(100); expect("and back", m.b("music_on"), 1); m.close()
+    expect("The lines of the menu", got, [1, 2, 3, 4]); g.run(1, DOWN); g.run(3); expect("and back to the first one", m.b("menu_line"), 0); m.poke("menu_line", 4); g.run(1, A); g.run(40); expect("Help", m.stat(4), 0); g.run(1, A); g.run(100); expect("and back", m.b("music_on"), 1); m.close()
 
 
 def versus():
@@ -119,6 +119,65 @@ def versus():
     finish(g, "Hunt")
 
 
+def serpents():
+    g = Game(9); m = g.m; g.room(); m.poke("serpent_speed", 110)
+    def snake(x, y):
+        g.put(1, SERPENT, x, y)
+        for i in 2, 3, 4: g.put(i, BODY, x, y)
+    def parts(): return [g.pos(i) for i in range(1, 5) if g.type(i)]
+    def far(p, q): return abs(p[0] - q[0]) + abs(p[1] - q[1])
+    snake(200, 72); g.run(400); gaps = [far(p, q) for p, q in zip(parts(), parts()[1:])]; expect("A serpent swims in a row", len(gaps) == 3 and max(gaps) <= 18, True)
+    at = []
+    for _ in range(300): g.run(1); at.append(parts())
+    f = m.ram[0x6000:0x60F0].reshape(15, 16); expect("and never through rocks", all(f[y - 16 >> 4, x >> 4] != 255 for p in at for x, y in p))
+    expect("It can be seen only after a ping", [g.get(i, "SEEN") for i in range(1, 5)], [0] * 4)
+    for i in range(1, 5): g.put(i, 0, 8, 24)
+    snake(120, 136); press(g, A, 60); expect("It goes to a ping", g.get(1, "STATE"), 1); expect("which also shows it", g.get(1, "SEEN") > 60)
+    until(g, lambda: m.b("hull") < 3, 400); expect("and bites", m.b("hull"), 2); expect("but lives on", g.type(1), SERPENT); g.run(130)
+    for i in range(1, 5): g.put(i, 0, 8, 24)
+    g.put(0, SUB, 56, 136); g.set(0, "STATE", 120); s = m.w("score"); left = []
+    for _ in range(4):
+        for i in range(1, 5):
+            if g.type(i) or not left: g.put(i, SERPENT if i == 1 else BODY, 120, 136)
+        m.poke("torpedoes_left", 3); g.set(0, "LOAD", 0); g.set(0, "LEFT", 0); press(g, B, 70); left.append(len(parts()))
+    expect("Every torpedo costs it its last part", (left, m.w("score") - s), ([3, 2, 1, 0], 800)); g.run(60)
+    g.put(0, SUB, 56, 136); g.put(1, CRATE, 56, 136); g.put(2, SERPENT, 200, 200); g.run(5); expect("It is no crate", (m.b("crates"), g.type(2)), (1, SERPENT)); finish(g, "Serpents")
+
+
+def listening():
+    g = Game(10); m = g.m; g.playing = False; g.run(1, START); g.run(5); g.run(1, B); g.run(120); m.poke("menu_line", 3); g.run(1, A); g.run(40); g.run(1, UP); g.run(3); expect("The last sound", m.b("listen_line"), 12)
+    g.run(1, A); g.run(3); expect("is the alarm", m.b("sfx_number"), 11); g.run(40); heard = []; g.run(1, DOWN); g.run(3)
+    for i in range(10):
+        for key in A, B:
+            n = []; g.run(1, key)
+            for _ in range(140): g.run(1); n.append(m.w("echo_period") if m.b("echo_left") else 0)
+            heard.append((next(k for k, v in enumerate(n) if v), max(n)))
+        g.run(1, DOWN); g.run(3)
+    expect("Every echo is later when it is far", all(a[0] + 30 < b[0] for a, b in zip(heard[::2], heard[1::2]))); expect("and lower", all(a[1] < b[1] for a, b in zip(heard[::2], heard[1::2])))
+    g.run(1, A); beats = 0
+    for _ in range(120): g.run(1); beats += m.b("throb_left") == 3
+    expect("The engine", beats, 3); g.run(1, START); g.run(100); expect("Back to the title", m.b("music_on"), 1); expect("No picture errors", (m.glitches, m.bad_accesses, m.stat(5)), (0, 0, 0)); m.close()
+
+
+def computer():
+    g = Game(11, 0, True, 2); m = g.m; x, y = g.pos(1); far = 0
+    for _ in range(300): g.run(1); far = max(far, abs(g.pos(1)[0] - x) + abs(g.pos(1)[1] - y))
+    expect("The computer moves", far > 20); g.run(1, 0, 255 - START); g.run(2); expect("and the controller of player 2 does nothing", m.b("inputs", 1) & 0x30, 0); finish(g, "Computer")
+    g = Game(12, 0, True, 2); m = g.m
+    def face(level):
+        g.room(); g.put(0, SUB, 56, 136); g.put(1, SUB, 136, 136); m.poke("rival_next", 0x78); m.poke("rival_age", 255); m.poke("rival_delay", 0)
+        m.poke("noise_tile", 0); m.poke("rival_wait", 255); m.poke("rival_wait", 9, 1)
+        for i, v in enumerate(upper(g.S, "rival_skills", 15).reshape(3, 5)[level - 1]): m.poke("rival_skill", v, i)
+    face(2); g.run(60); expect("It does not know where a silent player is", (m.b("rival_age"), len(g.torpedoes())), (255, 0))
+    late = []
+    finish(g, "Silence")
+    for level in 1, 2, 3: g = Game(12 + level, 0, True, level); m = g.m; face(level); g.run(1, A); late.append(until(g, lambda: g.torpedoes(), 200)); finish(g, "Strength %d" % level)
+    g = Game(16, 0, True, 3); m = g.m
+    expect("A ping tells it, and the stronger ones are faster", None not in late and late == sorted(late, reverse=True) and late[2] < 25, True)
+    face(3); g.run(1, B | RIGHT); g.run(1); y = g.pos(1)[1]; until(g, lambda: not g.torpedoes(), 100); expect("The strongest one avoids a torpedo", m.b("dead", 1), 0)
+    finish(g, "Dodging")
+
+
 def way(free, start, goal):
     """The tiles to the goal."""
     back, todo = {start: None}, [start]
@@ -137,7 +196,7 @@ def sector(n):
     free = {(x, y) for y in range(15) for x in range(16) if f[y, x] != 255}; expect("Sector %d: everything is in the water" % (n + 1), all(tile(i) in free for i in range(16) if g.type(i)))
     for i in g.find(MINE): free.discard(tile(i))
     for i in g.find(DRIFTER): x, y = tile(i); free -= {(x, y), (x, y + 1)}
-    for i in g.find(HUNTER) + g.find(BUOY): g.set(i, "TYPE", 0)
+    for i in g.find(HUNTER) + g.find(BUOY) + g.find(SERPENT) + g.find(BODY): g.set(i, "TYPE", 0)
     def go(i):
         for x, y in way(free, tile(0), tile(i)) or []:
             for _ in range(200):
@@ -163,16 +222,17 @@ def arenas():
     expect("All 8 arenas are symmetric, with a way between the players", (len(seen), all(seen.values())), (8, True))
 
 
-RULES = moving, pinging, torpedo, dangers, things, hunters, records, versus
+SECTORS = 16
+RULES = moving, pinging, torpedo, dangers, things, hunters, records, versus, serpents, listening, computer
 def one(mode, i):
     """Part i, in a process of its own."""
     text = io.StringIO(); test.ok = True
-    with contextlib.redirect_stdout(text): RULES[i]() if mode == "rules" else sector(i) if i < 12 else arenas()
+    with contextlib.redirect_stdout(text): RULES[i]() if mode == "rules" else sector(i) if i < SECTORS else arenas()
     return text.getvalue(), test.ok
 
 
 def run(mode):
     lib()
     with concurrent.futures.ProcessPoolExecutor(PROCESSES) as pool:
-        for text, ok in pool.map(one, [mode] * 99, range(len(RULES) if mode == "rules" else 13)): print(text, end="", flush=True); test.ok &= ok
+        for text, ok in pool.map(one, [mode] * 99, range(len(RULES) if mode == "rules" else SECTORS + 1)): print(text, end="", flush=True); test.ok &= ok
     print("ALL OK" if test.ok else "FAILED")

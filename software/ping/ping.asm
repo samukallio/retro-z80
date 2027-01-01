@@ -4,6 +4,8 @@
 ;   Assemble:  python tools/build.py
 ; ============================================================================
 
+include "build/upper.sym"
+
 ; --- Hardware ----------------------------------------------------------------
 
 INPUT_LATCH_PORT:   equ $00
@@ -163,6 +165,8 @@ OBJ_CRATE:          equ 4
 OBJ_HATCH:          equ 5
 OBJ_HUNTER:         equ 6
 OBJ_BUOY:           equ 7
+OBJ_SERPENT:        equ 8           ; Its head.  The objects after it are the other parts:
+OBJ_BODY:           equ 9
 
 ; Torpedoes.
 T_OWNER:            equ 0           ; Number of the object + 1, 0 = free.
@@ -275,6 +279,30 @@ endif
 record_mark:        equ RECORDS     ; RECORD_MARK if the rest is valid.
 record_score:       equ RECORDS + 2
 record_sector:      equ RECORDS + 4 ; The highest sector that was reached.
+record_rival:       equ RECORDS + 5 ; Player 2 in a hunt: 0 = human, otherwise how strong it is.
+
+; The loader does not clear these.  They are set before they are used.
+org RECORDS + 6
+
+serpent_speed:      ds 1
+listen_line:        ds 1
+listen_far:         ds 1
+
+; See rival.asm.
+rival_place:        ds 2            ; Where player 1 was: column and row,
+rival_age:          ds 1            ; how many frames ago, 255 = long ago,
+rival_new:          ds 2            ; and what it has just noticed,
+rival_delay:        ds 1            ; but not understood for so many frames.
+rival_next:         ds 1            ; Tile where it goes now.
+rival_time:         ds 1            ; Frames that it has tried to get there.
+rival_wait:         ds 2            ; Frames until it wants to ping.
+rival_input:        ds 1            ; Its buttons,
+rival_press:        ds 1            ; and those that it has just pressed.
+rival_skill:        ds 5            ; See rival_skills.
+
+if $ > QUEUE_LIMIT - 64
+    .error "No room for the interrupt"
+endif
 
 ; --- Reset and interrupt -----------------------------------------------------
 
@@ -1520,9 +1548,10 @@ include "../library/random.asm"
 include "../library/count_down.asm"
 include "terrain.asm"
 include "game.asm"
+include "rival.asm"
 include "menus.asm"
 include "sound.asm"
-include "data.asm"
+include "tables.asm"
 
 code_end:
 

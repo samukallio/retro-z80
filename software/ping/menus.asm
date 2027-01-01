@@ -1,24 +1,12 @@
 ; --- Title -------------------------------------------------------------------
 
-MENU_ROW:           equ 144
+MENU_ROW:           equ 136
 MENU_COLUMN:        equ 9
-MENU_LINES:         equ 3
+MENU_LINES:         equ 5
 BEST_ROW:           equ 224
 RECORD_MARK:        equ $C35A
 GOALS:              equ 3
-
-logo_text:
-    db "PING"
-solo_text:
-    db "SOLO  SECTOR ", 0
-hunt_text:
-    db "HUNT  FIRST TO ", 0
-help_line:
-    db "HOW TO PLAY", 0
-best_text:
-    db "BEST  ", 0
-goals:
-    db 3, 5, 7
+RIVALS:             equ 4           ; A human, and three computers.
 
 ; The records survive a reset, but not turning off the power.
 check_records:
@@ -29,6 +17,9 @@ check_records:
     jr nz, _new
     ld a, (record_sector)
     cp SECTORS
+    jr nc, _new
+    ld a, (record_rival)
+    cp RIVALS
     ret c
 _new:
     ld (record_mark), de
@@ -36,6 +27,7 @@ _new:
     ld (record_score), hl
     xor a
     ld (record_sector), a
+    ld (record_rival), a
     ret
 
 title:
@@ -110,10 +102,14 @@ _line:
     ld a, d
     or a
     jr z, _option
-    dec a
-    jr nz, _changed
     ld hl, goal_choice
     ld c, GOALS
+    dec a
+    jr z, _option
+    ld hl, record_rival
+    ld c, RIVALS
+    dec a
+    jr nz, _changed
 _option:
     ld a, (hl)
     bit BTN_RIGHT, e
@@ -143,8 +139,9 @@ _go:
     ld a, (menu_line)
     or a
     jp z, solo
-    dec a
-    jp z, hunt_match
+    cp 3
+    jp c, hunt_match
+    jp z, listen
     jp help
 
 ; A ring every few seconds, from a random place.
@@ -191,8 +188,19 @@ draw_menu:
     ld a, (hl)
     add a, '0'
     call print_char
-    ld de, help_line
+    ld de, rival_line
     ld bc, 256 * (MENU_ROW + 32) + MENU_COLUMN
+    call print
+    ld a, (record_rival)
+    ld hl, rival_names
+    call table_word
+    ex de, hl
+    call print
+    ld de, listen_text
+    ld bc, 256 * (MENU_ROW + 48) + MENU_COLUMN
+    call print
+    ld de, help_line
+    ld bc, 256 * (MENU_ROW + 64) + MENU_COLUMN
     call print
     ld a, (menu_line)
     add a, a
@@ -290,46 +298,38 @@ _height:
 
 ; --- Help --------------------------------------------------------------------
 
-help_text:
-    db "A       PING. ALL HEAR IT", 0
-    db "B       TORPEDO", 0
-    db "SELECT  WHERE AM I? IN A HUNT", 0
-    db "START   PAUSE", 0
-    db "HOLD A DIRECTION FOR A SECOND", 0
-    db "AND YOU GET FAST, BUT LOUD.", 0
-    db 0
-help_things:
-    db SPRITE_CRATE, "CRATE: AIR AND A TORPEDO", 0
-    db SPRITE_HATCH + 1, "HATCH: NEEDS ALL CRATES", 0
-    db SPRITE_MINE, "MINE: KEEP AWAY", 0
-    db SPRITE_HUNTER, "HUNTER: FOLLOWS NOISE", 0
-    db SPRITE_BUOY, "BUOY: PINGS AND CALLS THEM", 0
-    db 0
-
 help:
     call clear_screen
     ld de, help_line
-    ld b, 16
+    ld b, 8
     call print_centred
     ld de, help_text
-    ld b, 40
+    ld b, 32
 _line:
     ld a, (de)
     or a
     jr z, _lines_done
     ld c, 1
-    call _print
+    call print_line
     jr _line
 _lines_done:
     ld de, help_things
-    ld b, 144
-_thing:
+    ld b, 136
+    call show_things
+    call show_screen
+    call wait_button
+    jp title
+
+; A list of sprites with texts at DE, up to a 255, from row B on.
+show_things:
     ld a, (de)
     inc de
-    or a
-    jr z, _shown
+    inc a
+    ret z
+    dec a
     push de
     push bc
+    jr z, _no_sprite
     ld d, a
     ld a, b
     add a, 4
@@ -337,16 +337,15 @@ _thing:
     ld c, 20
     ld e, LEVEL_MAX
     call xor_sprite
+_no_sprite:
     pop bc
     pop de
     ld c, 5
-    call _print
-    jr _thing
-_shown:
-    call show_screen
-    call wait_button
-    jp title
-_print:
+    call print_line
+    jr show_things
+
+; Print DE at row B, column C.  Then B is the next line.
+print_line:
     call print
     call empty_queue                ; It would be too much at once, and show_screen shows it all.
     ld a, b
@@ -362,51 +361,139 @@ wait_button:
     jr z, wait_button
     ret
 
+; --- The sounds --------------------------------------------------------------
+
+LISTEN_ROW:         equ 24
+LISTEN_NEAR:        equ 24          ; Distances in pixels
+LISTEN_FAR:         equ 104
+LISTEN_ENGINE:      equ 10          ; The first ones are echoes, see echo_data.
+
+listen:
+    call clear_screen
+    ld de, listen_text
+    ld b, 8
+    call print_centred
+    ld de, listen_things
+    ld b, LISTEN_ROW
+    call show_things
+    ld de, listen_keys
+    ld b, 232
+    call print_centred
+    xor a
+    ld (listen_line), a
+    call _cursor
+    call show_screen
+_loop:
+    call present
+    call any_press
+    ld e, a
+    bit BTN_START, a
+    jp nz, title
+    and $30                         ; A or B
+    jr nz, _play
+    ld a, e
+    and 12                          ; Up or down
+    jr z, _loop
+    push de
+    call _cursor
+    pop de
+    ld hl, listen_line
+    bit BTN_DOWN, e
+    jr nz, _down
+    ld a, (hl)
+    dec a
+    jp p, _line
+    ld a, LISTEN_COUNT - 1
+    jr _line
+_down:
+    ld a, (hl)
+    inc a
+    cp LISTEN_COUNT
+    jr c, _line
+    xor a
+_line:
+    ld (hl), a
+    call _cursor
+    ld a, SFX_TICK
+    call play_sfx
+    jr _loop
+_cursor:
+    ld a, (listen_line)
+    add a, a
+    add a, a
+    add a, a
+    add a, a
+    add a, LISTEN_ROW
+    ld b, a
+    ld c, 0
+    ld a, '>'
+    jp print_char
+_play:
+    ; A = near, B = far.
+    ld a, LISTEN_NEAR
+    bit BTN_A, e
+    jr nz, _distance
+    ld a, LISTEN_FAR
+_distance:
+    ld (listen_far), a
+    ld a, (listen_line)
+    cp LISTEN_ENGINE
+    jr z, _engine
+    jr nc, _alarm
+    ; The ping, and the echo when the ring would be there.
+    ld a, SFX_PING
+    call play_sfx
+    ld a, (listen_far)
+    ld e, a
+    push de
+    srl a
+    ld b, a
+    call present_many
+    pop de
+    ld a, (listen_line)
+    or a
+    jr z, _rock
+    call play_echo
+    jr _loop
+_rock:
+    ; It is never a single one.
+    ld b, 9
+_crackle:
+    push bc
+    push de
+    xor a
+    call play_echo
+    ld b, 2
+    call present_many
+    pop de
+    ld a, e
+    add a, 4
+    ld e, a
+    pop bc
+    djnz _crackle
+    jp _loop
+_engine:
+    ld b, 3
+_beat:
+    push bc
+    ld a, (listen_far)
+    call play_throb
+    ld a, (throb_wait)
+    ld b, a
+    call present_many
+    pop bc
+    djnz _beat
+    jp _loop
+_alarm:
+    add a, SFX_GROWL - LISTEN_ENGINE - 1
+    call play_sfx
+    jp _loop
+
 ; --- Solo --------------------------------------------------------------------
 
 HULL:               equ 3
 START_TORPEDOES:    equ 3
 START_AIR:          equ 99
-
-sector_text:
-    db "SECTOR ", 0
-hints:
-    dw hint1, hint2, hint3, hint4, hint5, hint6, hint7
-    dw hint12 - 1, hint9, hint12 - 1, hint12 - 1, hint12
-hint1:
-    db "FIND THE CRATE, THEN THE HATCH", 0
-hint2:
-    db "MINES ARE PATIENT", 0
-hint3:
-    db "SOMEONE HEARS YOUR PINGS", 0
-hint4:
-    db "SOME MINES DRIFT", 0
-hint5:
-    db "THE BUOY CALLS THE HUNTER", 0
-hint6:
-    db "A TORPEDO IS A DECOY AS WELL", 0
-hint7:
-    db "THERE ARE TWO OF THEM", 0
-hint9:
-    db "ROCK STOPS EVERY PING", 0
-hint12:                             ; The 0 before it is for sectors without a hint.
-    db "THE LAST ONE. BE QUIET", 0
-pause_text:
-    db "PAUSED", 0
-lost_text:
-    db "LOST IN SECTOR ", 0
-air_text:
-    db "OUT OF AIR IN SECTOR ", 0
-won_text:
-    db "YOU FOUND THE WAY OUT", 0
-score_text:
-    db "SCORE  ", 0
-pings_text:
-    db "PINGS  ", 0
-record_text:
-    db "NEW RECORD", 0
-solo_bar:
-    db "     &   *0/0   AIR 99     00000"
 
 solo:
     ld hl, 0
@@ -426,18 +513,15 @@ _sector:
     inc a
     call print_two
     ld a, (sector)
-    add a, a
     ld hl, hints
-    call add_hl_a
-    ld e, (hl)
-    inc hl
-    ld d, (hl)
+    call table_word
+    ex de, hl
     ld b, 128
     call print_centred
     call show_screen
     ld a, (sector)
     ld hl, sectors
-    call cave_data
+    call table_word
     ld a, (hl)
     inc hl
     push hl
@@ -519,7 +603,7 @@ _full:
     jp _sector
 _won:
     ld de, won_text
-    ld hl, song_won
+    ld hl, song_finale
     jr solo_result
 _lost:
     dec a                           ; END_HIT
@@ -591,8 +675,8 @@ show_result:
     call stop_music
     jp title
 
-; HL = data of cave A in the table HL.
-cave_data:
+; HL = word A in the table HL, for example the data of a cave.
+table_word:
     add a, a
     call add_hl_a
     ld a, (hl)
@@ -644,8 +728,11 @@ place_object:
     ld (ix + O_SX), a
     ld e, a
     ld a, (ix + O_TYPE)
+    cp OBJ_SERPENT
+    jr nc, _swims
     cp OBJ_HUNTER
     jr nz, _no_hunter
+_swims:
     ld (ix + O_GOAL_X), e
     ld (ix + O_GOAL_Y), d
     jr _next
@@ -743,15 +830,6 @@ _text:
 
 ; --- Hunt --------------------------------------------------------------------
 
-round_text:
-    db "ROUND ", 0
-win1_text:
-    db "PLAYER 1 WINS", 0
-win2_text:
-    db "PLAYER 2 WINS", 0
-hunt_bar:
-    db "P1 0  &                  &  0 P2"
-
 hunt_match:
     ld a, (goal_choice)
     ld hl, goals
@@ -830,6 +908,7 @@ _round:
     ld h, a
     ld l, a
     ld (dead), hl
+    call rival_starts
     ; Both can see where they start.
     ld a, ECHO_TIME - 50
     ld (objects + O_SEEN), a
@@ -895,6 +974,10 @@ _points_done:
     ld de, win2_text
     cp b
     jp nz, _round
+    ld a, (record_rival)
+    or a
+    jr z, _won
+    ld de, win3_text
 _won:
     push de
     call clear_screen
@@ -913,6 +996,15 @@ _won:
     add a, '0'
     call print_char
     ld hl, song_won
+    ld a, (wins)
+    ld b, a
+    ld a, (wins + 1)
+    cp b
+    jp c, show_result
+    ld a, (record_rival)
+    or a
+    jp z, show_result
+    ld hl, song_lost
     jp show_result
 
 _put_mine:

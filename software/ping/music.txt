@@ -27,3 +27,12 @@ chords D3m:6 A#2:4 C3:2 D3:8
 lead A4:3 G4:1 F4:4 E4:4 D4:8
 bass D2:4 A#1 A1 D1:8
 chords D3m:4 A#2 A2 D3m:8
+
+; All sectors are done.
+@song finale 8 once
+lead D4:4 F4:2 A4 D5:6 C5:2 | A#4:4 A4:2 G4 A4:8 | G4:4 A4:2 A#4 C5:6 A4:2 | F4:4 G4 A4:8
+lead D4:4 F4:2 A4 D5:6 E5:2 | F5:4 E5:2 D5 C5:8 | A#4:4 D5:2 F5 E5:4 C#5 | D5:16
+bass D1:4 D2 D1 D2 | A#1 A#2 F1 F2 | G1 G2 C2 C1 | D1 D2 A1 A2
+bass D1:4 D2 D1 D2 | A#1 A#2 C2 C1 | G1 G2 A1 A2 | D1:16
+chords D3m:2 . D3m . D3m . D3m . | A#2 . A#2 . F3 . F3 . | G2m . G2m . C3 . C3 . | D3m . D3m . A2 . A2 .
+chords D3m:2 . D3m . D3m . D3m . | A#2 . A#2 . C3 . C3 . | G2m . G2m . A2 . A2 . | D3:16

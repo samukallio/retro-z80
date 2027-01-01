@@ -4,6 +4,7 @@
   python tools/test.py caves            Every cave: the things in it, and the ways between them
   python tools/test.py solo [n]         Random buttons in every sector, n times
   python tools/test.py hunt [n]         Random buttons of both players in n matches
+  python tools/test.py computer [n]     Random buttons against the computer, n matches with every strength
   Add "rom" to use the finished ROM image.
 
 All the time, the VRAM is compared with what should be there, and slow frames, VRAM accesses outside
@@ -15,21 +16,21 @@ from caves import cave
 
 ROM = "rom" in sys.argv
 UNPACK = 400 if ROM else 0
-SUB, MINE, DRIFTER, CRATE, HATCH, HUNTER, BUOY = range(1, 8)
-PROCESSES = 4                                               # At the same time.
+SUB, MINE, DRIFTER, CRATE, HATCH, HUNTER, BUOY, SERPENT, BODY = range(1, 10)
+PROCESSES = 2                                               # At the same time.
 
 
 class Game:
-    def __init__(s, seed, sector=0, hunt=False):
+    def __init__(s, seed, sector=0, hunt=False, rival=0):
         s.m = m = new(seed, ROM); s.S = m.sym
         s.slow = s.glitches = s.checks = s.bad = 0; s.worst = s.stuck = s.fullest = 0; s.playing = False
         s.run(UNPACK + 60 + seed % 50)
-        s.patterns = m.ram[s.S["patterns"]:][:56].reshape(-1, 8).copy(); s.sprites = m.ram[s.S["sprites"]:][:256].reshape(16, 8, 2).copy()
-        s.font = m.ram[s.S["font_data"]:][:59 * 8].reshape(-1, 8).copy()
-        m.profile(1); s.start(sector, hunt)
+        s.patterns = m.ram[s.S["patterns"]:][:56].reshape(-1, 8).copy(); s.sprites = upper(s.S, "sprites", 19 * 16).reshape(-1, 8, 2)
+        s.font = upper(s.S, "font_data", 59 * 8).reshape(-1, 8)
+        m.profile(1); m.poke("record_rival", rival); s.start(sector, hunt)
 
     def start(s, sector=0, hunt=False):
-        m = s.m; s.playing = False; m.poke("record_sector", 11); m.poke("sector", sector); m.poke("menu_line", int(hunt))
+        m = s.m; s.playing = False; m.poke("record_sector", s.S["SECTORS"] - 1); m.poke("sector", sector); m.poke("menu_line", int(hunt))
         s.run(1, A); s.wait(); s.playing = True
 
     def wait(s, press=False):
@@ -110,7 +111,7 @@ class Game:
         for k in range(s.S["O_SIZE"]):
             if not image <= k < image + 4: m.ram[a + k] = 0
         s.set(i, "TYPE", t); s.set(i, "X", x, 1); s.set(i, "Y", y, 1); s.set(i, "NUMBER", i)
-        if t == HUNTER: s.set(i, "GOAL_X", x); s.set(i, "GOAL_Y", y)
+        if t in (HUNTER, SERPENT, BODY): s.set(i, "GOAL_X", x); s.set(i, "GOAL_Y", y)
         if t == HATCH: s.set(i, "TIMER", 1)
 
     def room(s, rocks=()):
@@ -129,9 +130,9 @@ class Game:
         m.poke("outcome", 0); m.poke("end_timer", 0); m.poke("air", 99); m.poke("hull", 3); m.poke("torpedoes_left", 3); m.poke("crates", 0); m.poke("crates_total", 1)
         s.put(0, SUB, 56, 136); s.playing = True
 
-    def clean(s): return not (s.bad or s.stuck or s.glitches or s.slow or s.m.bad_accesses or s.m.upper_reads or s.m.stat(5))
+    def clean(s): return not (s.bad or s.stuck or s.glitches or s.slow or s.m.bad_accesses or s.m.stat(5))
     def errors(s): return "slow %d/%d, longest %d, picture %d/%d, stuck %d, glitches %d, stray %d, queue %d" % (
-        s.slow, s.m.frames, s.worst, s.bad, s.checks, s.stuck, s.glitches, s.m.stat(5) + s.m.bad_accesses + s.m.upper_reads, s.fullest)
+        s.slow, s.m.frames, s.worst, s.bad, s.checks, s.stuck, s.glitches, s.m.stat(5) + s.m.bad_accesses, s.fullest)
 
 
 ok = True
@@ -158,15 +159,15 @@ def solo(sector, seed, frames=2500):
     return g.clean()
 
 
-def hunt(seed, frames=4000):
-    g = Game(seed, 0, True); r = random.Random(seed); b = [0, 0]; rounds = 0
+def hunt(seed, rival=0, frames=4000):
+    g = Game(seed, 0, True, rival); r = random.Random(seed); b = [0, 0]; rounds = 0
     for _ in range(frames):
         b = [buttons(r, v) for v in b]; g.run(1, *b)
         if g.m.b("end_timer") in (1, 2):
             g.playing = False; rounds += 1
             if max(g.m.b("wins"), g.m.b("wins", 1)) >= 2: g.m.poke("wins", 0); g.m.poke("wins", 0, 1)
             g.run(5); g.wait(); g.playing = True
-    print("hunt, seed %d: %d rounds. %s%s" % (seed, rounds, g.errors(), "" if g.clean() else "  FAILED"), flush=True)
+    print("hunt, player 2 is %d, seed %d: %d rounds. %s%s" % (rival, seed, rounds, g.errors(), "" if g.clean() else "  FAILED"), flush=True)
     return g.clean()
 
 
@@ -175,7 +176,7 @@ if __name__ == "__main__":
     if args[0] == "one": sys.exit(not (solo if args[1] == "solo" else hunt)(*map(int, args[2:])))
     if args[0] in ("rules", "caves"):
         import rules; rules.run(args[0]); sys.exit(not rules.test.ok)
-    lib(); n = int((args + ["1"])[1]); jobs = [["solo", s, k] for k in range(1, n + 1) for s in range(12)] if args[0] == "solo" else [["hunt", k] for k in range(1, n + 1)]
+    lib(); n = int((args + ["1"])[1]); jobs = [["solo", s, k] for k in range(1, n + 1) for s in range(16)] if args[0] == "solo" else [["hunt", k, r] for k in range(1, n + 1) for r in ((1, 2, 3) if args[0] == "computer" else (0,))]
     running = []
     for j in jobs + [None] * PROCESSES:
         while len(running) >= (PROCESSES if j else 1) : ok &= not running.pop(0).wait()

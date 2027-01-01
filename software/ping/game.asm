@@ -15,22 +15,13 @@ ECHO_TIME:          equ 160         ; Frames that an echo can be seen.
 FIX_TIME:           equ 30
 FIX_WAIT:           equ 75
 
-SPRITE_SUB:         equ 1           ; To the right, to the left, and the same for player 2.
-SPRITE_HUNTER:      equ 5           ; To the right, and to the left.
-SPRITE_MINE:        equ 7
-SPRITE_CRATE:       equ 8
-SPRITE_HATCH:       equ 9           ; Closed, and open.
-SPRITE_BUOY:        equ 11
-SPRITE_TORPEDO:     equ 12
-SPRITE_BOOM:        equ 13          ; 2 phases
-SPRITE_MARK:        equ 15          ; For each player.
-
 END_DONE:           equ 1
 END_HIT:            equ 2
 END_AIR:            equ 3
 
 game_frame:
     call draw_bar
+    call rival
     call update_objects
     call update_torpedoes
     call update_bubbles
@@ -93,7 +84,11 @@ _object:
     jp z, update_hatch
     dec a
     jp z, update_hunter
-    jp update_buoy
+    dec a
+    jp z, update_buoy
+    dec a
+    jp z, update_serpent
+    jp update_body
 _next:
     pop bc
     ld de, O_SIZE
@@ -501,8 +496,7 @@ alert:
     ld d, OBJECT_COUNT
 _object:
     push de
-    ld a, (ix + O_TYPE)
-    cp OBJ_HUNTER
+    call has_ears
     jr nz, _next
     push de
     call distance
@@ -859,8 +853,24 @@ HUNTER_LISTENS:     equ 2           ; It is there, and pings when O_TIMER is 40.
 
 WANDER_SPEED:       equ 70
 
-; Hunter IX hears a noise at row B, column C.  Keeps BC.
+; Z if object IX goes to noises.
+has_ears:
+    ld a, (ix + O_TYPE)
+    cp OBJ_HUNTER
+    ret z
+    cp OBJ_SERPENT
+    ret
+
+; Hunter or serpent IX hears a noise at row B, column C.  Keeps BC.
 hunter_hears:
+    ld a, (ix + O_TYPE)
+    cp OBJ_SERPENT
+    jr nz, _quiet
+    ld a, (ix + O_STATE)
+    or a
+    ld a, SFX_GROWL
+    call z, play_sfx
+_quiet:
     ld (ix + O_STATE), HUNTER_CHASES
     push bc
     call noise_at
@@ -888,26 +898,9 @@ _far:
     jr z, _moves
     ld a, (hunter_speed)
     ld c, a
-    ; Its bubbles can be seen.
-    ld a, (blink)
-    add a, (ix + O_NUMBER)
-    and 15
-    jr nz, _moves
-    push bc
-    call position
-    call add_bubble
-    pop bc
+    call trail
 _moves:
-    push ix
-    pop hl
-    inc hl                          ; O_X
-    ld a, (ix + O_GOAL_X)
-    call approach
-    ld b, a
-    inc hl
-    ld a, (ix + O_GOAL_Y)
-    call approach
-    or b
+    call swim
     ret nz
     jr next_tile
 _listens:
@@ -923,6 +916,32 @@ _listens:
     jp ring_here
 _gives_up:
     ld (ix + O_STATE), HUNTER_WANDERS
+    ret
+
+; The bubbles of object IX can be seen.  Keeps BC.
+trail:
+    ld a, (blink)
+    add a, (ix + O_NUMBER)
+    and 15
+    ret nz
+    push bc
+    call position
+    call add_bubble
+    pop bc
+    ret
+
+; Move object IX to its goal with the speed C.  Z if it is there.
+swim:
+    push ix
+    pop hl
+    inc hl                          ; O_X
+    ld a, (ix + O_GOAL_X)
+    call approach
+    ld b, a
+    inc hl
+    ld a, (ix + O_GOAL_Y)
+    call approach
+    or b
     ret
 
 ; Move the coordinate at HL to pixel A with the speed C.  A = 0 if it is there.  Keeps BC, and
@@ -1087,6 +1106,111 @@ _outside:
 _offsets:
     db -16, -1, 16, 1
 
+; --- Serpents ----------------------------------------------------------------
+
+; The head swims like a hunter, and bites.  Whenever it goes on to another tile, every other part goes
+; to the tile of the one before it.  All of them are equally fast, so they stay in a row.  An
+; explosion costs a serpent its last part.
+
+SERPENT_WANDERS:    equ 110         ; Speed
+SERPENT_CHASES:     equ 200
+SERPENT_SAFE:       equ 40          ; Frames until it can be hit again.
+
+update_serpent:
+    ld de, O_COOL
+    call ix_plus_de
+    call count_down
+    ld c, SERPENT_WANDERS
+    ld a, (ix + O_STATE)
+    or a
+    jr z, _slow
+    ld c, SERPENT_CHASES
+    call trail
+_slow:
+    ld a, c
+    ld (serpent_speed), a
+    call update_body
+    ret nz
+    ld d, (ix + O_GOAL_Y)
+    ld e, (ix + O_GOAL_X)
+    push de
+    call next_tile
+    pop de
+    ; It does not wait where the noise was.
+    ld a, (ix + O_STATE)
+    cp HUNTER_LISTENS
+    jr nz, _swims
+    ld (ix + O_STATE), HUNTER_WANDERS
+_swims:
+    ld a, (ix + O_GOAL_X)
+    cp e
+    jr nz, _follow
+    ld a, (ix + O_GOAL_Y)
+    cp d
+    ret z
+_follow:
+    push ix
+    pop iy
+_part:
+    ld bc, O_SIZE
+    add iy, bc
+    ld a, (iy + O_TYPE)
+    cp OBJ_BODY
+    ret nz
+    ld b, (iy + O_GOAL_Y)
+    ld c, (iy + O_GOAL_X)
+    ld (iy + O_GOAL_Y), d
+    ld (iy + O_GOAL_X), e
+    ld d, b
+    ld e, c
+    jr _part
+
+; Every part bites.  Z if it is where it wants to be.
+update_body:
+    call position
+    ld de, $0709
+    ld iy, objects
+    call near_sub
+    call c, hurt_sub
+    ld a, (serpent_speed)
+    ld c, a
+    jp swim
+
+; An explosion has reached part IY of a serpent.  Changes everything but BC.
+hurt_serpent:
+    ld de, -O_SIZE
+    jr _is_head
+_to_head:
+    add iy, de
+_is_head:
+    ld a, (iy + O_TYPE)
+    cp OBJ_SERPENT
+    jr nz, _to_head
+    ld a, (iy + O_COOL)
+    or a
+    ret nz
+    ld (iy + O_COOL), SERPENT_SAFE
+    ld de, O_SIZE
+_to_end:
+    add iy, de
+    ld a, (iy + O_TYPE)
+    cp OBJ_BODY
+    jr z, _to_end
+    ld de, -O_SIZE
+    add iy, de
+    push bc
+    ld b, (iy + O_Y + 1)
+    ld c, (iy + O_X + 1)
+    call add_flash
+    pop bc
+    ld a, (iy + O_TYPE)
+    ld (iy + O_TYPE), 0
+    ld de, 100
+    cp OBJ_SERPENT
+    jr nz, add_score
+    ld de, 500
+    jr add_score
+
 kill_hunter:
     ld (ix + O_TYPE), 0
     ld de, 250
@@ -1179,7 +1303,9 @@ _object:
     cp OBJ_DRIFTER
     jr z, _solid
     cp OBJ_HUNTER
-    jr nz, _next
+    jr z, _solid
+    cp OBJ_SERPENT
+    jr c, _next
 _solid:
     ; It starts inside of its owner.
     ld a, (iy + O_NUMBER)
@@ -1239,6 +1365,15 @@ _no_sub:
     pop hl
     jr _next
 _no_hunter:
+    cp OBJ_SERPENT
+    jr c, _no_serpent
+    push hl
+    push iy
+    call hurt_serpent
+    pop iy
+    pop hl
+    jr _next
+_no_serpent:
     cp OBJ_CRATE
     jr nc, _next
     ld (iy + O_TIMER), 8            ; Mines
@@ -1449,6 +1584,8 @@ _level:
     ld a, (ix + O_TYPE)
     cp OBJ_HUNTER
     jr z, _direction
+    cp OBJ_SERPENT
+    jr z, _direction
     cp OBJ_SUB
     jr nz, _image
     ; Player 2 looks different.
@@ -1475,7 +1612,7 @@ _image:
 
 object_sprites:
     db SPRITE_SUB, SPRITE_MINE, SPRITE_MINE, SPRITE_CRATE, SPRITE_HATCH, SPRITE_HUNTER
-    db SPRITE_BUOY
+    db SPRITE_BUOY, SPRITE_SERPENT, SPRITE_BODY
 
 ; Find out what the rings have reached.
 touch_objects:
@@ -1535,8 +1672,7 @@ touch_object:
     ld a, (ix + O_HEARD)
     or (iy + R_BIT)
     ld (ix + O_HEARD), a
-    ld a, (ix + O_TYPE)
-    cp OBJ_HUNTER
+    call has_ears
     jr nz, _not_heard
     ld a, (iy + R_KIND)
     cp RING_BOOM + 1
@@ -1731,11 +1867,14 @@ _next:
     ld a, h
     cp 200
     ret nc
+
+; The beat of an engine at the distance A.
+play_throb:
+    ld l, a
     srl a
     add a, 14
     ld (throb_wait), a
     ; The pitch falls with the distance as well.
-    ld l, h
     ld h, 0
     add hl, hl
     add hl, hl

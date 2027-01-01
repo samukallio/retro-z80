@@ -29,6 +29,9 @@ def build(root, name, limit=0x3000, quick=False, upper=None):
     subprocess.check_call([sys.executable, path("tools/gfx.py")])
     if upper:
         assemble(root, upper, "build/upper.bin", "build/upper.sym")
+        # Pasmo writes local labels as numbers, which it cannot read.
+        labels = [l for l in open(path("build/upper.sym")) if not l[0].isdigit()]
+        open(path("build/upper.sym"), "w").writelines(labels)
         top = open(path("build/upper.bin"), "rb").read()
         print("upper ROM %d bytes (free %d)" % (len(top), 0x4000 - len(top)))
         if len(top) > 0x4000: sys.exit("The data does not fit into the upper ROM")

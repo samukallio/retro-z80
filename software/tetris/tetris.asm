@@ -318,8 +318,9 @@ _view:
 _wait:
     ld a, (frame_ready)
     or a
-    jr nz, _wait
-    ret
+    ret z                           ; The interrupt may have come already.
+    halt
+    jr _wait
 
 ; Present B frames.
 present_many:

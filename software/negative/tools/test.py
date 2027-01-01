@@ -33,9 +33,10 @@ class Game:
 
     def time(s, on=1):
         """Measure from now on how long the work of every frame takes."""
-        s.hist = s.m.profile(on); s.hist[:] = 0; p = s.S["present"]
-        code = bytes(s.m.ram[p:p + 80]); wait = bytes([0x3A, s.S["frame_ready"] & 255, s.S["frame_ready"] >> 8, 0xB7, 0x20])
-        s.waits = [p + i + k for i in range(70) if code[i:i + 5] == wait for k in range(6)]
+        s.hist = s.m.profile(on); s.hist[:] = 0; p = s.S["wait_shown"]
+        # Check frame_ready, and then ret z, halt, jr wait_shown.
+        assert bytes(s.m.ram[p:p + 8]) == bytes([0x3A, s.S["frame_ready"] & 255, s.S["frame_ready"] >> 8, 0xB7, 0xC8, 0x76, 0x18, 0xF8])
+        s.waits = list(range(p, p + 8))
 
     def work(s):
         t = FRAME - int(s.hist[s.waits].sum()); s.hist[:] = 0; return t

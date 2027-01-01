@@ -306,9 +306,7 @@ _zero:
 ; a frame was too slow, the next ones start right away for a while.  This makes up for frames
 ; that take a little longer than 1/50 second.
 present:
-    ld a, (frame_ready)             ; The last one may still be waiting.
-    or a
-    jr nz, present
+    call wait_shown                 ; The last one may still be waiting.
     call build_list
     ld a, 1
     ld (frame_ready), a
@@ -317,14 +315,18 @@ present:
     ld hl, late
     ld a, (hl)
     or a
-    jr z, _wait
+    jr z, wait_shown
     dec (hl)
     ret
-_wait:
+
+; Wait until the interrupt has shown the last frame.  If it comes just before the halt, this
+; takes one frame longer, but there are only a few cycles for that.
+wait_shown:
     ld a, (frame_ready)
     or a
-    jr nz, _wait
-    ret
+    ret z
+    halt
+    jr wait_shown
 
 ; Collect the changed groups in LIST: address, and 4 bytes of data.  Those that do not
 ; fit stay marked, and the next frame goes on from there.

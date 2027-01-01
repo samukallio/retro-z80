@@ -3,16 +3,15 @@
 ![Tetris](https://github.com/samukallio/retro-z80/blob/main/media/tetris.png?raw=true)
 
 This is a software emulator for the hardware, built using the Z80Ex CPU emulator library.
-The model of the hardware is in `machine.cpp`, and the window, sound output, keyboard and save states
-are in `emulator.cpp`. The automated tests of the games use the same model, through
+The model of the hardware is in `machine.cpp`, the window, sound output, keyboard and save states
+are in `emulator.cpp`, and the menu bar is in `menu.cpp`. The automated tests of the games use the same model, through
 `software/library/tools/`, so a change to it affects them too.
 
 The video circuit reads the VRAM byte by byte, at the right time within the frame. Accesses by
 the CPU change the address from which the picture continues, so scrolling and effects that change
 the address on every scanline work. An access in the middle of a visible line also disturbs the
 picture in the same way as on the real hardware, with timing that is exact to the cycle.
-Both controllers are mapped to the keyboard (see below for the keybindings). Simple save-state
-support is implemented.
+Both controllers are mapped to the keyboard (see below for the keybindings).
 The three audio voices are emulated, including the filter in the audio mixer, but only modes 2
 and 3 of the timer are supported. Values written to I/O port `$18` are printed to the console
 together with the current cycle within the frame, which is useful for debugging and profiling.
@@ -29,11 +28,12 @@ how to build the system software). For emulator use, the image should be built i
 An image of up to 8 KiB is repeated to fill the 32 KiB ROM, in the same way as an 8K EEPROM on the
 real hardware, and an image of up to 16 KiB is repeated twice. A larger image is used as the contents
 of a 32K EEPROM.
-By default, it loads `../software/image.bin`, relative to the current directory. To run a different
-image, pass its path as an argument:
+Open an image from the File menu, or pass its path as an argument:
 ```
 emulator ../software/plumb/plumb.bin
 ```
+Without an argument, it loads `../software/image.bin`, relative to the current directory, if that
+exists.
 
 ## Controls
 
@@ -45,8 +45,24 @@ emulator ../software/plumb/plumb.bin
 | Start | P | R |
 | Select | Backspace | T |
 
-* Save state: F1
-* Load state: F2
+## Menus
+
+The menu bar is only available on Windows. On other systems, use the keyboard shortcuts.
+
+| Menu item | Shortcut | |
+| --- | --- | --- |
+| Open ROM | Ctrl+O | |
+| Save State, Load State | F1, F2 | The four slots are files next to the ROM image, such as `pong.1.state`. A state can only be loaded with the same ROM image. |
+| Save Screenshot | F12 | Saves the picture as a PNG file in `screenshots/`, next to the program. |
+| Pause | F10 | |
+| Next Frame | F9 | Runs a single frame, and pauses. |
+| Reset | | Presses the reset button. The RAM keeps its contents. |
+| Power Cycle | F5 | Reads the ROM image again, and starts with new random data in the memories. |
+| Repeat Power-Up | | The same, but with the same data as the last time. |
+| Full Screen | F11 | Escape also returns to the window. |
+
+The size of the window, the sound setting and the recent ROM images are kept in `settings.txt`, next to
+the program.
 
 ## Building
 

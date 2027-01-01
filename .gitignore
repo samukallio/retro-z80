@@ -36,6 +36,9 @@ software/*.sym
 # Emulator
 emulator/*.exe
 emulator/*.pdb
+emulator/settings.txt
+emulator/screenshots/
 state.dat
+*.state
 emulator/build
 emulator/sdl2/

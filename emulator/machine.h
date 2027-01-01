@@ -154,5 +154,8 @@ struct Machine
 Machine* machine_new(u8 const* rom, size_t size, u32 seed);
 void machine_delete(Machine* m);
 
+// Press the reset button.
+void machine_reset(Machine* m);
+
 // Run from the start of one vertical blank to the start of the next.
 void machine_run_frame(Machine* m);

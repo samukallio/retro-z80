@@ -415,6 +415,21 @@ void machine_delete(Machine* m)
 	delete m;
 }
 
+void machine_reset(Machine* m)
+{
+	z80ex_reset(m->cpu);
+	m->rom_off = 0;
+
+	// The memories, the control register and the timer are not connected to the
+	// reset signal.  It clears the upper bits of the line counter, so the frame
+	// starts again in one of the first 8 lines.
+	audio_run(m, m->frame_cycle);
+	i64 cycle = m->frame_cycle % (8 * LINE_CYCLES);
+	m->audio_cycle -= m->frame_cycle - cycle;
+	m->frame_cycle = cycle;
+	m->scan_position = 0;
+}
+
 void machine_run_frame(Machine* m)
 {
 	auto s = &m->statistics;

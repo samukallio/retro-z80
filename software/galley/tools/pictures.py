@@ -5,6 +5,20 @@ As a script, it writes them into build/pictures.png.
 import math, os, random
 import numpy as np
 W = 256
+
+
+def star(full):
+    """32 rows of 4 bytes: a star, or only its outline."""
+    y, x = np.mgrid[0:128, 0:128] / 4 + .125; x = abs(x - 16); y = y - 17.3
+    # Inside of the five edges: the distance to each line from a point to the next but one.
+    a = np.radians(np.arange(5) * 72); d = np.sort([x * np.sin(t) - y * np.cos(t) for t in a], 0)
+    # A star is where at most one of them is further out than the inner pentagon.
+    def inside(r): return (d[3] < r).reshape(32, 4, 32, 4).mean((1, 3)) > .5
+    p = inside(6.1)
+    if not full: p &= ~inside(4.1)
+    return [int(v) for v in np.packbits(p, axis=1, bitorder="little").reshape(-1)]
+
+
 PICTURES = "title", "harbour"
 
 

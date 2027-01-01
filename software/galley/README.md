@@ -78,7 +78,7 @@ This needs Python 3 with NumPy, and Pasmo, either in the path or in the environm
 The build script compresses the program into the lower half of the ROM, and `loader.asm` unpacks it into
 the RAM. Graphics, kitchens, pictures, texts and songs are in the upper half, and are read from there.
 The compressor, the loader and the sound engine are in the [library](../library/). About 8500 bytes of
-the lower half, 4000 bytes of the upper half, and 1700 bytes of the RAM for the program are free.
+the lower half, 3600 bytes of the upper half, and 1700 bytes of the RAM for the program are free.
 
 | File | Contents |
 | --- | --- |

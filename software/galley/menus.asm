@@ -518,7 +518,7 @@ draw_stop:
     pop de                          ; E = number
     push de
     push bc
-    ; The way to the next one
+    ; The way to the next one: a line, which does not look like the stars.
     ld a, e
     and 3
     cp 3
@@ -532,7 +532,7 @@ draw_stop:
     inc c
     inc c
     ld de, $0204
-    ld a, $18
+    ld a, $FF
     call fill_area
     pop de
     pop bc
@@ -588,6 +588,7 @@ _numbered:
     ld b, a
     ld a, e
     call kitchen_stars
+    dec c
     jp draw_stars
 ; White on black, or black on white.  It is in the middle for one digit.
 _digit:
@@ -1098,11 +1099,11 @@ _wait:
 
 ; Star number C of the result, with 32 x 32 pixels.  Carry is set if it is missing.
 big_star:
-    ld de, gfx_no_star
+    ld hl, gfx_big_no_star
     jr c, _missing
-    ld de, gfx_star
     ld a, SFX_DONE
     call play_sfx
+    ld hl, gfx_big_star
 _missing:
     ; Column 8, 14 and 20
     ld a, c
@@ -1113,7 +1114,8 @@ _missing:
     add a, 8
     ld c, a
     ld b, 66
-    jp big_glyph
+    ld de, $2004
+    jp draw_bitmap
 
 ; The text DE and the number HL at row B.
 print_result:

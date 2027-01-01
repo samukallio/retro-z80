@@ -444,7 +444,7 @@ CLOCK_ROW:          equ 2
 CLOCK_COLUMN:       equ 26
 SCORE_ROW:          equ 13
 SCORE_COLUMN:       equ 21
-STARS_ROW:          equ 23
+STARS_ROW:          equ 22
 TEXT_ROW:           equ 245
 
 draw_hud:
@@ -615,22 +615,44 @@ _all:
     ld bc, STARS_ROW * 256 + SCORE_COLUMN
     ld a, (stars)
 
-; A of 3 stars, at row B, byte column C.
+; A of 3 stars, at row B, byte column C.  They have 11 rows, and are in the middle of 5 bytes.
 draw_stars:
-    ld d, a
-    ld e, 3
-_star:
-    ld hl, gfx_no_star
-    ld a, d
-    or a
-    jr z, _print
-    dec d
-    ld hl, gfx_star
-_print:
-    call print_glyph
-    inc c
+    ld hl, gfx_stars
+    ld de, 11 * 5
+    inc a
+    jr _which
+_next:
+    add hl, de
+_which:
+    dec a
+    jr nz, _next
+    ld de, $0B05
+
+; Draw the bytes at HL as D rows of E bytes, at row B, byte column C.
+draw_bitmap:
+    push hl
+    call mark_area
+    call shadow_address
+    pop bc
+_row:
+    push de
+    push hl
+_byte:
+    ld a, (bc)
+    inc bc
+    ld (hl), a
+    set 5, h
+    ld (hl), a
+    res 5, h
+    inc l
     dec e
-    jr nz, _star
+    jr nz, _byte
+    pop hl
+    ld de, 32
+    add hl, de
+    pop de
+    dec d
+    jr nz, _row
     ret
 
 ; Draw the 8 bytes at HL at row B, byte column C.  Keeps BC and DE.

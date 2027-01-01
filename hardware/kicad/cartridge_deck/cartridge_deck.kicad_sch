@@ -3163,7 +3163,7 @@
 		)
 		(uuid "8e31163e-2a39-4023-ab7d-d4fa8dd5e781")
 	)
-	(text "C2: at most 7 mm tall."
+	(text "C1: at most 7 mm tall."
 		(exclude_from_sim no)
 		(at 190.5 151.13 0)
 		(effects
@@ -5352,85 +5352,8 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 203.2 140.97 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "154f179f-9e35-4b5e-a4e8-61a3ddfa5e33")
-		(property "Reference" "#PWR19"
-			(at 203.2 140.97 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 203.2 145.415 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 203.2 140.97 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 203.2 140.97 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 203.2 140.97 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f877064f-feb7-4fdf-8953-76b472513417")
-		)
-		(instances
-			(project "cartridge_deck"
-				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
-					(reference "#PWR19")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:C_Polarized")
-		(at 203.2 137.16 0)
+		(at 190.5 137.16 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5439,8 +5362,8 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "18aab285-305f-4074-994e-59dee79257fc")
-		(property "Reference" "C2"
-			(at 205.74 135.89 0)
+		(property "Reference" "C1"
+			(at 193.04 135.89 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5451,7 +5374,7 @@
 			)
 		)
 		(property "Value" "10u"
-			(at 205.74 138.43 0)
+			(at 193.04 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5462,7 +5385,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
-			(at 203.2 137.16 0)
+			(at 190.5 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5473,7 +5396,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 203.2 137.16 0)
+			(at 190.5 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5484,7 +5407,7 @@
 			)
 		)
 		(property "Description" "Polarized capacitor"
-			(at 203.2 137.16 0)
+			(at 190.5 137.16 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5503,7 +5426,7 @@
 		(instances
 			(project "cartridge_deck"
 				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
-					(reference "C2")
+					(reference "C1")
 					(unit 1)
 				)
 			)
@@ -5579,87 +5502,6 @@
 			(project "cartridge_deck"
 				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
 					(reference "H2")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 190.5 137.16 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "203670bd-0859-4657-9d04-ff4ce104ccf4")
-		(property "Reference" "C1"
-			(at 193.04 135.89 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100n"
-			(at 193.04 138.43 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "cartridge_deck:C_Axial_L3.8mm_D2.6mm_P7.62mm_Horizontal"
-			(at 190.5 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 190.5 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 190.5 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "2ec69775-2597-450b-9b0e-d5ed70a1bc53")
-		)
-		(pin "2"
-			(uuid "1d897ec0-dcf5-44db-b579-449ac879e878")
-		)
-		(instances
-			(project "cartridge_deck"
-				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
-					(reference "C1")
 					(unit 1)
 				)
 			)
@@ -5814,83 +5656,6 @@
 			(project "cartridge_deck"
 				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
 					(reference "#PWR11")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
-		(at 203.2 133.35 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "2f39e036-c8fa-4e2f-95e5-faae9e2d3267")
-		(property "Reference" "#PWR18"
-			(at 203.2 133.35 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "+5V"
-			(at 203.2 129.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 203.2 133.35 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 203.2 133.35 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 203.2 133.35 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "50a77c4d-84c6-4b24-8464-fc782a2035c0")
-		)
-		(instances
-			(project "cartridge_deck"
-				(path "/dd294d8e-01f8-4018-a83d-ed6df15294d7"
-					(reference "#PWR18")
 					(unit 1)
 				)
 			)

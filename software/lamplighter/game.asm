@@ -57,10 +57,12 @@ show_list:
 _in_time:
     or a
     jr nz, _now
-_early:
-    ld a, (frame_count)
-    cp c
-    jr z, _early
+    ; An interrupt between a check and its HALT costs a frame, so there is as little as possible between them.
+    ld hl, frame_count
+    ld a, c
+    cp (hl)
+    jr nz, _now
+    halt
 _now:
     ld hl, LIST
     ld (list_next), hl
@@ -68,9 +70,13 @@ _now:
     ld (list_ready), a
 _wait:
     call poll_input
-    ld a, (list_ready)
-    or a
-    jr nz, _wait
+    ld hl, list_ready
+    xor a
+    cp (hl)
+    jr z, _shown
+    halt
+    jr _wait
+_shown:
     ld a, (frame_count)
     ld (shown), a
     ld hl, ready

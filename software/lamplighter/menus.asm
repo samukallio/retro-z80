@@ -334,10 +334,12 @@ _wait:
     push bc
     call poll_input
     pop bc
-    ld a, (frame_count)
-    cp c
-    jr nz, _wait
-    ret
+    ld hl, frame_count
+    ld a, c
+    cp (hl)
+    ret z
+    halt
+    jr _wait
 
 ; Wait at least B frames, and then for a button, or until C frames have passed.
 wait_button:
@@ -346,7 +348,7 @@ wait_button:
 _frame:
     push bc
     push de
-    call wait_frame
+    halt
     call poll_input
     pop de
     pop bc
@@ -361,14 +363,6 @@ _frame:
     pop bc
     and 1 << BTN_A + 1 << BTN_B + 1 << BTN_START
     jr z, _frame
-    ret
-
-wait_frame:
-    ld hl, frame_count
-    ld a, (hl)
-_wait:
-    cp (hl)
-    jr z, _wait
     ret
 
 level_won:
@@ -603,7 +597,7 @@ pause:
     call wait_glyphs
     call new_presses
 _wait:
-    call wait_frame
+    halt
     call poll_input
     call new_presses
     bit BTN_B, a

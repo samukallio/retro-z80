@@ -6,14 +6,17 @@
 ; Put the 8 bytes at DE at row B, column C, and go to the next column.  Keeps the rest, except for A.
 put_glyph:
     push hl
+    jr _room
 _full:
+    halt                            ; Until the interrupt handler has made room.
+_room:
     ld a, (glyphs_in)
     ld l, a
     add a, 4
     ld h, a
     ld a, (glyphs_out)
     cp h
-    jr z, _full                     ; Until the interrupt handler has made room.
+    jr z, _full
     ld h, GLYPHS / 256
     ld (hl), c                      ; The address is row * 256 + column.
     inc l
@@ -131,8 +134,9 @@ wait_glyphs:
     ld hl, glyphs_in
     ld a, (glyphs_out)
     cp (hl)
-    jr nz, wait_glyphs
-    ret
+    ret z
+    halt
+    jr wait_glyphs
 
 PANEL_ROW:          equ 26
 STATUS_ROW:         equ 27
@@ -294,14 +298,7 @@ show_all:
 show_pages:
     ld d, VRAM / 256
 _page:
-    ld c, a
-    ld a, (frame_count)
-    ld b, a
-_wait:
-    ld a, (frame_count)
-    cp b
-    jr z, _wait
-    ld a, c
+    halt
     ld c, 3
 _copy:
     push bc

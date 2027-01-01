@@ -85,8 +85,8 @@ class Game:
         s.playing = 0; s.put(0, 60, 195); s.put(1, 200, 195); s.run(8); s.playing = 1
 
     def errors(s): return "slow %d/%d, picture %d/%d, stuck %d, glitches %d, stray %d, areas %d" % (
-        s.slow, s.m.frames, s.bad, s.checks, s.stuck, s.glitches, s.m.stat(5) + s.m.stat(4), s.worst)
-    def clean(s): return not (s.bad or s.stuck or s.glitches or s.m.stat(4) or s.m.stat(5))
+        s.slow, s.m.frames, s.bad, s.checks, s.stuck, s.glitches, s.m.stat(5) + s.m.stat(4) + s.m.stat(10), s.worst)
+    def clean(s): return not (s.bad or s.stuck or s.glitches or s.m.stat(4) or s.m.stat(5) or s.m.stat(10))
 
 
 ok = True

@@ -1,0 +1,23 @@
+"""Access to Sluice in the headless machine model, see ../library/tools/machine.py."""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HERE, "..", "..", "library", "tools"))
+from machine import Machine, save_png, LEFT, RIGHT, UP, DOWN, A, B, START, SELECT
+import numpy as np
+root = os.path.join(HERE, "..")
+SYM = os.path.join(root, "build", "game.sym")
+
+
+def new(seed=1, rom=False):
+    """The machine after power-up, with the finished ROM, or with the game already unpacked."""
+    if rom: m = Machine(os.path.join(root, "sluice.bin"), SYM, seed)
+    else:
+        # The ROM jumps to a piece of code that replaces it with the RAM.
+        stub = os.path.join(root, "build", "stub.bin")
+        if not os.path.exists(stub): open(stub, "wb").write(bytes([0xC3, 0, 0x7E]).ljust(0x66, b"\0") + b"\xED\x45")
+        m = Machine(stub, SYM, seed)
+        game = np.fromfile(os.path.join(root, "build", "game.bin"), np.uint8)[:m.sym["code_end"]]
+        m.ram[:len(game)] = game
+        m.ram[0x3E00:0x3F80] = 0
+        m.ram[0x7E00:0x7E05] = [0xD3, 0x1C, 0xC3, 0, 0]
+    return m

@@ -466,21 +466,9 @@ present:
 wait_list:
     ld a, (frame_ready)
     or a
-    jr nz, wait_list
-    ret
-
-; Wait B frames.
-wait_frames:
-    push bc
-    call present
-    ld hl, frame_count
-    ld a, (hl)
-_same:
-    cp (hl)
-    jr z, _same
-    pop bc
-    djnz wait_frames
-    ret
+    ret z
+    halt
+    jr wait_list
 
 ; Write a byte of the field to the list: 2 rows of 2 bytes.  A = its water, and L = the low byte of
 ; its address.  select_row must have prepared the other registers.  Changes AF and the alternate

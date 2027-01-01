@@ -255,7 +255,7 @@ if __name__ == "__main__":
     for r in rs:
         for (k, w), c in r["hurt"].items(): h[w] += c
     print("hurt by", h.most_common())
-    print("slow frames %.2f%%" % (100 * sum(r["slow"] for r in rs) / sum(r["total"] for r in rs)), "glitches", sum(r["glitch"] for r in rs), "min sp", hex(min(r["sp"] for r in rs)), "unused segment", sum(r["bad"] for r in rs))
+    print("slow frames %.2f%%" % (100 * sum(r["slow"] for r in rs) / sum(r["total"] for r in rs)), "glitches", sum(r["glitch"] for r in rs), "min sp", hex(min(r["sp"] for r in rs)), "bad accesses", sum(r["bad"] for r in rs))
     print("sprites that differ from the art:", sorted(set(sum((r["sprites"] for r in rs), []))) or "none")
     print("targets that cannot be hit: in %.1f%% of the frames, at most %d at once" % (100 * sum(r["ground"] for r in rs) / sum(r["total"] for r in rs), max(r["dead"] for r in rs)))
     print("picture: checks, wrong shadow, wrong vram, most areas:", [f(r["pic"][i] for r in rs) for i, f in enumerate((sum, sum, sum, max))])

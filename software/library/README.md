@@ -52,7 +52,10 @@ The Python tools need NumPy. The scripts of the games add `tools/` to their sear
 | `tools/rom.py` | Assembles and packs a game, and writes the ROM image |
 | `tools/pack.py` | The compressor for `loader.asm` |
 | `tools/convert.py` | Converts text art, songs and the font to assembly code |
-| `tools/machine.cpp`, `tools/machine.py` | Model of the computer without a window, for automated tests. Needs Clang |
+| `tools/machine.cpp`, `tools/machine.py` | Python interface to the model of the computer in `emulator/machine.cpp`, for automated tests. Needs Clang |
+
+The emulator uses the same model. The tests compile it again when it has changed. The model only generates
+the sound after a call of `sound()`, because that takes time.
 
 Shrike fills the RAM and nearly all of its ROM, so code that is shared with it cannot grow. After a
 change, build all games that use it: if only the structure has changed, the ROM images stay the same.

@@ -1,30 +1,64 @@
-"""Python interface to the headless model of the computer in machine.cpp.
+"""Python interface to the model of the computer in emulator/machine.cpp, through machine.cpp.
 
 It is compiled with Clang when it is needed, into library/build, or the directory in the
 variable MACHINE_BUILD.
 """
-import ctypes, os, re, subprocess, sys
+import contextlib, ctypes, glob, msvcrt, os, re, subprocess, sys, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.environ.get("MACHINE_BUILD", os.path.join(HERE, "..", "build"))
 DLL = os.path.join(BUILD, "machine.dll")
-Z80EX = os.path.join(HERE, "..", "..", "..", "emulator", "z80ex")
+EMULATOR = os.path.join(HERE, "..", "..", "..", "emulator")
+Z80EX = os.path.join(EMULATOR, "z80ex")
+SAMPLE_RATE = 48000
 
 LEFT, RIGHT, UP, DOWN, A, B, START, SELECT = (1 << i for i in range(8))
 
 
-def build_dll():
+def outdated(target, sources):
+    """Whether the target is missing, or not newer than all of its sources."""
+    return not os.path.exists(target) or os.path.getmtime(target) <= max(map(os.path.getmtime, sources))
+
+
+@contextlib.contextmanager
+def build_lock():
+    """Lets only one process build at a time.  Windows frees the lock if the process ends."""
+    with open(os.path.join(BUILD, "lock"), "w") as f:
+        while True:
+            try: msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1); break
+            except OSError: time.sleep(0.1)
+        try: yield
+        finally: f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def build_dll(dll=DLL, src=os.path.join(HERE, "machine.cpp"), *options):
+    """Compile the DLL if it is older than its sources.
+
+    A game can build its own DLL, from a source file that includes machine.cpp.  The options are
+    for the compiler.
+    """
+    z80ex = [f for f in glob.glob(Z80EX + "/**", recursive=True) if f.endswith((".c", ".h"))]
+    sources = [src, os.path.join(HERE, "machine.cpp"), EMULATOR + "/machine.cpp", EMULATOR + "/machine.h", *z80ex]
+    if not outdated(dll, sources): return
     os.makedirs(BUILD, exist_ok=True)
-    src = os.path.join(HERE, "machine.cpp")
-    if os.path.exists(DLL) and os.path.getmtime(DLL) > os.path.getmtime(src):
-        return
-    defs = ["-DWORDS_LITTLE_ENDIAN", "-DZ80EX_VERSION_STR=1", "-DZ80EX_API_REVISION=1",
-            "-DZ80EX_VERSION_MAJOR=1", "-DZ80EX_VERSION_MINOR=21", "-DZ80EX_RELEASE_TYPE=x"]
-    obj = os.path.join(BUILD, "z80ex.o")
-    subprocess.check_call(["clang", "-O2", "-w", "-c", *defs, "-I" + Z80EX, "-I" + Z80EX + "/include",
-                           Z80EX + "/z80ex.c", "-o", obj])
-    subprocess.check_call(["clang++", "-O2", "-shared", "-std=c++17", "-I" + Z80EX + "/include", src, obj, "-o", DLL])
+    with build_lock():
+        if not outdated(dll, sources): return       # Another process was faster.
+        obj = os.path.join(BUILD, "z80ex.o")
+        if outdated(obj, z80ex):
+            defs = ["-DWORDS_LITTLE_ENDIAN", "-DZ80EX_VERSION_STR=1", "-DZ80EX_API_REVISION=1",
+                    "-DZ80EX_VERSION_MAJOR=1", "-DZ80EX_VERSION_MINOR=21", "-DZ80EX_RELEASE_TYPE=x"]
+            subprocess.check_call(["clang", "-O2", "-w", "-c", *defs, "-I" + Z80EX, "-I" + Z80EX + "/include",
+                                   Z80EX + "/z80ex.c", "-o", obj + ".new"])
+            os.replace(obj + ".new", obj)
+        new = dll[:-4] + ".new.dll"
+        subprocess.check_call(["clang++", "-O2", "-shared", "-std=c++17", *options, "-I" + Z80EX + "/include",
+                               src, obj, "-o", new])
+        # A DLL that another process uses cannot be replaced, but it can be renamed.
+        for old in glob.glob(glob.escape(dll) + ".old*"):
+            with contextlib.suppress(OSError): os.remove(old)
+        if os.path.exists(dll): os.rename(dll, "%s.old%d" % (dll, time.time_ns()))
+        os.rename(new, dll)
 
 
 def load_symbols(path):
@@ -53,6 +87,7 @@ def lib():
             f = getattr(_lib, "machine_" + n)
             f.restype = ctypes.POINTER(ctypes.c_uint8)
             f.argtypes = [P]
+        _lib.machine_sound.argtypes = [P, ctypes.c_int]
         _lib.machine_samples.restype = ctypes.POINTER(ctypes.c_float)
         _lib.machine_samples.argtypes = [P, ctypes.POINTER(ctypes.c_int)]
         _lib.machine_profile.restype = ctypes.POINTER(ctypes.c_uint)
@@ -103,7 +138,12 @@ class Machine:
         """The copy of the VRAM in RAM, which is at $4000 in all games."""
         return np.unpackbits(self.ram[0x4000:0x6000].copy(), bitorder="little").reshape(256, 256)
 
+    def sound(self, on=True):
+        """Generate the sound from the next frame on.  Without it, the frames take less time."""
+        self.l.machine_sound(self.m, on)
+
     def samples(self):
+        """The sound of the last frame, at SAMPLE_RATE.  Empty unless sound() was called before it."""
         n = ctypes.c_int()
         p = self.l.machine_samples(self.m, ctypes.byref(n))
         return np.ctypeslib.as_array(p, (n.value,)).copy() if n.value else np.zeros(0, np.float32)

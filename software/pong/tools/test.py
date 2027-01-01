@@ -13,7 +13,7 @@ from play import *
 
 ROM = "rom" in sys.argv
 TOUR, CPU, HUMAN, SOLO = range(4)
-OPEN, BRICKS, PILLARS, VORTEX, GATES, RANDOM = range(6)
+OPEN, BRICKS, PILLARS, VORTEX, GATES, PORTALS, BUMPERS, RANDOM = range(8)
 SERVE, PLAY, POINT, OVER = range(4)
 
 
@@ -125,6 +125,45 @@ def rules():
     g = Game(5, SOLO); g.serve(); g.paddle(0, 100); g.setb(200, 112, 1); g.run(50); expect("solo: the wall sends it back", g.ball()[2] < 0)
     g.setp(0, "SCORE", 1); g.m.poke("hits", 0x23); g.m.poke("hits", 1, 1); g.paddle(0, 30); g.setb(30, 200, -2); g.run(100)
     expect("solo: record", (g.m.b("state"), g.m.w("record_hits")), (OVER, 0x123))
+    # Portals: in at one, out of the other one, with the same speed and in both directions
+    g = Game(6, HUMAN, court=PORTALS); g.serve(); g.playing = 1
+    for x, y, vx, to in ((70, 64, 1, (160, 176)), (190, 190, -1, (88, 78)), (130, 64, -1, (136, 176))):
+        g.setb(x, y, vx); n = 0
+        while g.ball()[1] == y and n < 60: g.run(); n += 1
+        b = g.ball(); expect("portal from column %d" % x, (abs(b[0] - to[0]) < 3, b[1], b[2], b[3]), (True, to[1], vx, 0))
+    g.setb(70, 110, 1); g.run(40); expect("nothing between the portals", g.ball()[1], 110)
+    expect("picture (%d checks)" % g.checks, (g.bad, g.glitches, g.m.stat(4)), (0, 0, 0))
+    # Bumpers: bounce, kick and light
+    g = Game(7, HUMAN, court=BUMPERS); g.serve(); g.playing = 1; fast = g.word("speed") * 1.25
+    g.setb(140, 88, -1); dark = g.m.shadow()[84:116, 80:112].sum(); g.run(20); b = g.ball()
+    expect("bumper sends the ball back faster", (abs(b[2] - fast) < .02, b[3] < 0), (True, True))
+    g.setb(60, 104, 1); g.run(14); expect("and down from its lower half", (g.ball()[2] < 0, g.ball()[3] > 0), (True, True))
+    lit = g.m.shadow()[84:116, 80:112].sum(); g.setb(200, 200, 0); g.run(30)
+    expect("it is lit, and dark again", (lit > dark + 80, g.m.shadow()[84:116, 80:112].sum()), (True, dark))
+    g.setb(124, 100, 0, -1); g.run(20); expect("bumper from below", g.ball()[3] > 0)
+    expect("picture (%d checks)" % g.checks, (g.bad, g.glitches, g.m.stat(4)), (0, 0, 0))
+    # Opponents
+    def meet(n):
+        g = Game(20 + n, TOUR); g.run(20); g.m.poke("tour_round", n); g.tap(A); g.serve(); g.playing = 1; return g
+    def hits(g, k, y=112):
+        out = []
+        for _ in range(k):
+            g.setp(1, "INPUT", 0); g.setp(1, "CPU", 0); g.paddle(1, 128 - g.p(1, "HEIGHT") // 2); g.setb(200, 124, 1.5); n = 0
+            while g.ball()[2] > 0 and n < 60: g.run(); n += 1
+            out.append(g.ball()[2:] + (g.m.b(g.m.sym["balls"] + g.m.sym["B_SPIN"]), g.m.b(g.m.sym["balls"] + g.m.sym["B_FIRE"])))
+        return out
+    h = hits(meet(0), 6); expect("DOT: normal hits", all(abs(v[1]) < .3 and not v[2] and not v[3] for v in h))
+    h = hits(meet(1), 12); expect("LOB: up and down", ({abs(v[1]) > 1.7 for v in h}, len({v[1] > 0 for v in h})), ({True}, 2))
+    h = hits(meet(2), 12); expect("SLICE: every hit spins", {v[2] for v in h}, {7, 249})
+    g = meet(3); expect("ORBIT: strong vortex", g.m.b("pull"), 10); g = Game(9, HUMAN, court=VORTEX); expect("but not for others", g.m.b("pull"), 5)
+    g = meet(4); expect("SENTRY: has a shield", g.p(1, "SHIELD"), 1); g.setp(1, "CPU", 0); g.paddle(1, 40); g.setb(225, 200, 2); g.run(12)
+    expect("it works once", (g.ball()[2] < 0, g.p(1, "SHIELD"), g.scores()), (True, 0, (0, 0)))
+    g.paddle(1, 40); g.setb(225, 200, 2); g.run(20); s = g.scores(); g.serve(); expect("and is back after the point", (s, g.p(1, "SHIELD")), ((1, 0), 1))
+    expect("NEEDLE: short paddle", meet(5).p(1, "HEIGHT"), 20)
+    h = hits(meet(6), 9); expect("TURBO: every third hit is a smash", [v[3] for v in h], [0, 0, 1] * 3)
+    g = meet(7); expect("THE WALL: long paddle, no trick", (g.p(1, "HEIGHT"), g.m.b("trick")), (52, 0))
+    g = Game(9, CPU, 3); expect("no trick outside of the tournament", g.m.b("trick"), 0)
+    for n in range(8): expect("rounds: court of opponent %d" % (n + 1), meet(n).m.b("court"), (0, 1, 2, 3, 4, 5, 6, 1)[n])
     print("ALL OK" if ok else "FAILED")
 
 
@@ -153,4 +192,4 @@ if __name__ == "__main__":
     else:
         lib(); p = (args + ["1"])[1]                        # One process for every level.
         for seed in range(10, 60, 10):
-            for q in [subprocess.Popen([sys.executable, __file__, "play", str(l), str((l + seed // 10) % 5), p, str(seed + l)] + ["rom"] * ROM) for l in range(1, 10)]: q.wait()
+            for q in [subprocess.Popen([sys.executable, __file__, "play", str(l), str((l + seed // 10) % 7), p, str(seed + l)] + ["rom"] * ROM) for l in range(1, 10)]: q.wait()

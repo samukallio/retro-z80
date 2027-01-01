@@ -12,13 +12,15 @@ SFX_BRICK:          equ 4
 SFX_SERVE:          equ 5
 SFX_MENU:           equ 6
 SFX_SMASH:          equ 7
-SFX_ITEM:           equ 8
-SFX_SHIELD:         equ 9
-SFX_LOST:           equ 10
+SFX_PORTAL:         equ 8
+SFX_BUMPER:         equ 9
+SFX_ITEM:           equ 10
+SFX_SHIELD:         equ 11
+SFX_LOST:           equ 12
 
 sfx_table:
-    dw sfx_wall, sfx_swing, sfx_tuned, sfx_brick, sfx_serve, sfx_menu, sfx_smash, sfx_item
-    dw sfx_shield, sfx_lost
+    dw sfx_wall, sfx_swing, sfx_tuned, sfx_brick, sfx_serve, sfx_menu, sfx_smash, sfx_portal
+    dw sfx_bumper, sfx_item, sfx_shield, sfx_lost
 
 ; Parts of an effect: frames, noise mask, timer count, change per frame.  0 = end.
 sfx_wall:
@@ -50,6 +52,22 @@ sfx_smash:
     dw 2000, 1500
     db 9, $07
     dw 1500, 700
+    db 0
+sfx_portal:
+    db 6, 0
+    dw 1000, 450
+    db 7, 0
+    dw 3600, -430
+    db 0
+sfx_bumper:
+    db 2, 0
+    dw 1276, 0
+    db 2, 0
+    dw 851, 0
+    db 2, 0
+    dw 1276, 0
+    db 4, 0
+    dw 851, 0
     db 0
 sfx_item:
     db 3, 0

@@ -15,7 +15,9 @@ COURT_BRICKS:       equ 1
 COURT_PILLARS:      equ 2
 COURT_VORTEX:       equ 3
 COURT_GATES:        equ 4
-COURTS:             equ 5
+COURT_PORTALS:      equ 5
+COURT_BUMPERS:      equ 6
+COURTS:             equ 7
 
 TOP:                equ 28          ; First and last row between the walls, last one + 1.
 BOTTOM:             equ 228
@@ -42,6 +44,25 @@ SPEED_MORE:         equ 9           ; Gained with every hit.
 SPEED_MAX:          equ $0270
 VERTICAL_MAX:       equ 3           ; In whole pixels.
 PULL:               equ 5           ; Of the vortex.
+PULL_MORE:          equ 10          ; Against ORBIT.
+
+; What is special about an opponent in the tournament.
+TRICK_NONE:         equ 0
+TRICK_LOB:          equ 1           ; Hits the ball up or down.
+TRICK_SLICE:        equ 2           ; Every hit spins.
+TRICK_TURBO:        equ 3           ; Every third hit is a smash.
+TRICK_ORBIT:        equ 4           ; The vortex is stronger.
+TRICK_SHIELD:       equ 5           ; Has a new shield for every point.
+LOB_SPEED:          equ $01D0       ; Vertical speed.
+SLICE_SPIN:         equ 7
+
+; Types of obstacles.
+BRICK:              equ 1
+PILLAR:             equ 2
+GATE:               equ 3
+PORTAL:             equ 4
+BUMPER:             equ 5
+LIT_TIME:           equ 10
 
 LIVES:              equ 3
 WALL_START:         equ 240         ; In a solo game.
@@ -71,9 +92,14 @@ bend_ball:
     ld a, (ix + B_Y + 1)
     sub MIDDLE - BALL / 2
     jr z, _spin
-    ld de, PULL
+    ld a, (pull)
+    ld e, a
+    ld d, 0
     jr c, _pull
-    ld de, -PULL
+    cpl                             ; The other way.
+    ld e, a
+    dec d
+    inc de
 _pull:
     call push_ball
 _spin:
@@ -321,6 +347,9 @@ _spin:
     ld (ix + B_VY + 1), 0
     ex de, hl
     call push_ball
+    ld a, (trick)
+    or a
+    call nz, play_trick
     pop hl
     ; Away from the paddle.
     ld a, (iy + P_X)
@@ -387,6 +416,46 @@ _effects:
 _other:
     call plan_reply
     pop iy
+    ret
+
+; The opponent in the tournament has hit the ball IX: change its flight.  A = trick
+play_trick:
+    bit 0, (iy + P_SIDE)
+    ret z
+    dec a
+    jr z, _lob
+    dec a
+    jr z, _slice
+    dec a
+    ret nz
+    ; The paddle blinks before the smash, as with the item.
+    ld hl, trick_count
+    inc (hl)
+    ld a, (hl)
+    cp 2
+    jr z, _power
+    ret c
+    ld (hl), 0
+    ret
+_power:
+    ld (iy + P_POWER), 1
+    ret
+_lob:
+    call random
+    rrca
+    ld hl, LOB_SPEED
+    call c, negate
+    ld (ix + B_VY), l
+    ld (ix + B_VY + 1), h
+    ret
+_slice:
+    call random
+    rrca
+    ld a, SLICE_SPIN
+    jr c, _spin
+    neg
+_spin:
+    ld (ix + B_SPIN), a
     ret
 
 ; In a solo game, there is a wall on the right.
@@ -458,6 +527,9 @@ _next:
     ret
 _touch:
     pop iy
+    ld a, (iy + O_TYPE)
+    cp PORTAL
+    jp z, enter_portal
     ; It came from the side if it was next to it before.
     ld a, (ix + B_BEFORE)
     ld e, (iy + O_LEFT)
@@ -490,6 +562,8 @@ _up:
 _bounced:
     ld (ix + B_FIRE), 0
     ld a, (iy + O_TYPE)
+    cp BUMPER
+    jp z, kick_ball
     dec a
     jr nz, _solid
     ; Bricks break.
@@ -516,7 +590,7 @@ _solid:
     call play_sfx
     ld b, 4
 
-; B sparks fly away from the ball.
+; B sparks fly away from the ball.  Keeps everything except for AF, BC, DE and HL.
 sparks:
     ld a, (ix + B_X + 1)
     add a, BALL / 2
@@ -561,6 +635,147 @@ _spark:
     pop de
     pop iy
     ret
+
+; The ball IX flies into the portal IY, and goes on from the other one with the same speed.
+enter_portal:
+    ld b, 6
+    call sparks
+    ld a, (ix + B_Y + 1)
+    sub (iy + O_TOP)
+    ld c, a
+    ld de, O_SIZE
+    ld a, iyl
+    or a
+    jr z, _other
+    ld de, -O_SIZE
+_other:
+    add iy, de
+    ld a, (iy + O_TOP)
+    add a, c
+    ld (ix + B_Y + 1), a
+    ld a, (iy + O_RIGHT)
+    bit 7, (ix + B_VX + 1)
+    jr z, _side
+    ld a, (iy + O_LEFT)
+_side:
+    ld (ix + B_X + 1), a
+    ld (ix + B_X), 0
+    ld b, 6
+    call sparks
+    ; The computer has to think again.
+    xor a
+    ld (player1 + P_BALL + B_ON), a
+    ld (player2 + P_BALL + B_ON), a
+    ld a, SFX_PORTAL
+    jp play_sfx
+
+; The ball IX has bounced from the bumper IY, which makes it faster, and sends it up or down
+; depending on where it was hit.
+kick_ball:
+    ld a, (iy + O_TOP)
+    add a, (BALL + 24) / 2          ; Row of a ball in the middle.
+    ld e, a
+    ld a, (ix + B_Y + 1)
+    sub e
+    ld l, a
+    rla
+    sbc a, a
+    ld h, a
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ex de, hl
+    call push_ball
+    ld hl, (speed)
+    ld d, h
+    ld e, l
+    srl d
+    rr e
+    srl d
+    rr e
+    add hl, de
+    bit 7, (ix + B_VX + 1)
+    call nz, negate
+    ld (ix + B_VX), l
+    ld (ix + B_VX + 1), h
+    ld b, 8
+    call sparks
+    ld a, SFX_BUMPER
+    call play_sfx
+    ; Light it.
+    ld a, iyl
+    ld c, -1
+_find:
+    inc c
+    sub O_SIZE
+    jr nc, _find
+    ld b, 0
+    ld hl, bumper_timers
+    add hl, bc
+    ld (hl), LIT_TIME
+    ld a, c
+    ld hl, gfx_bumper + 128
+
+; Draw the picture at HL for bumper A.  Keeps IX and IY.
+draw_bumper:
+    push hl
+    add a, a
+    ld hl, bumper_data
+    call add_hl_a
+    ld c, (hl)
+    inc hl
+    ld b, (hl)
+    pop hl
+    ld de, $2004
+    jp draw_picture
+
+; Lit bumpers get dark again.
+update_bumpers:
+    ld hl, bumper_timers
+    ld c, 0
+_bumper:
+    ld a, (hl)
+    or a
+    jr z, _next
+    dec (hl)
+    jr nz, _next
+    push hl
+    push bc
+    ld a, c
+    ld hl, gfx_bumper
+    call draw_bumper
+    pop bc
+    pop hl
+_next:
+    inc hl
+    inc c
+    ld a, c
+    cp BUMPERS
+    jr nz, _bumper
+    ret
+
+; One new picture of a portal in every second frame.
+draw_portals:
+    ld a, (blink)
+    rra
+    ret c
+    rra
+    ld bc, PORTAL_1
+    jr nc, _first
+    ld bc, PORTAL_2
+_first:
+    and 3
+    ld hl, gfx_portal
+    jr z, _found
+    ld de, 80
+_phase:
+    add hl, de
+    dec a
+    jr nz, _phase
+_found:
+    ld de, $2802
+    jp draw_picture
 
 ; The ball got past the paddle IY.
 ball_lost:
@@ -956,7 +1171,15 @@ update_match:
     call update_gates
     ld a, (court)
     cp COURT_VORTEX
+    push af
     call z, draw_vortex
+    pop af
+    cp COURT_PORTALS
+    push af
+    call z, draw_portals
+    pop af
+    cp COURT_BUMPERS
+    call z, update_bumpers
     call update_particles
     ld hl, digits_timer
     ld a, (hl)
@@ -1037,6 +1260,13 @@ new_ball:
     ld a, (court)
     cp COURT_BRICKS
     call z, place_bricks
+    ld a, (trick)
+    cp TRICK_SHIELD
+    jr nz, _no_shield
+    ld iy, player2
+    ld (iy + P_SHIELD), 1
+    call draw_shield
+_no_shield:
     ld a, STATE_SERVE
     ld (state), a
     ld a, 50
@@ -1670,12 +1900,20 @@ _no_net:
     ld (obstacle_count), a
     ld a, (court)
     dec a
-    jr z, place_bricks
+    jp z, place_bricks
     dec a
-    jr z, place_pillars
+    jp z, place_pillars
     dec a
+    ret z
     dec a
-    ret nz
+    jr z, place_gates
+    dec a
+    jp z, place_portals
+    dec a
+    jp z, place_bumpers
+    ret
+
+place_gates:
     ; Gates, which are drawn as sprites.
     ld hl, gate_data
     ld de, OBSTACLES
@@ -1685,6 +1923,57 @@ _no_net:
     ld (obstacle_count), a
     ld hl, 1
     ld (gate_down), hl
+    ret
+
+; They are drawn later, see draw_portals.
+place_portals:
+    ld ix, OBSTACLES
+    ld bc, PORTAL_1
+    call _portal
+    ld bc, PORTAL_2
+_portal:
+    ld a, PORTAL
+    ld de, $1028
+    jp add_obstacle
+
+place_bumpers:
+    ld ix, OBSTACLES
+    ld hl, bumper_data
+    xor a
+_bumper:
+    push af
+    push hl
+    ld e, a
+    ld hl, bumper_timers
+    call add_hl_a
+    ld (hl), 0
+    ld a, e
+    ld hl, gfx_bumper
+    call draw_bumper
+    pop hl
+    ld c, (hl)
+    inc hl
+    ld b, (hl)
+    inc hl
+    push hl
+    ; 4 pixels around it do not count.
+    ld a, b
+    add a, 4
+    ld b, a
+    ld a, BUMPER
+    ld de, $1818
+    call add_obstacle
+    ld a, (ix - O_SIZE + O_LEFT)
+    add a, 4
+    ld (ix - O_SIZE + O_LEFT), a
+    ld a, (ix - O_SIZE + O_RIGHT)
+    add a, 4
+    ld (ix - O_SIZE + O_RIGHT), a
+    pop hl
+    pop af
+    inc a
+    cp BUMPERS
+    jr nz, _bumper
     ret
 
 place_bricks:
@@ -1777,6 +2066,13 @@ add_obstacle:
 gate_data:
     db 3, 104 - BALL, 104 + PADDLE_WIDTH, 60 - BALL, 60 + 36
     db 3, 146 - BALL, 146 + PADDLE_WIDTH, 160 - BALL, 160 + 36
+
+; Row and byte column.  Both players have the same view of them.
+PORTAL_1:           equ 256 * 52 + 12
+PORTAL_2:           equ 256 * 164 + 18
+
+bumper_data:                        ; Byte column, row.
+    db 14, 48, 14, 176, 10, 84, 18, 140
 
 pillar_data:                        ; Byte column, row.
     db 12, 100, 18, 66, 12, 176, 18, 142

@@ -14,7 +14,10 @@ def new(seed=1, rom=False):
     else:
         # The ROM jumps to a piece of code that replaces it with the RAM.
         stub = os.path.join(root, "build", "stub.bin")
-        if not os.path.exists(stub): open(stub, "wb").write(bytes([0xC3, 0, 0x7F]).ljust(0x66, b"\0") + b"\xED\x45")
+        upper = open(os.path.join(root, "build", "upper.bin"), "rb").read()
+        image = (bytes([0xC3, 0, 0x7F]).ljust(0x66, b"\0") + b"\xED\x45").ljust(0x4000, b"\0") + upper.ljust(0x4000, b"\xFF")
+        if not os.path.exists(stub) or open(stub, "rb").read() != image:
+            open(stub + str(os.getpid()), "wb").write(image); os.replace(stub + str(os.getpid()), stub)
         m = Machine(stub, SYM, seed)
         game = np.fromfile(os.path.join(root, "build", "game.bin"), np.uint8)[:m.sym["code_end"]]
         m.ram[:len(game)] = game

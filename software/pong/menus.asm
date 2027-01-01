@@ -41,7 +41,7 @@ menu_options:
     dw 0
     db 1
     dw 0
-    db 6
+    db COURTS + 1
     dw court_names
     db 2
     dw switch_names
@@ -54,7 +54,8 @@ level_names:
     db "LEVEL 1", 0, "LEVEL 2", 0, "LEVEL 3", 0, "LEVEL 4", 0, "LEVEL 5", 0
     db "LEVEL 6", 0, "LEVEL 7", 0, "LEVEL 8", 0, "LEVEL 9", 0
 court_names:
-    db "OPEN   ", 0, "BRICKS ", 0, "PILLARS", 0, "VORTEX ", 0, "GATES  ", 0, "RANDOM ", 0
+    db "OPEN   ", 0, "BRICKS ", 0, "PILLARS", 0, "VORTEX ", 0, "GATES  ", 0
+    db "PORTALS", 0, "BUMPERS", 0, "RANDOM ", 0
 switch_names:
     db "ON     ", 0, "OFF    ", 0
 point_names:
@@ -451,16 +452,16 @@ _lost:
     jr nz, _round
     jp title
 
-; Opponents: court, level, height of the paddle.
+; Opponents: court, level, height of the paddle, trick.
 opponents:
-    db COURT_OPEN, 1, 32
-    db COURT_BRICKS, 2, 32
-    db COURT_PILLARS, 3, 32
-    db COURT_VORTEX, 5, 32
-    db COURT_GATES, 6, 32
-    db COURT_OPEN, 9, 20
-    db COURT_BRICKS, 8, 32
-    db COURT_VORTEX, 8, 52
+    db COURT_OPEN, 1, 32, TRICK_NONE
+    db COURT_BRICKS, 2, 32, TRICK_LOB
+    db COURT_PILLARS, 3, 32, TRICK_SLICE
+    db COURT_VORTEX, 4, 32, TRICK_ORBIT
+    db COURT_GATES, 4, 32, TRICK_SHIELD
+    db COURT_PORTALS, 8, 20, TRICK_NONE
+    db COURT_BUMPERS, 7, 32, TRICK_TURBO
+    db COURT_BRICKS, 8, 52, TRICK_NONE
 opponent_names:
     db "DOT", 0
     db "LOB", 0
@@ -474,24 +475,31 @@ opponent_names:
 ; HL = entry of the current opponent.
 find_opponent:
     ld a, (tour_round)
-    ld l, a
     add a, a
-    add a, l
+    add a, a
     ld hl, opponents
     jp add_hl_a
+
+; HL = portrait of the current opponent, before he is beaten.  The other one is 512 bytes later.
+find_portrait:
+    ld a, (tour_round)
+    add a, a
+    add a, a
+    ld hl, gfx_portraits
+    add a, h
+    ld h, a
+    ret
 
 text_tournament:
     db "TOURNAMENT", 0
 text_tries:
     db "TRIES LEFT: ", 0
-text_beaten:
-    db "BEATEN", 0
 
-; The list of all opponents.  Carry is set after B was pressed.
+; The opponents, with a portrait of the next one.  Carry is set after B was pressed.
 show_rounds:
     call stop_music
     call clear_screen
-    ld b, 24
+    ld b, 16
     ld de, text_tournament
     call print_centred
     xor a
@@ -499,12 +507,12 @@ _opponent:
     push af
     ld c, a
     add a, a
+    ld b, a
     add a, a
     add a, a
     add a, a
-    add a, c
-    add a, c                        ; * 18
-    add a, 56
+    sub b                           ; * 14
+    add a, 42
     ld b, a
     ld a, (tour_round)
     cp c
@@ -514,46 +522,57 @@ _opponent:
 _colour:
     ld (text_xor), a
     or a
-    jr z, _names
+    jr z, _name
     push bc
     ld a, b
-    sub 3
+    sub 2
     ld b, a
-    ld c, 5
-    ld de, $0E16
+    ld c, 2
+    ld de, $0C0D
     ld a, $FF
     call fill_area
     pop bc
-_names:
+_name:
     ld a, c
-    ld c, 6
+    push af
+    ld c, 5
     ld de, opponent_names
     call print_choice
     pop af
-    push af
+    ; A cross for those who are beaten.
     ld hl, tour_round
     cp (hl)
-    ld de, text_beaten
-    ld c, 19
-    jr c, _beaten
-    ld c, a
-    add a, a
-    add a, c
-    ld hl, opponents
-    call add_hl_a
-    ld a, (hl)
-    ld c, 19
-    ld de, court_names
-    call find_text
-_beaten:
-    call print
+    jr nc, _next
+    ld c, 3
+    ld a, 'X'
+    call print_char
+_next:
     pop af
     inc a
     cp ROUNDS
     jr nz, _opponent
     xor a
     ld (text_xor), a
-    ld bc, 216 * 256 + 9
+    call find_portrait
+    ld bc, 42 * 256 + 19
+    ld de, $4008
+    call draw_picture
+    call find_opponent
+    ld a, (hl)
+    ld bc, 116 * 256 + 17
+    ld de, text_court
+    push af
+    call print
+    pop af
+    ld de, court_names
+    call print_choice
+    ld b, 168
+    ld de, opponent_words
+    call _words
+    ld b, 184
+    ld de, opponent_tricks
+    call _words
+    ld bc, 212 * 256 + 9
     ld de, text_tries
     call print
     ld a, (tour_tries)
@@ -571,7 +590,13 @@ _wait:
     call play_sfx
     or a
     ret
+_words:
+    ld a, (tour_round)
+    call find_text
+    jp print_centred
 
+text_court:
+    db "COURT ", 0
 text_champion:
     db "YOU ARE THE CHAMPION!", 0
 
@@ -656,6 +681,29 @@ name_right:
     ld de, opponent_names
     jp find_text
 
+; HL = music for this match.
+find_song:
+    ld a, (mode)
+    or a
+    jr nz, _court
+    ld a, (tour_round)
+    cp ROUNDS - 1
+    ld hl, song_final
+    ret z
+_court:
+    ld a, (court)
+    add a, a
+    ld hl, match_songs
+    call add_hl_a
+    ld a, (hl)
+    inc hl
+    ld h, (hl)
+    ld l, a
+    ret
+
+match_songs:                        ; For every court.
+    dw song_match, song_match, song_march, song_space, song_march, song_space, song_rush
+
 ; Play a whole match.  Carry is set if it was left early, or winner is 0 or 1.
 play_match:
     ; Players
@@ -719,6 +767,24 @@ _no_tour:
     ld (item), a
     ld (digits_timer), a
     ld (shake), a
+    ld (trick), a
+    ld (trick_count), a
+    ld a, PULL
+    ld (pull), a
+    ld a, (mode)
+    or a
+    jr nz, _no_trick
+    call find_opponent
+    inc hl
+    inc hl
+    inc hl
+    ld a, (hl)
+    ld (trick), a
+    cp TRICK_ORBIT
+    jr nz, _no_trick
+    ld a, PULL_MORE
+    ld (pull), a
+_no_trick:
     call next_item
     call random
     and 1
@@ -762,7 +828,7 @@ _align:
     ld b, HUD_ROW
     call print
 _start:
-    ld hl, song_match
+    call find_song
     call start_music
     call new_ball
 _frame:
@@ -815,6 +881,9 @@ _forget:
     ld a, (demo)
     or a
     ret nz
+    ld a, (mode)
+    or a
+    jp z, show_result
     ld bc, 96 * 256 + 5
     ld de, $4016
     ld a, $FF
@@ -825,7 +894,7 @@ _forget:
     call fill_area
     ld a, (mode)
     cp MODE_SOLO
-    jr z, _solo
+    jp z, solo_result
     ld b, 108
     ld a, (winner)
     or a
@@ -855,20 +924,21 @@ _centre:
     ld hl, longest
     call print_number
     ; It is only sad if a human loses against the computer.
+sad_or_good:
     ld a, (winner)
     ld b, a
     ld a, (mode)
     cp MODE_HUMAN
-    jr z, _good
+    jr z, good_end
     ld a, b
     or a
-    jr z, _good
-_bad:
+    jr z, good_end
+sad_end:
     ld hl, song_lost
     call start_music
     xor a
     jr celebrate
-_solo:
+solo_result:
     ld b, 108
     ld de, text_over
     call print_centred
@@ -884,11 +954,11 @@ _solo:
     ld hl, (record_hits)
     or a
     sbc hl, de
-    jr z, _bad
+    jr z, sad_end
     ld b, 132
     ld de, text_record
     call print_centred
-_good:
+good_end:
     ld hl, song_won
     call start_music
     ld a, 1
@@ -936,6 +1006,50 @@ _ready:
     jr z, _frame
     ret
 
+; The end of a match in the tournament, with the opponent.
+show_result:
+    ld bc, 88 * 256 + 2
+    ld de, $501C
+    ld a, $FF
+    call fill_area
+    ld bc, 90 * 256 + 3
+    ld de, $4C1A
+    xor a
+    call fill_area
+    call find_portrait
+    ld a, (winner)
+    or a
+    jr nz, _portrait
+    inc h
+    inc h
+_portrait:
+    ld bc, 96 * 256 + 4
+    ld de, $4008
+    call draw_picture
+    ld bc, 106 * 256 + 14
+    ld a, (winner)
+    or a
+    ld de, text_you_win
+    jr z, _name
+    call name_right
+    call print
+    ld de, text_wins
+_name:
+    call print
+    ld bc, 130 * 256 + 14
+    ld de, text_longest_1
+    call print
+    ld bc, 142 * 256 + 14
+    ld de, text_rally
+    call print
+    ld hl, longest
+    call print_number
+    jp sad_or_good
+
+text_you_win:
+    db "YOU WIN!", 0
+text_longest_1:
+    db "LONGEST", 0
 text_wins:
     db " WINS", 0
 text_longest:

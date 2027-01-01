@@ -1,4 +1,4 @@
-"""Build pong.bin, an 8K ROM image for the EEPROM and the emulator.
+"""Build pong.bin, a 32K ROM image for the EEPROM and the emulator.
 
   python tools/build.py [quick]
 
@@ -11,4 +11,4 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
 from rom import build
 
-build(root, "pong", limit=0x33C0, quick="quick" in sys.argv)       # CODE_LIMIT in pong.asm
+build(root, "pong", limit=0x33C0, quick="quick" in sys.argv, upper="upper.asm")       # CODE_LIMIT in pong.asm

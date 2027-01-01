@@ -33,3 +33,36 @@ chords C4:6 G3 C4:10
 @song lost 6 once
 lead E5:4 D#5 D5 C#5:10
 bass A2:4 G#2 G2 F#2:10
+
+; The other matches, in the same way.  Pillars and gates: a march.
+@song march 8
+lead D5:4 F5:2 E5 D5:4 A4 | A#4:4 D5:2 C5 A#4:8 | C5:4 E5:2 D5 C5:4 G4 | A4:4 C#5 E5:8
+lead F5:4 A5:2 G5 F5:4 D5 | G5:4 F5:2 D5 A#4:8 | A4:4 C#5 E5 G5 | F5:4 E5 D5:8
+bass D2:3 D2:1 D3:2 D2 A2:4 D3 | A#2:3 A#2:1 F3:2 A#2 D3:4 F3 | C3:3 C3:1 G2:2 C3 E3:4 G2 | A2:3 A2:1 E3:2 A2 C#3:4 E3
+bass D2:3 D2:1 D3:2 D2 A2:4 D3 | G2:3 G2:1 D3:2 G2 A#2:4 D3 | A2:3 A2:1 E3:2 A2 C#3:4 G3 | D2:3 D2:1 A2:2 A2 D3:4 A2
+chords .:4 D4m . D4m | . A#3 . A#3 | . C4 . C4 | . A3 . A37 | . D4m . D4m | . G3m . G3m | . A3 . A37 | . D4m . D4m
+
+; The vortex and the portals: slow, and far away.
+@song space 8
+lead E5:12 G5:4 | F#5:8 D5 | C5:12 E5:4 | B4:16 | A4:8 C5 | E5 D5 | B4:12 D#5:4 | E5:16
+bass E2:2 B2 E3 B2 G3 B2 E3 B2 | D2 A2 D3 A2 F#3 A2 D3 A2 | C3 G2 E3 G2 C3 G2 E3 G2 | G2 D3 G3 D3 B2 D3 G3 D3
+bass A2 E3 A3 E3 C3 E3 A3 E3 | D2 A2 D3 A2 F#3 A2 D3 A2 | B2 F#3 B3 F#3 D#3 F#3 B3 F#3 | E2 B2 E3 B2 G3 B2 E3 B2
+chords E4m:12 .:4 | D4:12 .:4 | C4:12 .:4 | G3:12 .:4 | A3m:12 .:4 | D4:12 .:4 | B37:12 .:4 | E4m:12 .:4
+
+; The bumpers: fast and cheerful.
+@song rush 5
+lead C5:2 E5 G5 E5 C6:4 G5 | A5:2 G5 F5 E5 D5:8 | B4:2 D5 G5 D5 B5:4 G5 | E5:2 F5 E5 D5 C5:8
+lead A5:2 C6 A5 F5 C5:4 F5 | G5:2 E5 C5 E5 G5:8 | F5:2 E5 D5 C5 B4:4 D5 | C5:2 G4 C5 E5 C5:4 .
+bass C3:2 G3 E3 G3 C3 G3 E3 G3 | F2 C3 A2 C3 D3 A2 F3 A2 | G2 D3 B2 D3 G2 D3 B2 D3 | C3 G2 E3 G2 C3 G2 E3 G2
+bass F2 C3 A2 C3 F2 C3 A2 C3 | C3 G2 E3 G2 C3 G2 E3 G2 | D3 A2 F3 A2 G2 D3 B2 D3 | C3 G2 E3 G2 C3 G2 B2 G2
+chords .:2 C4 . C4 . C4 C4 . | . F3 . F3 . D4m D4m . | . G3 . G3 . G37 G37 . | . C4 . C4 . C4 C4 .
+chords . F3 . F3 . F3 F3 . | . C4 . C4 . C4 C4 . | . D4m . D4m . G37 G37 . | . C4 . C4 . C4 G37 .
+
+; The last opponent.
+@song final 6
+lead E5:6 D#5:2 E5:4 B4 | G5:6 F#5:2 E5:8 | C5:6 B4:2 C5:4 E5 | D#5:12 F#5:4
+lead G5:6 F#5:2 G5:4 E5 | A5:6 G5:2 F#5:8 | G5:4 E5 C5 A4 | B4:8 D#5
+bass E2:2 E2 E3 E2 E2 G2 A#2 A2 | E2 E2 E3 E2 E2 G2 A2 B2 | C3 C3 G2 C3 C3 E3 D3 C3 | B2 B2 F#2 B2 B2 D#3 F#3 B2
+bass E2 E2 E3 E2 E2 G2 A#2 A2 | D2 D2 A2 D2 D3 D2 A2 D2 | C3 C3 G2 C3 A2 A2 E3 A2 | B2 B2 F#2 B2 B2 A2 G2 F#2
+chords .:4 E4m .:2 E4m:4 .:2 | .:4 E4m .:2 E4m:4 .:2 | .:4 C4 .:2 C4:4 .:2 | .:4 B3 .:2 B37:4 .:2
+chords .:4 E4m .:2 E4m:4 .:2 | .:4 D4 .:2 D4:4 .:2 | .:4 C4 .:2 A3m:4 .:2 | .:4 B3 .:2 B37:4 .:2

@@ -9,7 +9,8 @@ import numpy as np
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.append(os.path.join(root, "..", "library", "tools"))
 from convert import db, glyphs, parse, tracks, used_characters
-sources = ("pong.asm", "game.asm", "cpu.asm", "menus.asm")
+from portraits import portraits
+sources = ("pong.asm", "game.asm", "cpu.asm", "menus.asm", "upper.asm")
 
 
 def pack(a):
@@ -85,6 +86,22 @@ def vortex():
     return phases
 
 
+def portal():
+    """An oval with waves that run into it, 16 x 40 pixels, in 4 phases."""
+    y, x = np.mgrid[:40, :16]
+    d = np.hypot((x - 7.5) / 8, (y - 19.5) / 20)
+    return [(d < 1) & (d > .84) | (d <= .74) & (((d * 2.6 + p / 4) % 1) < .45) & ((x + y) % 2 == 0) for p in range(4)]
+
+
+def bumper():
+    """A round bumper of 28 pixels, dark and lit."""
+    y, x = np.mgrid[:32, :32]
+    d = np.hypot(x - 15.5, y - 15.5)
+    light = np.clip(.75 - (x + y - 31) / 40, .15, 1)
+    dark = (d < 14) & (d > 11.5) | (d < 9) & dither(light, x, y) | (d < 9) & (d > 7.8)
+    return [dark, (d < 14) & ~((d < 9) & (d > 7))]
+
+
 def cup():
     y, x = np.mgrid[:64, :64]
     u = x + .5 - 32
@@ -135,6 +152,9 @@ def main():
     add("gfx_logo", pack(title))
     out += ["LOGO_ROWS: equ %d" % title.shape[0], "LOGO_WIDTH: equ %d" % (title.shape[1] // 8)]
     add("gfx_cup", pack(trophy))
+    add("gfx_portal", sum((pack(p) for p in portal()), []))
+    add("gfx_bumper", sum((pack(p) for p in bumper()), []))
+    add("gfx_portraits", sum((pack(p) for p in portraits()), []))
     add("font_data", font())
     out += ["\n; Songs."] + tracks(os.path.join(root, "music.txt"))
     open(os.path.join(root, "data.asm"), "w", newline="\n").write("\n".join(out) + "\n")

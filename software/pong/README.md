@@ -2,12 +2,13 @@
 
 ![Gameplay](pong.gif)
 
-Pong for the Retro-Z80, for one or two players, with spin, smashes, items, five courts and a tournament.
+Pong for the Retro-Z80, for one or two players, with spin, smashes, items, seven courts and a tournament.
 It is a new program, independent of the first Pong in the [archive](../archive/).
 
 ## Playing
 
-`pong.bin` is a finished 8K ROM image for the EEPROM. The emulator takes it as an argument:
+`pong.bin` is a finished ROM image. The game needs a 32K ROM, which means a Rev B board, or a Rev A board
+modified for it. The emulator takes the image as an argument:
 
 ```
 emulator.exe pong.bin
@@ -22,7 +23,7 @@ emulator.exe pong.bin
 In the menu, up and down select a line, left and right change its option, and A or Start begins. After
 20 seconds without a button, the computer shows how to play.
 
-* **Tournament**: eight opponents, each on their own court. You have three tries in total.
+* **Tournament**: eight opponents with their own characters, courts and tricks. You have three tries in total.
 * **VS computer**: nine levels.
 * **VS player 2**: with the second controller.
 * **Solo**: keep the ball in play against a wall, which comes closer after every 8 hits of a rally. You
@@ -49,6 +50,19 @@ They belong to the last player who hit the ball.
 | Shield | Stops one ball behind your paddle |
 | Lightning | Your next hit is a smash |
 
+### Opponents
+
+| Opponent | Court | |
+| --- | --- | --- |
+| Dot | Open | Plays fair and slow |
+| Lob | Bricks | Hits the ball up and down |
+| Slice | Pillars | Every hit spins |
+| Orbit | Vortex | The vortex is twice as strong |
+| Sentry | Gates | Has a new shield for every point |
+| Needle | Portals | Small, but very fast |
+| Turbo | Bumpers | Every third hit is a smash. The paddle blinks before it |
+| The Wall | Bricks | Much larger than you, with music of its own |
+
 ### Courts
 
 | Court | |
@@ -58,6 +72,8 @@ They belong to the last player who hit the ball.
 | Pillars | Four solid blocks |
 | Vortex | Pulls the ball towards the middle |
 | Gates | Two more paddles that move up and down |
+| Portals | A ball that flies into one comes out of the other |
+| Bumpers | Four round bumpers make the ball faster, and send it up or down |
 
 ## Building
 
@@ -66,9 +82,9 @@ python tools/build.py
 ```
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
-The game is larger than the ROM, so the build script compresses it, and `loader.asm` unpacks it into
-the RAM. The compressor, the loader and the sound engine are in the [library](../library/). Only a few
-bytes of the ROM are free.
+The build script compresses the code, and `loader.asm` unpacks it into the RAM. Graphics, songs and the font
+stay in the upper 16K of the ROM, where the game can always read them. The compressor, the loader and the
+sound engine are in the [library](../library/).
 
 | File | Contents |
 | --- | --- |
@@ -79,6 +95,8 @@ bytes of the ROM are free.
 | `sound.asm` | Sound effects, and how the music follows the rally |
 | `gfx.txt`, `music.txt` | Sprites and songs as text |
 | `tools/gfx.py` | Draws the logo, the cup and the vortex, and writes `data.asm` |
+| `tools/portraits.py` | Draws the opponents. With a file name, it saves a picture of all of them |
+| `upper.asm` | The upper half of the ROM: `data.asm`, and what the opponents say |
 | `loader.asm` | Unpacks the game after a reset |
 
 ## How it works
@@ -94,7 +112,7 @@ controllers, so that there is no delay. After a frame that was too slow, which c
 balls, it works ahead for two seconds instead, and hardly any more frames are lost.
 
 The ball moves in two steps per frame, so that it cannot jump over anything. The computer lets a copy of
-the ball fly ahead with the same code, including spin and the vortex, 9 frames of the flight at a time. It then
+the ball fly ahead with the same code, including spin and the vortex but not the obstacles, 9 frames of the flight at a time. It then
 presses the same buttons as a human. Weaker levels have a slower paddle, react later and aim worse.
 
 ## Testing

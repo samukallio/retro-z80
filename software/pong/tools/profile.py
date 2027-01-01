@@ -1,6 +1,6 @@
 """Show how much time every subroutine takes in a match between two computers.
 
-  python tools/profile.py [court 0-4] [frames]
+  python tools/profile.py [court 0-6] [frames]
 """
 import bisect, collections, re, sys
 from play import *

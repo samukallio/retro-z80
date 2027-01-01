@@ -114,6 +114,8 @@ D_VY:               equ 6
 D_SIZE:             equ 7
 PARTICLE_COUNT:     equ 32
 
+BUMPERS:            equ 4
+
 ; --- Variables ---------------------------------------------------------------
 
 org VARS
@@ -172,6 +174,10 @@ gate_down:          ds 2            ; Directions of the gates.
 vortex_phase:       ds 1
 tour_round:         ds 1
 tour_tries:         ds 1
+trick:              ds 1            ; Of the opponent, see TRICK_*.
+trick_count:        ds 1
+pull:               ds 1            ; Of the vortex.
+bumper_timers:      ds BUMPERS      ; Frames until a bumper is dark again.
 
 ; Sound.
 voices:             ds 3 * 10
@@ -1364,7 +1370,7 @@ include "game.asm"
 include "cpu.asm"
 include "menus.asm"
 include "sound.asm"
-include "data.asm"
+include "build/upper.sym"
 
 code_end:
 

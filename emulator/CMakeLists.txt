@@ -10,7 +10,7 @@ add_subdirectory(sdl2)
 set(Z80EX_STATIC_ONLY true)
 add_subdirectory(z80ex)
 
-add_executable(emulator emulator.cpp)
+add_executable(emulator emulator.cpp machine.cpp)
 
 set_target_properties(
 	emulator PROPERTIES

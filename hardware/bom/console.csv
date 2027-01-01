@@ -50,8 +50,7 @@ Electronic,Main board,3,pcs,"IC socket DIP-24 narrow, turned pin",Mill-Max,110-4
 Electronic,Main board,1,pcs,"IC socket DIP-20, turned pin",Mill-Max,110-47-320-41-001000,U7 socket,
 Electronic,Main board,2,pcs,"IC socket DIP-16, turned pin",Mill-Max,110-47-316-41-001000,"U12, U13 sockets",
 Electronic,Main board,1,pcs,"9 V 2.5 A DC adapter, 5.5 x 2.1 mm plug, center positive",Triad Magnetics,WSX090-2500,Power supply,Not the -R (center negative) or -13 (2.5 mm plug) version.
-Electronic,Cartridge deck,1,pcs,"Capacitor 100 nF 50 V X7R, axial, body up to 3.8 x 2.6 mm, 7.62 mm pitch",Vishay,A104K15X7RF5UAA,C1,
-Electronic,Cartridge deck,1,pcs,"Electrolytic capacitor 10 uF, 5 mm diameter, 2 mm pitch, up to 5.5 mm wide and 7 mm tall",Nichicon,USR1H100MDD,C2,The can is 7 mm nominal and the limit is 7 mm: measure one before soldering.
+Electronic,Cartridge deck,1,pcs,"Electrolytic capacitor 10 uF, 5 mm diameter, 2 mm pitch, up to 5.5 mm wide and 7 mm tall",Nichicon,USR1H100MDD,C1,The can is 7 mm nominal and the limit is 7 mm: measure one before soldering.
 Electronic,Cartridge deck,1,pcs,"Film capacitor 22 nF, 5 mm pitch, 7.2 x 2.5 mm, up to about 7 mm tall",TDK,B32529C1223J,C3,Check the height.
 Electronic,Cartridge deck,1,pcs,"P-channel MOSFET, logic level, TO-220F",Alpha & Omega,AOTF409,Q1,
 Electronic,Cartridge deck,5,pcs,"Resistor 10k, axial, 6.3 x 2.5 mm body, 10.16 mm pitch",Yageo,MFR-25FBF52-10K,"R1, R2, R3, R4, R5",
@@ -62,7 +61,7 @@ Electronic,Cartridge deck,1,pcs,"Card edge slot, 2 x 18 contacts, 2.54 mm",EDAC,
 Electronic,Cartridge deck,1,pcs,"Reset button, 6 mm, 7 mm tall",Schurter,1301.9303,SW2,
 Electronic,Cartridge deck,2,pcs,2-pin housing for a KK 254 header,Molex,22-01-3027,"J4, J5 (plugs)",For the cables to J6 and J7 on the main board.
 Electronic,Cartridge deck,4,pcs,Crimp terminal for the KK 254 housing,Molex,08-50-0114,"J4, J5 (contacts)",For 22 to 30 AWG wire.
-Electronic,Cartridge deck,0.6,m,"Stranded wire, flexible, up to 2.1 mm outer diameter",,,"J4, J5 (wire)","4 pieces of about 140 mm: one pair to J6, carrying the 9 V supply, and one pair to J7. The J6 pair must not be swapped, so use two colors. Must fit the 22 to 30 AWG terminals."
+Electronic,Cartridge deck,0.7,m,"Stranded wire, flexible, up to 2.1 mm outer diameter",,,"J4, J5 (wire)","J4: 2 pieces of about 140 mm to J6, carrying the 9 V supply. J5: 2 pieces of about 160 mm to J7. The J6 pair must not be swapped, so use two colors. Must fit the 22 to 30 AWG terminals."
 Mechanical,Case,4,pcs,"Heat-set insert M3, brass, about 5.7 mm long, for a 4.0 mm hole",Bossard,B3/BN1052,"Lid, all four posts","5.8 mm long, 4.6 mm outside. The datasheet gives a 3.9 mm hole for ABS and 4.0 mm for PVC, for ultrasonic installation, and does not list PETG: test one in a printed 4.0 mm hole first."
 Mechanical,Case,1,pcs,"Screw M3 x 12, socket head (ISO 4762)",,M3X12/D912-A4,Front left,"From below: tray, console PCB, lid."
 Mechanical,Case,3,pcs,"Screw M3 x 25, socket head (ISO 4762)",,M3X25/D912-A4,Other three corners,"From below: tray, console PCB, spacer, cartridge deck, lid."

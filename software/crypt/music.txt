@@ -1,19 +1,81 @@
-; Songs for CRYPT.  tools/gfx.py turns this into data.asm.
+; Songs for CRYPT.  tools/gfx.py turns this into data.asm, in the format of ../library/sound3.asm.
 ;
-;   @song <name> <frames per step>
-;   lead, bass:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
-;   ':'.  Both voices need the same number of steps.  Bars are only for the reader.
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
 
-; Title, floors 4 to 7, and the last enemy, who is in a hurry.  16 steps per bar, in D minor.
+; Title.  16 steps per bar, in D minor.
 @song title 7
 lead D4:4 F4:2 A4 G#4:6 .:2 | A4:4 F4:2 D4 E4:6 .:2 | D4:4 F4:2 A4 A#4:4 A4:2 G4 | A4:12 .:4
 lead C5:4 A4:2 F4 G4:6 .:2 | A#4:4 G4:2 E4 F4:6 .:2 | G4:4 E4:2 C#4 D4:4 F4:2 E4 | D4:12 .:4
 bass D2:2 . A2 . D2 . G#2 . | D2 . A2 . C2 . G2 . | D2 . A2 . A#1 . F2 . | A1 . E2 . A1 . C#2 .
 bass F2 . C3 . C2 . G2 . | A#1 . F2 . D2 . A2 . | E2 . C#2 . D2 . A#1 . | D2 . A1 . D2 . . .
+chords .:2 D4m . D4m . D4dim . D4dim | . D4m . D4m . C4 . C4 | . D4m . D4m . A#3 . A#3 | . A3 . A3 . A37 . A37
+chords . F4 . F4 . C4 . C4 | . A#3 . A#3 . D4m . D4m | . E4dim . E4dim . D4m . A#3 | . D4m . D4m D4m . . .
 
-; Floors 1 to 3, and 8.  Slow, with much room for the effects.
+; The crypt.  Slow, with much room for the effects.
 @song crypt 9
 lead .:16 | .:8 A4:2 G4 F4 E4 | D4:12 .:4 | .:16
 lead .:16 | .:8 F4:2 E4 D4 C4 | A#3:10 C4:2 D4 . | .:16
 bass D2:4 . A1 . | D2 . F2 E2 | D2 . A1 . | D2 . C2 C#2
 bass A#1 . F2 . | A#1 . D2 C2 | G1 . D2 . | A1 . E2 C#2
+chords .:12 D4m:4 | .:16 | .:12 D4m:4 | .:8 D4m:4 .
+chords .:12 A#3:4 | .:16 | .:12 G3m:4 | .:8 A3:4 A37
+
+; The garden.  12 steps per bar, in A minor.
+@song garden 6
+lead A4:4 C5:2 E5:4 D5:2 | C5:4 B4:2 A4:6 | G4:4 B4:2 D5:4 C5:2 | B4:4 G4:2 E4:6
+lead A4:4 C5:2 E5:4 G5:2 | F5:4 E5:2 D5:6 | C5:4 A4:2 B4:4 G#4:2 | A4:10 .:2
+lead E4:6 .:6 | A4:2 B4 C5 A4:6 | D4:6 .:6 | G4:2 A4 B4 A4:6
+lead F4:4 A4:2 C5:6 | E5:4 D5:2 C5:6 | B4:4 C5:2 D5:4 B4:2 | G#4:6 E4:6
+bass A1:6 E2 | A1 C2 | G1 D2 | E2 B1 | A1 E2 | D2 A1 | C2 E2 | A1 A1
+bass A1 E2 | A1 E2 | G1 D2 | G1 D2 | F1 C2 | A1 E2 | G1 D2 | E2 E1
+chords .:2 A3m A3m . A3m A3m | . A3m A3m . A3m A3m | . G3 G3 . G3 G3 | . E3m E3m . E3m E3m
+chords . A3m A3m . A3m A3m | . D4m D4m . D4m D4m | . A3m A3m . E4 E4 | . A3m A3m . A3m .
+chords . A3m A3m . A3m A3m | . A3m A3m . A3m A3m | . G3 G3 . G3 G3 | . G3 G3 . G3 G3
+chords . F3 F3 . F3 F3 | . A3m A3m . A3m A3m | . G3 G3 . G3 G3 | . E3 E3 . E3 E3
+
+; The depths.  Low and uneasy, in G minor.
+@song depths 8
+lead .:16 | G4:6 F#4:2 G4:8 | .:16 | A#4:6 A4:2 G4:4 F#4:4
+lead G4:8 D#4:8 | D4:6 C#4:2 D4:8 | C4:4 D#4 F#4 A4 | G4:12 .:4
+bass G1:2 . . G1 . . A#1 A1 | G1 . . G1 . . D2 C#2 | G1 . . G1 . . A#1 A1 | G1 . . G1 D2 . D1 .
+bass C2 . . C2 . . D#2 D2 | G1 . . G1 . . A#1 G1 | G#1 . . G#1 . . D2 C2 | G1 . . G1 . . F#1 .
+chords .:10 G3m:2 .:4 | .:10 G3m:2 .:4 | .:10 G3m:2 .:4 | .:10 D3:2 D3 .
+chords .:10 C4m:2 .:4 | .:10 G3m:2 .:4 | .:4 F#3dim:2 . F#3dim . F#3dim . | .:10 G3m:2 .:4
+
+; The first two bosses.  Fast, in E minor.
+@song boss 5
+lead E5:4 D#5:2 E5 G5:4 F#5 | E5:2 D5 B4:4 .:8 | C5:4 B4:2 C5 E5:4 D5 | B4:8 .:8
+lead A4:4 C5 E5 A5 | G5:6 F#5:2 E5:8 | F#5:4 A5 F#5 D#5 | E5:12 .:4
+bass E2:2 E2 E3 E2 E2 D3 E2 B2 | E2 E2 E3 E2 G2 E2 D2 B1 | C2 C2 C3 C2 C2 B2 C2 G2 | B1 B1 B2 B1 D#2 B1 F#2 B1
+bass A1 A1 A2 A1 C2 A1 E2 A1 | E2 E2 E3 E2 E2 D3 E2 B2 | B1 B1 B2 B1 D#2 B1 F#2 A2 | E2 E2 E3 E2 B1 D2 D#2 .
+chords .:4 E4m:2 . . . E4m . | . . E4m . . . E4m . | . . C4 . . . C4 . | . . B3 . B3 . B37 .
+chords . . A3m . . . A3m . | . . E4m . . . E4m . | . . B37 . . . B37 . | . . E4m . E4m E4m . .
+
+; The king.  A march that turns fast, in D minor.
+@song king 5
+lead D5:2 . D5 . F5:4 E5 | C#5:2 . C#5 . E5:4 D5 | A#4:2 . A#4 . D5:4 C5 | A4:2 A#4 A4 G4 A4:8
+lead D5:2 E5 F5 G5 A5:8 | G5:2 F5 E5 D5 C#5:8 | D5:4 A4 F4 G#4 | A4:6 C#5:2 D5:8
+bass D2:2 D2 D3 D2 D2 D2 A2 D2 | A1 A1 A2 A1 A1 A1 E2 A1 | G1 G1 G2 G1 G1 G1 D2 G1 | A1 A1 A2 A1 C#2 C#2 E2 A1
+bass D2 D2 D3 D2 C2 C2 C3 C2 | A#1 A#1 A#2 A#1 A1 A1 A2 A1 | D2 D2 F2 D2 G#1 G#1 D2 G#1 | A1 A1 A2 C#2 D2 D2 D3 .
+chords .:2 D4m . D4m . . D4m . | . A3 . A3 . . A3 . | . G3m . G3m . . G3m . | . A3 . A3 . A37 . A37
+chords . D4m . D4m . C4 . C4 | . A#3 . A#3 . A3 . A3 | . D4m . D4m . G#3dim . G#3dim | . A37 . A37 . D4m D4m .
+
+; The merchant.  Cheerful, in F major.
+@song shop 6
+lead C5:2 . A4 . F4 . A4 . | A#4 . G4 . E4 . C4 . | F4 G4 A4 A#4 C5:4 A4 | G4:4 A#4 A4:6 .:2
+lead D5:2 . A#4 . G4 . A#4 . | C5 . A4 . F4 . D4 . | G4 A4 A#4 G4 E4:4 C4 | F4:4 A4:2 C5 F5:4 .
+bass F2:4 C2 F2 C2 | C2 G1 C2 E2 | F2 C2 A1 C2 | C2 G1 F2 C2 | A#1 F2 G1 D2 | F2 C2 D2 A1 | G1 D2 C2 E2 | F2 C2 F1 .
+chords .:2 F3 . F3 . F3 . F3 | . C4 . C4 . C4 . C47 | . F3 . F3 . F3 . F3 | . C47 . C47 . F3 . F3
+chords . A#3 . A#3 . G3m . G3m | . F3 . F3 . D4m . D4m | . G3m . G3m . C47 . C47 | . F3 . F3 F3 F3 F3 .
+
+@song win 6 once
+lead D4:2 F#4 A4 D5:6 A4:2 B4 | C5:4 E5:2 G5:6 F#5:2 E5 | D5:4 A4:2 F#5:2 D5:8 | D5:12 .:4
+bass D2:4 A1 D2 F#2 | C2 G1 C2 E2 | G1 A1 B1 A1 | D2 D1:8 .:4
+chords .:2 D4 D4 . D4 D4 D4 . | . C4 C4 . C4 C4 C4 . | G3 G3 A3 A3 B3m B3m D4 D4 | D4 D4 D4 D4 D4:4 .
+
+@song death 9 once
+lead A4:4 G#4 G4 F4 | E4:6 C#4:2 D4:8 | .:8
+bass D2:4 D2 A#1 A#1 | A1 A1 D1:8 | .:8
+chords D4m:2 . D4dim . G3m . A#3 . | A3 . A37 . D4m:4 . | .:8

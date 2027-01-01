@@ -8,6 +8,14 @@ FLOOR_LEAST:        equ 72          ; Open squares.
 STAIRS_STEPS:       equ 11          ; The stairs are at least this far away from the start.
 MONSTER_STEPS:      equ 7           ; The monsters as well.
 MONSTERS_MOST:      equ 11
+PORTAL_STEPS:       equ 8           ; Between the two portals.
+GRASS_WALKS:        equ 7           ; How many random walks leave grass behind them in the garden, and
+GRASS_STEPS:        equ 14          ; how long they are.
+WINDOW:             equ 6           ; Monsters appear on this many floors, from their first one on.
+
+; How dangerous the monsters of a floor are together.
+budgets:
+    db 6, 10, 14, 0, 18, 23, 28, 0, 34, 38, 42
 
 make_floor:
     ; Nothing but the hero.
@@ -32,22 +40,43 @@ _things:
     ld bc, $04FF                    ; HARM to STEPS
     ld (hl), 0
     ldir
+    ld hl, HOT                      ; And FIRE
+_fires:
+    ld (hl), 0
+    inc l
+    jr nz, _fires
+    inc h
+    ld a, h
+    cp FIRE / 256 + 1
+    jr nz, _fires
+    xor a
+    ld (burning), a
+    ld (portals), a
+    ld (portals + 1), a
+    ld a, (shop)
+    or a
+    jp nz, make_shop
     ld a, (floor)
-    cp FLOORS
-    jp z, last_floor
+    and 3
+    jp z, boss_floor
 _again:
     call empty_floor
     ld a, (floor)
     dec a
     jr z, _rooms                    ; The first one is easy to read.
-    ld a, 4
+    ld a, 5
     call random_below
     or a
     jr z, _pillars
     dec a
     jr z, _cave
+    dec a
+    jr z, _mirror
 _rooms:
     call make_rooms
+    jr _made
+_mirror:
+    call make_mirror
     jr _made
 _pillars:
     call make_pillars
@@ -110,6 +139,10 @@ _open:
 _pit:
     call block_square
     djnz _pit
+    ; Two portals in the depths.  They are only where nobody has to pass them.
+    ld a, (region)
+    cp 2
+    call z, put_portals
     ld a, (floor)
     dec a
     jr z, _no_spikes
@@ -166,9 +199,9 @@ _coin:
 _no_potion:
     ; Monsters: the new ones of this floor first.
     ld a, (floor)
-    add a, a
-    add a, a
-    add a, 2
+    ld hl, budgets - 1
+    rst add_hl_a
+    ld a, (hl)
     ld (budget), a
     ld c, MONSTERS_MOST
     ld b, THING_BONES - THING_RAT
@@ -190,17 +223,85 @@ _monster:
     add a, THING_RAT - 1
     call thing_cost
     ld d, a
-    ld a, (floor)                   ; From its first floor on, for 5 floors.
+    ld a, (floor)
     sub d
-    cp 5
+    cp WINDOW
     ld a, b
     call c, add_monster
     ld a, (budget)
     or a
-    ret z
+    jr z, put_grass
     ld a, c
     or a
     jr nz, _monster
+; Grass in the garden, also below the things that are already there.
+put_grass:
+    ld a, (region)
+    dec a
+    ret nz
+    ld c, GRASS_WALKS
+_start:
+    call random
+    ld l, a
+    ld h, MAP / 256
+    ld a, (hl)
+    or a
+    jr nz, _start
+    ld b, GRASS_STEPS
+_step:
+    ld h, MAP / 256
+    ld a, (hl)
+    or a
+    jr nz, _full
+    ld (hl), SQUARE_GRASS
+_full:
+    ld e, l
+    call random
+    and 3
+    rst next_square
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_PIT
+    jr c, _way
+    ld l, e
+_way:
+    djnz _step
+    dec c
+    jr nz, _start
+    ret
+
+put_portals:
+    call block_square
+    or a
+    ret z
+    ld (portals), a
+    ld b, 8                         ; The other one should be far away.  What is too close stays a pit.
+_try:
+    push bc
+    call block_square
+    pop bc
+    or a
+    jr z, _next
+    ld l, a
+    ld a, (portals)
+    push bc
+    call distance_from
+    pop bc
+    cp PORTAL_STEPS
+    jr nc, _found
+_next:
+    djnz _try
+    xor a
+    ld (portals), a
+    ret
+_found:
+    ld a, l
+    ld (portals + 1), a
+    ld h, MAP / 256
+    ld (hl), SQUARE_PORTAL
+    ld a, (portals)
+    ld l, a
+    ld (hl), SQUARE_PORTAL
     ret
 
 ; A = first floor of monster A, and E = how much it takes of the budget.
@@ -559,6 +660,54 @@ _none:
     jr c, _pillar
     ret
 
+; Random walls, the same on the left and on the right.
+make_mirror:
+    ld b, 13
+_wall:
+    push bc
+    ld a, 7
+    call random_below
+    inc a
+    ld c, a
+    ld a, 11
+    call random_below
+    inc a
+    rlca
+    rlca
+    rlca
+    rlca
+    add a, c
+    ld l, a
+    ; 1 or 2 squares, to the side or down.
+    call random
+    and 2
+    inc a
+    call _pair
+    call _pair
+    pop bc
+    djnz _wall
+    ret
+; A wall on square L and on its mirror image, then go in direction A.  Keeps A.
+_pair:
+    push af
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_EDGE
+    jr z, _edge
+    ld (hl), SQUARE_WALL
+    ld a, l
+    xor 15
+    ld l, a
+    ld (hl), SQUARE_WALL
+    xor 15
+    ld l, a
+_edge:
+    pop af
+    push af
+    rst next_square
+    pop af
+    ret
+
 ; Random walls.  Then every square does what most of its neighbours do.
 make_cave:
     ld b, 62
@@ -598,30 +747,33 @@ _skip:
     jr c, _square
     ret
 
-; The hall of the last enemy.
-last_floor:
+; The hall of a boss.
+boss_floor:
     call empty_floor
-    ld hl, _pillars
-    ld b, 12
-_pillar:
-    ld e, (hl)
+    ld a, (boss)
+    ld hl, _halls
+    add a, a
+    rst add_hl_a
+    ld a, (hl)
     inc hl
+    ld h, (hl)
+    ld l, a
     ld d, MAP / 256
-    ld a, b
-    cp 5
     ld a, SQUARE_WALL
-    jr nc, _put
-    dec a                           ; SQUARE_PIT
-_put:
-    ld (de), a
-    djnz _pillar
+    call _put
+    ld a, SQUARE_PIT
+    call _put
+    ld a, (floor)
+    cp FLOORS
+    jr z, _last
+    ld a, 1 * 16 + 1
+    ld (stairs_square), a
+    ld l, a
+    ld h, d
+    ld (hl), SQUARE_STAIRS
+_last:
     ld a, 11 * 16 + 7
-    ld (HERO + T_SQUARE), a
-    ld (start_square), a
-    ld ix, HERO
-    call put_thing
-    rst hero_square
-    call flood
+    call put_hero
     ld b, 4
     ld c, 2 * 16 + 7
     ld a, THING_KING
@@ -641,13 +793,140 @@ _part:
     djnz _part
     ld a, KING_TURNS - 1
     ld (FIRST + T_PHASE), a
+    ld a, (boss)
+    ld hl, boss_health
+    rst add_hl_a
+    ld a, (hl)
+    ld (FIRST + T_HEALTH), a
     call put_barrels                ; Something to fight it with.
     ld c, 3
     call random_square
     ld (hl), ITEM_POTION
-    ret
+    jp put_grass
+; Kind A on the squares at HL, up to a 0.
+_put:
+    ld e, (hl)
+    inc hl
+    inc e
+    dec e
+    ret z
+    ld (de), a
+    jr _put
 _parts:
     db 0, 16, -15, 16                  ; From the last one to the first one.
-_pillars:
-    db $33, $3C, $43, $4C, $83, $8C, $93, $9C
-    db $61, $6E, $62, $6D
+; Walls, and pits.
+_halls:
+    dw _king, _queen, _dragon
+_king:
+    db $33, $3C, $43, $4C, $83, $8C, $93, $9C, 0
+    db $61, $6E, $62, $6D, 0
+_queen:
+    db $44, $4B, $84, $8B, 0
+    db $31, $3E, $91, $9E, 0
+_dragon:
+    db $32, $3D, $53, $5C, $55, $5A, $85, $8A, $92, $9D, 0
+    db $71, $7E, 0
+
+; The hero starts on square A.
+put_hero:
+    ld (HERO + T_SQUARE), a
+    ld (start_square), a
+    ld ix, HERO
+    call put_thing
+    rst hero_square
+    jp flood
+
+; The room of the merchant, with 5 things to buy.  The stairs are open.
+SHOP_ROW:           equ 5           ; Here are the items, and the signs are above them.
+SHOP_COLUMN:        equ 3
+SHOP_ITEMS:         equ 5
+make_shop:
+    call empty_floor
+    ld hl, MAP + 16
+_square:
+    ld a, (hl)
+    cp SQUARE_EDGE
+    jr z, _skip
+    ld a, l
+    cp SHOP_ROW * 16
+    jr c, _wall
+    cp 16 * (SHOP_ROW + 4)
+    jr nc, _wall
+    and 15
+    cp 2
+    jr c, _wall
+    cp 14
+    jr c, _skip
+_wall:
+    ld (hl), SQUARE_WALL
+_skip:
+    inc l
+    jr nz, _square
+    ld a, 16 * (SHOP_ROW + 3) + 12
+    ld (stairs_square), a
+    ld l, a
+    ld (hl), SQUARE_STAIRS
+    ld a, 1
+    ld (has_key), a
+    ld a, ITEM_MERCHANT
+    ld (ITEMS + 16 * (SHOP_ROW - 2) + 7), a
+    ld a, 16 * (SHOP_ROW + 3) + 3
+    call put_hero
+    ld hl, ITEMS + SHOP_ROW * 16 + SHOP_COLUMN
+    ld (hl), ITEM_POTION
+    ld a, ITEM_MERCHANT + 1
+    call _sign
+    ld a, ITEM_CHARMS
+    ld (hl), a
+    ld a, ITEM_MERCHANT + 4
+    call _sign
+    ld de, 256 * (ITEM_CHARMS - ITEM_SPEAR) + ITEM_SPEAR
+    call _choose
+    ld a, ITEM_MERCHANT + 2
+    call _sign
+    ld de, 256 * (ITEM_CHARMS - ITEM_SPEAR) + ITEM_SPEAR
+    call _choose
+    ld a, ITEM_MERCHANT + 2
+    call _sign
+    ld de, 256 * (ITEM_KEY - ITEM_CHARMS - 1) + ITEM_CHARMS + 1
+    call _choose
+    ld a, ITEM_MERCHANT + 3
+; Put sign A above the item at HL, and go to the next place.
+_sign:
+    push af
+    ld a, l
+    sub 16
+    ld l, a
+    pop af
+    ld (hl), a
+    ld a, l
+    add a, 18
+    ld l, a
+    ret
+; Put an item on HL: one of D kinds from E on.  It is not one that the hero has, or the same as the one before.
+_choose:
+    ld b, 50                        ; The hero may have all of them.
+_try:
+    ld a, d
+    call random_below
+    add a, e
+    dec l
+    dec l
+    cp (hl)
+    inc hl
+    inc hl
+    jr z, _try
+    push de
+    push bc
+    push hl
+    ld e, a
+    call has_item
+    ld a, e
+    pop hl
+    pop bc
+    pop de
+    jr nz, _new
+    djnz _try
+_new:
+    ld (hl), a
+    ret

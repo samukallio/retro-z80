@@ -1,8 +1,7 @@
 ; --- The run -----------------------------------------------------------------
 
-FLOORS:             equ 9           ; The last enemy is on the last one.
-HEARTS_START:       equ 4
-HEARTS_LIMIT:       equ 8
+FLOORS:             equ 12          ; The king is on the last one, and another boss on every 4th one.
+HEARTS_LIMIT:       equ 11          ; There is no room for more.
 
 OVER_DEAD:          equ 1
 OVER_WON:           equ 2
@@ -15,10 +14,11 @@ ITEM_AXE:           equ 3
 ITEM_HAMMER:        equ 4
 ITEM_RAPIER:        equ 5
 ITEM_TOOLS:         equ 6           ; From here on,
-ITEM_CHARMS:        equ 12          ; and up to here.
-ITEM_KEY:           equ 18
-ITEM_POTION:        equ 19
-ITEM_COIN:          equ 20
+ITEM_CHARMS:        equ 15          ; and up to here.
+ITEM_KEY:           equ 24
+ITEM_POTION:        equ 25
+ITEM_COIN:          equ 26
+ITEM_MERCHANT:      equ 27          ; Only on walls, like the signs with his prices that follow.
 
 ; Bits in charms.  The first charm is only used once.
 CHARM_SHIELD:       equ 0
@@ -26,11 +26,17 @@ CHARM_BOOTS:        equ 1
 CHARM_THORNS:       equ 2
 CHARM_FEATHER:      equ 3
 CHARM_FANG:         equ 4
+CHARM_POUCH:        equ 5
+CHARM_PURSE:        equ 6
+CHARM_CLOAK:        equ 7
 
 FANG_KILLS:         equ 4
 FROST_TURNS:        equ 3
 BLAST_HARM:         equ 2
 SPIKE_TURNS:        equ 4
+GUST_SQUARES:       equ 3
+FLAME_SQUARES:      equ 3
+BOSS_GOLD:          equ $50         ; BCD
 
 MOVE_STEPS:         equ 2           ; Of 2 frames.
 FLASH_FRAMES:       equ 3
@@ -44,16 +50,42 @@ _clear:
     ld (hl), 0
     inc hl
     djnz _clear
-    ld a, HEARTS_START
-    ld (hearts_most), a
+    call hero_row
+    ld de, hearts_most
+    ld bc, 5
+    ldir
+    ld a, (hl)
+    ld (charms), a
+    ld a, (hearts_most)
     ld (HERO + T_HEALTH), a
-    ld a, ITEM_SWORD
-    ld (weapon), a
-    ld a, ITEM_TOOLS
-    ld (tools), a
 _floor:
+    ; The merchant comes after a boss, and then the next floor.
+    ld hl, shop
+    ld a, (floor)
+    or a
+    jr z, _deeper
+    and 3
+    jr nz, _deeper
+    ld a, (hl)
+    xor 1
+    ld (hl), a
+    jr nz, _enter
+_deeper:
     ld hl, floor
     inc (hl)
+_enter:
+    ld a, (floor)
+    dec a
+    rrca
+    rrca
+    and 3
+    ld (region), a
+    inc a                           ; Queen, dragon, king.
+    cp 3
+    jr c, _boss
+    xor a
+_boss:
+    ld (boss), a
     call refill_tools
     call make_floor
     call draw_panel
@@ -102,6 +134,24 @@ _over:
     call draw_panel
     ld b, 30
     jp wait_frames
+
+; What the heroes start with: hearts, weapon, 3 tools, charms.
+hero_data:
+    db 5, ITEM_SWORD, ITEM_TOOLS, 0, 0, 1 << CHARM_SHIELD
+    db 4, ITEM_SPEAR, ITEM_TOOLS, ITEM_TOOLS + 2, 0, 0
+    db 4, ITEM_RAPIER, ITEM_TOOLS + 1, ITEM_TOOLS + 5, 0, 1 << CHARM_PURSE
+    db 3, ITEM_SWORD, ITEM_TOOLS + 4, ITEM_TOOLS + 3, ITEM_TOOLS + 6, 1 << CHARM_POUCH
+HEROES:             equ 4
+
+; HL = row of the chosen hero.
+hero_row:
+    ld a, (hero_kind)
+    ld l, a
+    add a, a
+    add a, l
+    add a, a
+    ld hl, hero_data
+    jp add_hl_a
 
 ; --- Waiting for the player --------------------------------------------------
 
@@ -461,6 +511,11 @@ _clear:
     ld (hl), a
     inc l
     jr nz, _clear
+    ld h, HOT / 256
+_cold:
+    ld (hl), a
+    inc l
+    jr nz, _cold
     ld hl, _unused
     jp each_thing
 _unused:
@@ -481,8 +536,33 @@ go_add_harm:
     scf
     ret
 
-; Damage on square L and all 8 around it.
+; The same for flames, which also set fire to grass.  The cloak protects the hero.
+add_flame:
+    ld h, HOT / 256
+    ld (hl), 1
+    ld a, (charms)
+    and 1 << CHARM_CLOAK
+    jr z, go_add_harm
+    ld h, OCC / 256
+    ld a, (hl)
+    cp HERO & 255
+    jr nz, go_add_harm
+    scf
+    ret
+
+; Damage on square L and all 8 around it, and grass burns.
 add_blast:
+    ld b, 8
+    ld h, HOT / 256
+    ld (hl), 1
+_hot:
+    push hl
+    ld a, b
+    dec a
+    rst next_square
+    ld (hl), 1
+    pop hl
+    djnz _hot
     ld c, BLAST_HARM
 add_around:
     ld b, 8
@@ -555,6 +635,7 @@ do_harm:
     call add_explosions
     call flash_harm
     ret z
+    call light_grass
     xor a
     ld (hurt_total), a
     ld (king_harm), a
@@ -593,9 +674,13 @@ _check:
     cp THING_HERO
     ret z
     cp THING_KING
-    jr z, _won
+    jp z, boss_dies
     push af
     call remove_thing
+    pop af
+    push af
+    cp THING_PRIEST                 ; Nobody is protected by it any more.
+    call z, show_protected
     pop af
     cp THING_BARREL
     ret nc                          ; Not a monster.
@@ -636,17 +721,113 @@ _split:
 _next:
     djnz _split
     ret
-_won:
+
+; The boss at IX has no health.  The last one ends the run, and the others leave gold, one heart, and
+; open stairs.
+boss_dies:
+    rst sound
+    db SFX_ROAR
+    ld a, (floor)
+    cp FLOORS
     ld a, OVER_WON
+    jr nz, _opens
     ld (run_over), a
     ret
+_opens:
+    push ix
+    ld b, 4
+_part:
+    push bc
+    call remove_thing
+    pop bc
+    ld de, THING_SIZE
+    add ix, de
+    djnz _part
+    pop ix
+    ld a, BOSS_GOLD
+    call add_gold
+    call heal
+    jp open_stairs
+
+; The hot squares of the damage that just happened set fire to the grass there.  It hurts from the
+; next turn on.
+light_grass:
+    ld l, 0
+_square:
+    ld h, HOT / 256
+    ld a, (hl)
+    or a
+    call nz, light_square
+    inc l
+    jr nz, _square
+    ret
+; Set fire to square L, if it is grass.  Keeps L and BC.
+light_square:
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_GRASS
+    ret nz
+    ld h, FIRE / 256
+    ld a, (hl)
+    or a
+    ret nz
+    ld (hl), 2
+    ld h, REDRAW / 256
+    ld (hl), 1
+    ld a, 1
+    ld (burning), a
+    ret
+
+; The grass that burns is gone at the end of a turn, and the fire goes on to the grass beside it.
+burn_grass:
+    ld hl, burning
+    ld a, (hl)
+    or a
+    ret z
+    ld (hl), 0
+    ld hl, FIRE
+_square:
+    ld a, (hl)
+    dec a
+    call z, _burns
+    inc l
+    jr nz, _square
+_fresh:
+    ld a, (hl)
+    or a
+    jr z, _next
+    ld (hl), 1
+    ld a, 1
+    ld (burning), a
+_next:
+    inc l
+    jr nz, _fresh
+    ret
+_burns:
+    ld (hl), a
+    ld h, MAP / 256
+    ld (hl), SQUARE_FLOOR
+    ld h, REDRAW / 256
+    ld (hl), 1
+    ld b, 4
+_beside:
+    push hl
+    ld a, b
+    dec a
+    rst next_square
+    call light_square
+    pop hl
+    djnz _beside
+    ld h, FIRE / 256
+    ret
+
 ; Take the damage from the health of the thing at IX.
 hurt_thing:
     ld l, (ix + T_SQUARE)
     ld h, HARM / 256
     ld c, (hl)
     ld a, (ix + T_TYPE)
-    ; The last enemy is on 4 squares, and the highest damage counts.  The first one comes last.
+    ; A boss is on 4 squares, and the highest damage counts.  The first one comes last.
     cp THING_KING
     jr c, _one
     ld hl, king_harm
@@ -757,7 +938,12 @@ heal:
 
 ; Add A (BCD) to the gold.
 add_gold:
+    ld hl, earned
+    push af
+    call _add
+    pop af
     ld hl, gold
+_add:
     add a, (hl)
     daa
     ld (hl), a
@@ -1016,13 +1202,22 @@ step_on:
     rst sound
     db SFX_STEP
     rst hero_square
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_PORTAL
+    jr z, _portal
     ld h, ITEMS / 256
     ld a, (hl)
     or a
     ret z
+    ld b, a
+    ld a, (shop)
+    or a
+    ld a, b
+    jp nz, item_message
     cp ITEM_KEY
     jr z, _key
-    jr c, _item
+    jp c, item_message
     cp ITEM_COIN
     jr z, _coin
     ld a, (hearts_most)
@@ -1032,16 +1227,46 @@ step_on:
     ret z                           ; The potion stays here for later.
     ld (hl), 0
     call heal
-    jr _sound
+    jr key_sound
 _coin:
     ld (hl), 0
+    ld a, (charms)
+    bit CHARM_PURSE, a
     ld a, $10
+    jr z, _once
+    add a, a
+_once:
     call add_gold
     rst sound
     db SFX_COIN
     ret
+_portal:
+    ; Appear on the other one, unless something stands there.
+    ld a, (portals)
+    cp l
+    jr nz, _other
+    ld a, (portals + 1)
+_other:
+    ld l, a
+    ld h, OCC / 256
+    ld a, (hl)
+    or a
+    ret nz
+    push hl
+    call animate
+    pop hl
+    ld ix, HERO
+    push hl
+    call flag_squares
+    pop hl
+    call move_thing
+    call stop_thing
+    rst sound
+    db SFX_PORTAL
+    jp put_thing
 _key:
     ld (hl), 0
+open_stairs:
     ld a, 1
     ld (has_key), a
     ld a, (stairs_square)
@@ -1050,12 +1275,10 @@ _key:
     ld (hl), 1
     ld hl, text_key
     call message
-_sound:
+key_sound:
     rst sound
     db SFX_KEY
     ret
-_item:
-    jp item_message
 
 ; --- Items -------------------------------------------------------------------
 
@@ -1066,6 +1289,15 @@ take_item:
     ld a, (hl)
     or a
     ret z
+    ld b, a
+    ld a, (shop)
+    or a
+    ld a, b
+    jr z, _free
+    call buy_item
+    cp ITEM_POTION
+    jr z, _potion
+_free:
     cp ITEM_KEY
     ret nc
     cp ITEM_TOOLS
@@ -1109,9 +1341,12 @@ _charm:
     ld (charms), a
     jr _taken
 _heart:
-    ld a, (hearts_most)
-    inc a
-    ld (hearts_most), a
+    ld hl, hearts_most
+    ld a, (hl)
+    cp HEARTS_LIMIT
+    jr z, _potion
+    inc (hl)
+_potion:
     call heal
 _taken:
     ; The other one is gone.
@@ -1133,9 +1368,65 @@ _clear:
     ld (hl), 1
     ret
 
+; Pay for item A on square L.  The sign with its price is above it.  Returns to the caller of take_item if
+; there is not enough gold, or if the potion would be wasted.
+buy_item:
+    push af
+    cp ITEM_POTION
+    jr nz, _useful
+    ld a, (HERO + T_HEALTH)
+    ld b, a
+    ld a, (hearts_most)
+    cp b
+    jr z, _refuse
+_useful:
+    ld a, l
+    sub 16
+    ld (offers + 1), a              ; Both will be removed.
+    ld e, a
+    ld a, l
+    ld (offers), a
+    ld d, ITEMS / 256
+    ld a, (de)
+    ld hl, _prices - ITEM_MERCHANT - 1
+    rst add_hl_a
+    ld b, (hl)
+    ld hl, gold
+    ld a, (hl)
+    sub b
+    daa
+    ld c, a
+    inc hl
+    ld a, (hl)
+    jr nc, _pay
+    or a
+    jr z, _poor
+    dec a
+    daa
+_pay:
+    ld (hl), a
+    dec hl
+    ld (hl), c
+    rst sound
+    db SFX_COIN
+    pop af
+    ret
+_poor:
+    ld hl, text_poor
+    call message
+_refuse:
+    pop af
+    pop hl                          ; The return address
+    rst sound
+    db SFX_BLOCK
+    ret
+; BCD, as in tools/gfx.py.
+_prices:
+    db $15, $25, $40, $60
+
 ; How often the tools can be used on every floor.
 tool_charges:
-    db 3, 3, 2, 2, 2, 3
+    db 3, 3, 2, 2, 2, 3, 3, 3, 2
 
 refill_tools:
     ld c, 2
@@ -1155,12 +1446,16 @@ refill_tool:
     push hl
     ld hl, tool_charges - ITEM_TOOLS
     rst add_hl_a
-    ld a, (hl)
+    ld b, (hl)
     pop hl
     inc hl
     inc hl
     inc hl
-    ld (hl), a
+    ld (hl), b
+    ld a, (charms)
+    bit CHARM_POUCH, a
+    ret z
+    inc (hl)
     ret
 
 ; Choose the next tool.
@@ -1229,7 +1524,7 @@ _jump:
     jp next_square
 
 _routines:
-    dw use_knife, use_hook, use_bomb, use_swap, use_frost, use_leap
+    dw use_knife, use_hook, use_bomb, use_swap, use_frost, use_leap, use_gust, use_crate, use_flame
 
 ; Look for the first thing from the hero in action_dir.  L = its square, or the one of the
 ; wall.  C = last square before it on which the hero can stand.  NZ and IX if it is a thing.
@@ -1299,13 +1594,59 @@ _wall:
     db SFX_GUST
     jr hero_lands
 
+; The gust pushes the first thing away.
+use_gust:
+    call first_in_line
+    ret z
+    call is_fixed
+    ret z
+    rst sound
+    db SFX_GUST
+    ld b, GUST_SQUARES
+_push:
+    push bc
+    call push_thing
+    pop bc
+    jr nc, _done
+    djnz _push
+_done:
+    scf
+    ret
+
+; Everything on the next 3 squares burns.
+use_flame:
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_WALL
+    jr nc, no_use
+    call clear_harm_keep
+    ld bc, FLAME_SQUARES * 256 + 1
+_next:
+    call add_flame
+    jr nc, _burn
+    ld a, (action_dir)
+    rst next_square
+    djnz _next
+_burn:
+    rst sound
+    db SFX_FIRE
+    call do_harm
+    scf
+    ret
+
+; A crate is only in the way.
+use_crate:
+    ld b, THING_CRATE
+    jr put_ahead
 ; A bomb explodes in the next turn.
 use_bomb:
+    ld b, THING_BOMB
+put_ahead:
     ld a, SQUARE_PIT
     rst is_free
     jr nz, no_use
     ld c, l
-    ld a, THING_BOMB
+    ld a, b
     call new_thing
     ccf
     ret nc

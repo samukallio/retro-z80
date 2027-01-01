@@ -25,7 +25,7 @@ def turns(g, buttons=(B,), **kw):
     bad = []
     for b in buttons:
         s = State(g)
-        if b & 15 and s.hero.square + STEP[[1, 2, 4, 8].index(b)] in s.occ: b = B
+        if b & 15 and ((q := s.hero.square + STEP[[1, 2, 4, 8].index(b)]) in s.occ or s.map[q] >= PIT): b = B
         if list(s.shown) != s.harm(): bad.append("shown damage")
         g.act(b); bad += check_turn(s, State(g))
         if not g.over and not check_picture(g): bad.append("picture")
@@ -47,7 +47,7 @@ def monsters():
         g.room(); g.poke("hearts_most", 8); g.m.ram[0x6A12] = health; g.poke("weapon", 1); g.poke("charms", 0); g.poke("kills", 0)
         for q in walls: g.page("map")[q] = WALL
         for k, l in squares.items():
-            for q in l: g.page("map")[q] = dict(pits=PIT, spikes=SPIKES)[k]
+            for q in l: g.page("map")[q] = dict(pits=PIT, spikes=SPIKES, grass=GRASS)[k]
         for t in things: g.put(t[0], t[1], **(t[2] if len(t) > 2 else {}))
         g.redraw(); g.act(B)
     room(("rat", 0x5A)); expect("rat: walks to the hero", plan(g, "rat"), ("move", 0x5A))
@@ -91,6 +91,20 @@ def monsters():
     room(("archer", 0x51), ("barrel", 0x5A), ("rat", 0x6B, dict(sleep=9)), ("barrel", 0x4B)); expect("... explodes when it is hit, and others with it", [g.page("harm")[q] for q in (0x59, 0x6B, 0x3C)], [3, 2, 2] if g.page("harm")[0x59] == 3 else [5, 2, 2] if 0 else [g.page("harm")[0x59], 2, 2]); g.act(U); expect("... ", [t.name for t in g.things()], ["archer"])
     room(spikes=[H, 0x58]); g.act(B); g.act(B); expect("spikes: shown one turn before", g.page("harm")[H], 1); expect("... ", (turns(g, [B]), g.health), ([], 4)); expect("... and then not", (turns(g, [B, B, B]), g.health), ([], 4))
     room(("rat", 0x58), ("bat", 0x46), ("archer", 0x53), ("ogre", 0x67, dict(phase=1)), health=8); expect("several on one square: the sum is shown", g.page("harm")[H], 1 + 1 + 1 + 2); expect("... and done", (turns(g, [B]), g.health), ([], 3))
+    harmed = lambda: sorted(q for q in range(208) if g.page("harm")[q])
+    grass = lambda: sorted(q for q in range(208) if g.page("map")[q] == GRASS)
+    room(("imp", 0x5B), grass=[H, 0x47, 0x37, 0x66, 0x76, 0x3A]); expect("imp: a flame where the hero is", (plan(g, "imp")[0], harmed()), ("fire", [H]))
+    expect("... set fire to grass", (turns(g, [L]), g.health, [q for q in range(208) if g.page("fire")[q]]), ([], 5, [H])); expect("... which hurts in the next turn", g.page("harm")[H], 1)
+    g.poke("charms", 0); g.find("imp") and [g.m.ram.__setitem__(0x6A00 + t.slot + 3, 99) for t in g.find("imp")]; expect("... and goes on to the grass beside it", (turns(g, [B, B, B, B]), grass()), ([], [0x3A, 0x66, 0x76]))
+    room(("imp", 0x1E), walls=[0x1D, 0x2E]); expect("... but not from far away", plan(g, "imp")[0], "none")
+    room(("barrel", 0x59), ("archer", 0x51), grass=[0x4A, 0x3B]); g.act(U); expect("an explosion sets fire to grass", ([q for q in range(208) if g.page("fire")[q]], grass()), ([0x4A], [0x3B, 0x4A])); expect("... ", turns(g, [B, B, B]), [])
+    room(("rat", 0x59, dict(sleep=99)), ("priest", 0x5A, dict(sleep=0)), ("rat", 0x4B, dict(sleep=99)), ("rat", 0x2B, dict(sleep=99)), walls=[0x4A, 0x6A, 0x5B]); g.act(R); n = len(g.find("rat")); g.act(R)
+    expect("priest: protects what is next to it", (n, len(g.find("rat")), sorted(t.shield for t in g.find("rat"))), (3, 3, [0, 2, 2])); p = g.find("priest")[0]
+    g.m.ram[0x6A00 + p.slot + 2] = 1;
+    g.poke("weapon", 2); g.act(R); expect("... until it dies", (g.find("priest"), {t.shield for t in g.find("rat")}), ([], {0})); g.poke("weapon", 1)
+    room(("golem", 0x59)); g.act(B)
+    while plan(g, "golem")[0] != "stomp": g.act(B)
+    expect("golem: hits 8 squares for 2", (harmed(), g.page("harm")[H]), (sorted(g.find("golem")[0].square + d for d in STEP), 2)); expect("... ", (turns(g, [B]), g.health < 5), ([], True)); expect("... and goes on", turns(g, [L, L, U, B]), [])
     return g
 
 
@@ -124,6 +138,15 @@ def items():
     expect("swap: changes places", (use("swap", U, ("ogre", 0x27)), g.hero.square, at(H)), (1, 0x27, ("ogre", 3))); expect("... is not possible with a totem", use("swap", U, ("totem", 0x27)), 0)
     n = use("frost", L, ("ogre", 0x55, dict(sleep=0)), ("rat", 0x53, dict(sleep=0))); expect("frost: stops all in a line for 3 turns", (n, [g.at(q).sleep for q in (0x55, 0x53)]), (1, [2, 2])); g.act(B); g.act(B); expect("... ", (at(0x53), g.at(0x53).intent), (("rat", 1), 0))
     expect("leap: over a pit", (use("leap", D, pits=[0x67]), g.hero.square), (1, 0x77)); expect("... but not into a wall", (use("leap", D, walls=[0x77]), g.hero.square), (0, H))
+    expect("gust: pushes 3 squares", (use("gust", R, ("ogre", 0x59)), at(0x5C)), (1, ("ogre", 3))); expect("... against a wall", (use("gust", R, ("ogre", 0x59), walls=[0x5B]), at(0x5A)), (1, ("ogre", 2))); expect("... into a pit", (use("gust", R, ("ogre", 0x59), pits=[0x5B]), g.things()), (1, []))
+    expect("crate: in the way", (use("crate", R), at(0x58)), (1, ("crate", 1))); g.act(R); expect("... can be pushed", (at(0x59), g.hero.square), (("crate", 1), 0x58)); g.put("archer", 0x5D); g.redraw(); g.act(B); expect("... stops archers", g.find("archer")[0].intent != INTENTS.index("shot"))
+    n = use("flame", R, ("ogre", 0x59), ("ogre", 0x5B)); expect("flame: burns 3 squares", (n, at(0x59), at(0x5B)), (1, ("ogre", 2), ("ogre", 3)))
+    room(item="flame"); g.page("map")[0x5A] = g.page("map")[0x5B] = GRASS; g.act(R, 1); expect("... and the grass there", ([g.page("fire")[q] for q in (0x5A, 0x5B)], g.page("harm")[0x5A]), ([1, 0], 1)); g.act(B); expect("... which goes on", ([g.page("fire")[q] for q in (0x5A, 0x5B)], g.page("map")[0x5A]), ([0, 1], FLOOR))
+    room(item="cloak"); g.page("map")[H] = GRASS; g.page("fire")[H] = 1; g.poke("burning", 1); g.act(B); expect("cloak: fire does not hurt", g.health, 5); room(); g.page("map")[H] = GRASS; g.page("fire")[H] = 1; g.poke("burning", 1); g.act(B); expect("... without it, it does", g.health, 4)
+    room(item="purse"); n = g.gold; g.page("items")[0x58] = ITEM["coin"]; g.act(R); expect("purse: coins count twice", g.gold - n, 20)
+    room(item="pouch"); g.poke("tools", 6); g.go_to(2); expect("pouch: one more use", g.b("charges"), 4); room(); g.poke("tools", 6); g.go_to(2); expect("... than without it", g.b("charges"), 3)
+    room(); g.page("map")[0x58] = g.page("map")[0x2C] = PORTAL; g.poke("portals", 0x58); g.poke("portals", 0x2C, 1); g.act(R); expect("portal: leads to the other one", (g.hero.square, check_picture(g)), (0x2C, True)); g.act(R); g.act(L); expect("... and back", g.hero.square, 0x58)
+    g.put("ogre", 0x2C, sleep=99); g.act(R); g.act(L); expect("... unless something is there", (g.hero.square, g.at(0x2C).name), (0x58, "ogre"))
     room(health=2, item="heart"); expect("heart", (g.b("hearts_most"), g.health), (6, 3))
     room(("rat", 0x58, dict(sleep=0, intent=4, dir=0)), item="shield"); g.act(B); expect("shield: waiting stops a hit", g.health, 5)
     room(("rat", 0x58), ("rat", 0x47, dict(sleep=0, intent=4, dir=3)), item="boots"); g.act(R); expect("boots: nobody moves after a kill", (g.health, g.things()[0].intent), (5, 4)); g.act(B); expect("... only then", g.health, 4)
@@ -139,30 +162,54 @@ def items():
 
 
 def ends():
-    g = Game(3); g.start(9); g.go_to(9); k = g.find("king")[0]; seen = set(); bad = []
+    for hero, want in enumerate([(5, "sword", ["knives", "none", "none"], 1), (4, "spear", ["knives", "bombs", "none"], 0), (4, "rapier", ["hook", "leap", "none"], 64), (3, "sword", ["frost", "swap", "gust"], 32)]):
+        g = Game(5 + hero); [g.press(RIGHT, 5) for _ in range(hero)]; g.press(A, 30); g.settle(); expect("hero: %s" % HEROES[hero], (g.health, ITEMS[g.b("weapon")], [ITEMS[g.b("tools", i)] for i in range(3)], g.b("charms")), want)
+        expect("... and its picture", check_picture(g))
+    for floor, name, all_plans in (4, "queen", {"none", "drop", "ring", "summon"}), (8, "dragon", {"none", "kingmove", "breath", "ring"}):
+        g = Game(floor); g.start(9 + floor); g.poke("charms", 0); g.go_to(floor); seen = set(); bad = []; where = set(); r = random.Random(floor)
+        for i in range(50):
+            g.m.ram[0x6A12] = 5; k = g.find("king")[0]; seen.add(INTENTS[k.intent]); where.add(k.square)
+            g.m.ram[0x6A22] = 9 if i < 25 else 2
+            bad += turns(g, [r.choice((B, L, R, U, D))])
+            for t in g.things():
+                if t.name in ("blob", "barrel"): g.page("occ")[t.square] = 0; g.m.ram[0x6A00 + t.slot] = 0; g.m.ram[0x6800 + t.square] = 1
+        expect("the %s does what she shows" % name, bad, []); expect("... and everything that she can", seen, all_plans); expect("... in many places", len(where) > 4)
+        k = g.find("king")[0]; n = g.gold; g.page("map")[k.square - 1] = FLOOR; g.page("occ")[k.square - 1] = 0; g.place_hero(k.square - 1); g.m.ram[0x6A22] = 1; g.m.ram[0x6A12] = 3; g.poke("weapon", 1); g.act(R)
+        expect("... leaves gold, a heart and open stairs", (g.over, g.find("king"), g.gold - n, g.health, g.b("has_key"), check_picture(g)), (0, [], 50, 4, 1, True))
+        g.poke("stairs_square", g.hero.square); g.act(B); g.settle(); s = State(g); expect("the merchant comes next", (s.shop, s.floor, check_picture(g)), (1, floor, True))
+        goods = [q for q in range(208) if s.items[q] and s.map[q] < WALL]; expect("... with 5 different things", (len(goods), len({s.items[q] for q in goods})), (5, 5)); tag = {q: PRICE[ITEMS[s.items[q - 16]]] for q in goods}
+        q = goods[-1]; g.poke("gold", 0x39); g.poke("gold", 0, 1); g.poke("charms", 0); g.place_hero(q); g.redraw(); g.press(A, 5); g.settle(); expect("... not enough gold", (tag[q], g.gold, g.page("items")[q] > 0), (40, 39, True))
+        g.poke("gold", 0x12); g.poke("gold", 1, 1); g.press(A, 5); g.settle(); expect("... and now it is", (g.gold, g.page("items")[q], g.page("items")[q - 16], bin(g.b("charms")).count("1"), check_picture(g)), (72, 0, 0, 1, True))
+        q = goods[0]; g.place_hero(q); g.m.ram[0x6A12] = g.b("hearts_most"); g.redraw(); g.press(A, 5); g.settle(); expect("... no potion without a use", g.gold, 72); g.m.ram[0x6A12] = 1; g.press(A, 5); g.settle(); expect("... and one with a use", (g.gold, g.health), (57, 2))
+        g.place_hero(s.stairs); g.act(B); g.settle(); expect("then the next floor", (g.b("floor"), g.b("shop"), g.b("region"), check_picture(g)), (floor + 1, 0, floor // 4, True)); expect("no stray memory accesses", g.errors(), (0, 0, 0))
+    g = Game(3); g.start(9); g.poke("charms", 0); g.go_to(12); k = g.find("king")[0]; seen = set(); bad = []
     for i in range(40):
         g.m.ram[0x6A12] = 5; seen.add(INTENTS[g.find("king")[0].intent]); bad += turns(g, [B])
         if i == 20: g.m.ram[0x6A22] = 4
         for t in g.things():
             if t.name == "bones": g.page("occ")[t.square] = 0; g.m.ram[0x6A00 + t.slot] = 0; g.m.ram[0x6800 + t.square] = 1
-    expect("the king does what he shows", bad, []); expect("... and everything that he can", seen, {"none", "kingmove", "ring", "rain", "summon"})
-    k = g.find("king")[0]; g.page("map")[k.square - 1] = 0; g.place_hero(k.square - 1); g.m.ram[0x6A22] = 1; g.m.ram[0x6A12] = 3; g.poke("tools", 0); g.poke("gold", 0x50, 1); g.act(R)
+    expect("the king does what he shows", bad, []); expect("... and everything that he can", seen, {"none", "kingmove", "ring", "rain", "summon", "beams"})
+    k = g.find("king")[0]; g.page("map")[k.square - 1] = 0; g.place_hero(k.square - 1); g.m.ram[0x6A22] = 1; g.m.ram[0x6A12] = 3; g.poke("tools", 0); g.poke("earned", 0x50, 1); g.act(R)
     expect("the last hit wins", g.over, 2); g.frames(120)
-    expect("... and a record", int("%04x" % (g.b(0x7FE0) | g.b(0x7FE1) << 8)), g.gold); best = g.gold
-    g.press(A, 30); g.press(A, 30); g.settle(); expect("a new run", (g.b("floor"), g.gold, g.health, g.over), (1, 0, 4, 0))
-    g.room(); g.m.ram[0x6A12] = 1; g.poke("spike_time", 3); g.page("map")[H] = SPIKES; g.act(B); expect("death", g.over, 1); g.frames(120); g.press(A, 30)
-    expect("... does not change the record", int("%04x" % (g.b(0x7FE0) | g.b(0x7FE1) << 8)), best)
-    g.press(A, 30); g.settle(); g.press(START, 20); g.press(A, 20); g.press(A, 20); expect("pause, and go on", (g.over, g.waiting(), check_picture(g)), (0, True, True))
+    record = lambda hero=0: int("%04x" % (g.b(0x7FE0 + 2 * hero) | g.b(0x7FE1 + 2 * hero) << 8)); best = int("%04x" % g.m.w("earned"))
+    expect("... and a record", (record(), best > 0), (best, True))
+    g.press(A, 30); g.press(A, 30); g.settle(); expect("a new run", (g.b("floor"), g.gold, g.health, g.over), (1, 0, 5, 0))
+    g.room(); g.poke("charms", 0); g.m.ram[0x6A12] = 1; g.poke("spike_time", 3); g.page("map")[H] = SPIKES; g.act(B); expect("death", g.over, 1); g.frames(120); g.press(A, 30)
+    expect("... does not change the record", record(), best)
+    g.press(RIGHT, 10); g.press(A, 30); g.settle(); g.poke("earned", 0x77); g.poke("earned", 0, 1); g.poke("run_over", 3); g.act(B); g.frames(150); expect("every hero has a record", (record(0), record(1)), (best, 77)); g.press(A, 30)
+    g.press(START, 20); g.press(A, 20); g.press(A, 20); g.press(A, 30); g.settle(); expect("help on the title, and then a run", (g.b("floor"), g.over), (1, 0))
+    g.press(START, 20); g.press(A, 20); g.press(A, 20); g.press(A, 20); expect("pause, and go on", (g.over, g.waiting(), check_picture(g)), (0, True, True))
     g.press(START, 20); g.press(SELECT, 60); expect("give up", g.over, 3)
     g = Game(4); g.start(1); g.room(); before = g.m.shadow()[221:].copy()
-    for i, n in enumerate("rat bat archer slime blob toad boar guard fuse witch ogre barrel".split()): g.put(n, 0x12 + i, sleep=255)
-    g.redraw(); g.press(START, 20); g.frames(4); expect("the help has room for 12 kinds of things", (g.m.shadow()[196:208].any(), (g.m.shadow()[221:] == before).all()), (False, True))
+    for i, n in enumerate("rat bat archer slime blob toad boar guard fuse witch ogre imp priest".split()): g.put(n, 0x12 + i, sleep=255)
+    g.redraw(); g.press(START, 20); g.frames(4); expect("the help has room for 12 kinds of things, and stops there", (g.m.shadow()[196:208].any(), (g.m.shadow()[221:] == before).all()), (False, True))
     expect("no text is too long", all(len(t) <= (28 if re.match("[A-Z ]+: [A-Z]", t) and "START" not in t else 32) for t in re.findall(r'"([^"]*)"', open(os.path.join(ROOT, "text.asm")).read())))
-    expect("all characters have a picture", [c for c in sorted(set("".join(re.findall(r'"([^"]*)"', open(os.path.join(ROOT, "text.asm")).read())))) if c != " " and not any(g.b("font_data", (ord(c) - 32) * 8 + i) for i in range(8))], [])
+    font = open(os.path.join(ROOT, "build/upper.bin"), "rb").read()[g.S["font_data"] - 0x8000:]
+    expect("all characters have a picture", [c for c in sorted(set("".join(re.findall(r'"([^"]*)"', open(os.path.join(ROOT, "text.asm")).read())))) if c != " " and not any(font[(ord(c) - 32) * 8:][:8])], [])
     if ROM:
-        m = Game(4); ram = g.m.ram[0x7FE0:0x7FE4].copy(); m = Machine(os.path.join(ROOT, "crypt.bin"), None, 5); m.ram[0x7FE0:0x7FE4] = ram
+        m = Game(4); ram = g.m.ram[0x7FE0:0x7FEC].copy(); m = Machine(os.path.join(ROOT, "crypt.bin"), None, 5); m.ram[0x7FE0:0x7FEC] = ram
         for _ in range(450): m.frame()
-        expect("the record survives a reset", (m.ram[0x7FE0:0x7FE4] == ram).all())
+        expect("the record survives a reset", (m.ram[0x7FE0:0x7FEC] == ram).all())
     return g
 
 
@@ -178,15 +225,15 @@ def floors(job):
     """Look at the floors of some seeds.  Each of them is made on its own, from a random number."""
     first, count = job; g = Game(1 + first % 40); g.start(first); bad = []; stat = []
     for seed in range(first, first + count):
-        f = 1 + seed % 8; v = seed * 40503 & 0xFFFF; g.poke("seed", v & 255); g.poke("seed", v >> 8 | 1, 1)
+        f = (1, 2, 3, 5, 6, 7, 9, 10, 11)[seed % 9]; v = seed * 40503 & 0xFFFF; g.poke("seed", v & 255); g.poke("seed", v >> 8 | 1, 1)
         g.poke("run_over", 0); g.m.ram[0x6A12] = 5; g.go_to(f); s = State(g); here = s.hero.square
-        solid = [t.square for t in s.things.values() if t.name == "totem"]
-        d = steps(s, here, solid); free = [q for q in range(208) if s.map[q] < PIT and q not in solid]; want = lambda n: [q for q in range(208) if ITEMS[s.items[q]] == n]
+        solid = [t.square for t in s.things.values() if t.name == "totem"]; doors = [q for q in range(208) if s.map[q] == PORTAL]
+        d = steps(s, here, solid); free = [q for q in range(208) if s.map[q] < PIT and q not in solid and q not in doors]; want = lambda n: [q for q in range(208) if ITEMS[s.items[q]] == n]
         good = [i for i in range(208) if 0 < s.items[i] < ITEM["key"]]; mob = [t for t in s.things.values() if monster(t)]
-        errors = [("floor number", g.b("floor") != f), ("not connected", any(q not in d for q in free)), ("stairs", d.get(s.stairs, 0) < 9 or s.map[s.stairs] != STAIRS), ("key", len(want("key")) != 1),
+        errors = [("floor number", g.b("floor") != f), ("not connected", any(q not in d for q in free)), ("portals", len(doors) not in (0, 2) or sorted(doors) != sorted(x for x in (g.b("portals"), g.b("portals", 1)) if x) or f < 9 and doors or doors and abs((doors[0] & 15) - (doors[1] & 15)) + abs((doors[0] >> 4) - (doors[1] >> 4)) < 8), ("grass", (GRASS in s.map) != (5 <= f <= 7)), ("stairs", d.get(s.stairs, 0) < 9 or s.map[s.stairs] != STAIRS), ("key", len(want("key")) != 1),
                   ("items", len(good) != 2 or len({s.items[q] for q in good}) != 2), ("monsters", not 2 <= len(mob) <= 11), ("too close", any(d.get(t.square, 99) < 5 for t in mob)),
                   ("awake", any(t.sleep != 255 for t in mob)), ("danger", any(s.shown)), ("occupied", any(g.page("occ")[t.square] != t.slot for t in s.things.values()) or len(s.occ) != len(s.things)), ("picture", seed % 8 == 0 and not check_picture(g))]
-        bad += ["seed %d: %s" % (seed, n) for n, e in errors if e]; stat.append((f, len(free), len(mob), d.get(s.stairs, 0), {t.name for t in mob}))
+        bad += ["seed %d: %s" % (seed, n) for n, e in errors if e]; stat.append((f, len(free), len(mob), d.get(s.stairs, 0), {t.name for t in mob}, len(doors)))
         g.act(B); g.act(B)
         if g.health < 5: bad.append("seed %d: hurt at once" % seed)
     return bad, stat, g.errors(), g.worst
@@ -196,11 +243,11 @@ def button_run(seed, frames=8000):
     """Random buttons, mostly moves."""
     g = Game(1 + seed % 50); r = random.Random(seed); bad = []; most = 0; late = 0
     for i in range(frames // 20):
-        if r.random() < .02: g.poke("floor", r.randrange(1, 9)) if g.b("floor") and not g.over else None; g.poke("has_key", 1)
+        if r.random() < .02: g.poke("floor", r.randrange(1, 12)) if g.b("floor") and not g.over else None; g.poke("has_key", 1)
         b = r.choice((L, R, U, D, L, R, U, D, B, A, A | L, A | R, A | U, A | D, SELECT, START))
         if r.random() < .3 and g.hero.type == 1: g.m.ram[0x6A12] = 5
         g.frames(r.choice((1, 2, 5)), b); g.frames(r.choice((1, 3, 14)))
-        if g.b("floor") > 9: bad.append("floor"); break
+        if g.b("floor") > 12: bad.append("floor"); break
     return bad, g.errors(), g.b("floor")
 
 
@@ -217,7 +264,7 @@ def main():
     if every or what == "runs": jobs += [("runs", i) for i in range(1, (n or 8) + 1)]
     if every or what == "random": jobs += [("random", i) for i in range(1, (n or 4) + 1)]
     start = time.time()
-    with Pool(4) as pool: res = list(zip(jobs, pool.map(job, jobs, 1)))
+    with Pool(2) as pool: res = list(zip(jobs, pool.map(job, jobs, 1)))
     for (kind, i), r in res:
         if kind == "rules": print(r[1], end=""); ok &= r[0]
     fl = [r for (k, i), r in res if k == "floors"]
@@ -225,6 +272,7 @@ def main():
         bad = sum((r[0] for r in fl), []); stat = sum((r[1] for r in fl), []); mean = lambda i: sum(s[i] for s in stat) / len(stat)
         print("\n".join(bad[:12])); ok &= not bad and all(r[2] == (0, 0, 0) for r in fl)
         print("%d floors: %d bad, %.0f open squares, %.1f monsters, %.1f steps to the stairs" % (len(stat), len(bad), mean(1), mean(2), mean(3)))
+        print("portals on %d%% of the floors in the depths" % (50 * sum(s[5] for s in stat) / max(1, sum(s[0] > 8 for s in stat))))
     for (k, i), r in res:
         if k == "runs":
             good = not r["wrong"] and r["errors"] == (0, 0, 0); ok &= good

@@ -6,15 +6,17 @@ import numpy as np
 from machine import *
 
 ROM = "rom" in sys.argv
-NAMES = ("none hero rat bat archer slime blob toad boar guard open fuse witch ogre ghost totem necro bones barrel bomb "
+NAMES = ("none hero rat bat archer slime blob toad boar guard open fuse witch ogre ghost totem necro imp priest golem bones barrel crate bomb "
          "king king1 king2 king3").split()
 TYPE = {n: i for i, n in enumerate(NAMES)}
-ITEMS = ("none sword spear axe hammer rapier knives hook bombs swap frost leap heart shield boots thorns feather "
-         "fang key potion coin").split()
+ITEMS = ("none sword spear axe hammer rapier knives hook bombs swap frost leap gust crate flame heart shield boots thorns feather "
+         "fang pouch purse cloak key potion coin merchant price15 price25 price40 price60").split()
 ITEM = {n: i for i, n in enumerate(ITEMS)}
 STEP = [-1, 1, -16, 16, -17, -15, 15, 17]
-FLOOR, SPIKES, STAIRS, PIT, WALL, EDGE = range(6)
-PAGES = dict(map=0x6000, occ=0x6100, harm=0x6300, marks=0x6400, taken=0x6500, steps=0x6600, items=0x6700)
+FLOOR, GRASS, SPIKES, STAIRS, PORTAL, PIT, WALL, EDGE = range(8)
+HEROES = "knight", "hunter", "thief", "wizard"
+CHARMS = ITEMS[16:24]
+PAGES = dict(map=0x6000, occ=0x6100, harm=0x6300, marks=0x6400, taken=0x6500, steps=0x6600, items=0x6700, hot=0x6C00, fire=0x6D00)
 FIELDS = "type square health sleep phase intent dir arg x y dx dy shield boom".split()
 
 
@@ -32,7 +34,8 @@ class Game:
         else:
             # The ROM jumps to a piece of code that replaces it with the RAM, where the game already is.
             stub = path("build/stub.bin")
-            if not os.path.exists(stub): open(stub, "wb").write(bytes([0xC3, 0x00, 0x7E]).ljust(0x66, b"\0") + b"\xED\x45")
+            upper = open(path("build/upper.bin"), "rb").read(); rom = (bytes([0xC3, 0x00, 0x7E]).ljust(0x66, b"\0") + b"\xED\x45").ljust(0x4000, b"\xFF") + upper.ljust(0x4000, b"\xFF")
+            if not os.path.exists(stub) or open(stub, "rb").read() != rom: open(stub, "wb").write(rom)
             s.m = Machine(stub, path("build/game.sym"), seed)
             game = np.fromfile(path("build/game.bin"), np.uint8)[:s.m.sym["code_end"]]
             s.m.ram[:len(game)] = game
@@ -53,7 +56,8 @@ class Game:
         """Press for two frames.  One is not enough while the game makes up for a slow frame."""
         s.frames(2, buttons); s.frames(after)
 
-    def start(s, seed=None, floor=1):
+    def start(s, seed=None, floor=1, hero=0):
+        s.poke("hero_kind", hero)
         if seed is not None: s.m.poke("seed", seed & 255); s.m.poke("seed", (seed >> 8) | 1, 1)
         s.press(A, 30)
         s.settle()
@@ -61,7 +65,7 @@ class Game:
 
     def go_to(s, floor):
         """Leave the current floor by its stairs."""
-        s.poke("floor", floor - 1); s.poke("has_key", 1)
+        s.poke("floor", floor - 1); s.poke("has_key", 1); s.poke("shop", int(floor > 1 and floor % 4 == 1))      # The merchant comes before.
         s.poke("stairs_square", s.hero.square); s.act(B); s.settle()
 
     def settle(s, most=200):
@@ -96,7 +100,9 @@ class Game:
         """An empty floor, where the things are put by hand.  The hero is in the middle, at square $57."""
         m = np.full((16, 16), EDGE, np.uint8); m[1:12, 1:15] = FLOOR
         s.page("map")[:] = m.ravel()
-        for p in "occ", "harm", "marks", "taken", "items": s.page(p)[:] = 0
+        for p in "occ", "harm", "marks", "taken", "items", "hot", "fire": s.page(p)[:] = 0
+        for n in "burning", "portals", "region", "boss", "shop": s.poke(n, 0)
+        s.poke("portals", 0, 1)
         s.m.ram[0x6A20:0x6B00] = 0; s.poke("spike_time", 0); s.poke("has_key", 0); s.poke("stairs_square", 0xB1)
         s.page("map")[0xB1] = STAIRS
         s.place_hero(0x57); s.redraw()

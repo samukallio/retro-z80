@@ -4,6 +4,8 @@
 ;   Assemble:  python tools/build.py
 ; ============================================================================
 
+include "build/upper.sym"           ; Labels of the data in the upper ROM, see upper.asm.
+
 ; --- Hardware ----------------------------------------------------------------
 
 INPUT_LATCH_PORT:   equ $00
@@ -22,7 +24,8 @@ BUTTONS_MOVE:       equ $0F
 
 ; --- Memory map --------------------------------------------------------------
 ;
-; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.
+; The game runs from RAM at $0000, where loader.asm unpacks it from the ROM.  Pictures, texts and
+; music stay in the upper half of the ROM, see upper.asm.
 ;
 ; A floor has 16 x 13 squares.  The number of a square is 16 * row + column, and the pages below
 ; have one byte for each.  The rows 13 to 15 are not on the screen.  MAP says that they are solid,
@@ -52,7 +55,8 @@ ITEMS:              equ $6700       ; See ITEM_*, 0 = none.
 REDRAW:             equ $6800
 THINGS:             equ $6A00       ; The hero, monsters, and everything else that can be hit.
 QUEUE:              equ $6B00       ; For the search in flood.
-SPRITES:            equ $6C00       ; 64 bytes each, see make_sprites.
+HOT:                equ $6C00       ; 1 = the damage in HARM also sets fire to grass.
+FIRE:               equ $6D00       ; Burning grass: 1 = it hurts in this turn, 2 = from the next one on.
 LIST_END:           equ $7F00
 LIST:               equ LIST_END - LIST_GROUPS * 6
 RECORDS:            equ $7FE0       ; Nothing else uses this part, so they survive a reset.
@@ -62,11 +66,13 @@ MAP_SQUARES:        equ 13 * 16
 
 ; What a square is made of.  Each of them stops less than the next one.
 SQUARE_FLOOR:       equ 0
-SQUARE_SPIKES:      equ 1
-SQUARE_STAIRS:      equ 2
-SQUARE_PIT:         equ 3           ; Only for those that fly.
-SQUARE_WALL:        equ 4           ; Only for ghosts.
-SQUARE_EDGE:        equ 5
+SQUARE_GRASS:       equ 1           ; Burns.
+SQUARE_SPIKES:      equ 2
+SQUARE_STAIRS:      equ 3
+SQUARE_PORTAL:      equ 4
+SQUARE_PIT:         equ 5           ; Only for those that fly.
+SQUARE_WALL:        equ 6           ; Only for ghosts.
+SQUARE_EDGE:        equ 7
 
 TAKEN_MOVE:         equ 1
 TAKEN_GRAVE:        equ 2           ; Something rises here.
@@ -77,7 +83,7 @@ LIST_GROUPS:        equ LIST_BLOCKS * 8
 
 ; --- Things ------------------------------------------------------------------
 ;
-; The hero is the first one.  The last enemy takes the 4 places after it, one for each of its squares.
+; The hero is the first one.  A boss takes the 4 places after it, one for each of its squares.
 
 T_TYPE:             equ 0           ; See THING_*, 0 = free.
 T_SQUARE:           equ 1
@@ -91,7 +97,7 @@ T_X:                equ 8           ; Position on the screen in pixels.
 T_Y:                equ 9
 T_DX:               equ 10          ; Pixels per frame while it moves.
 T_DY:               equ 11
-T_SHIELD:           equ 12          ; 1 = cannot be hurt.
+T_SHIELD:           equ 12          ; Cannot be hurt because of 1 = its shield, 2 = a priest.
 T_BOOM:             equ 13          ; Has exploded already, see add_harm_things.
 THING_SIZE:         equ 16
 HERO:               equ THINGS + $10
@@ -117,10 +123,16 @@ text_xor:           ds 1
 blink:              ds 1            ; Counts frames.
 bob:                ds 1            ; 1 = the monsters crouch.
 
+hero_kind:          ds 1            ; See hero_data.
+
 ; The run.  Cleared at its start.
 RUN_VARS:
 floor:              ds 1            ; From 1 on.
+region:             ds 1            ; 0 to 2: 4 floors each.
+boss:               ds 1            ; 0 = king, 1 = queen, 2 = dragon.
+shop:               ds 1            ; 1 = with the merchant, who comes after the boss of this floor.
 gold:               ds 2            ; BCD, low byte first.
+earned:             ds 2            ; The same, with everything that was spent.
 hearts_most:        ds 1
 weapon:             ds 1            ; Item numbers, 0 = none.
 tools:              ds 3
@@ -135,6 +147,8 @@ has_key:            ds 1
 spike_time:         ds 1
 start_square:       ds 1
 stairs_square:      ds 1
+portals:            ds 2            ; Their squares, or 0.
+burning:            ds 1            ; 1 = there may be something in FIRE.
 waited:             ds 1            ; The hero did not move in this turn.
 kills:              ds 1            ; In this turn.
 resolving:          ds 1            ; 1 = the harm is happening, 0 = it is only shown.
@@ -144,20 +158,22 @@ tool_used:          ds 1
 budget:             ds 1
 floor_squares:      ds 1
 offers:             ds 2            ; Squares of the two items of which one can be taken.
-step_flags:         ds 1            ; For choose_step.
 step_best:          ds 1
-step_dir:           ds 1
 hurt_total:         ds 1
 king_harm:          ds 1
 flashing:           ds 1            ; 255 = the squares in HARM are inverted.
 hold_time:          ds 1
 ready:              ds 1            ; 1 = waiting for the player.  Only for the tests.
 
-; Sound.
-voices:             ds 2 * 5
+; Sound, see ../library/sound3.asm.
+voices:             ds 3 * 10
+song_now:           ds 2
+demo:               ds 1
 music_on:           ds 1
 music_speed:        ds 1
+music_fast:         ds 1
 music_frame:        ds 1
+control:            ds 1
 sfx_next:           ds 2
 sfx_left:           ds 1
 sfx_number:         ds 1
@@ -317,7 +333,6 @@ boot:
     ld bc, $3DFF                    ; Everything up to the records.
     ld (hl), 0
     ldir
-    call make_sprites
     call check_records
     jp title
 
@@ -687,16 +702,27 @@ _clear:
     ld l, a
     ld a, (hl)
     cp SQUARE_WALL
-    ld a, TILE_TOP
-    jr nc, _tile
-    ld a, (floor)                   ; Floors 4 to 7 have other walls.
-    and 4
-    rrca
-    rrca
-    add a, TILE_WALL1
+    ld b, TILE_TOP1
+    jr nc, _wall
+    ld b, TILE_WALL1
+_wall:
+    ld a, (region)
+    add a, b
     jr _tile
 _open:
     ; The first tiles are in the order of the kinds.
+    cp SQUARE_GRASS
+    jr nz, _no_grass
+    ld h, FIRE / 256
+    ld l, c
+    ld b, a
+    ld a, (hl)
+    or a
+    ld a, b
+    jr z, _tile
+    ld a, TILE_FIRE
+    jr _tile
+_no_grass:
     cp SQUARE_STAIRS
     jr nz, _tile
     ld a, (has_key)
@@ -705,6 +731,16 @@ _open:
     jr nz, _tile
     ld a, SQUARE_STAIRS
 _tile:
+    ; The merchant and his signs stand in front of a wall, but need a black background.
+    ld h, ITEMS / 256
+    ld l, c
+    ld b, a
+    ld a, (hl)
+    cp ITEM_MERCHANT
+    ld a, b
+    jr c, _picture
+    xor a
+_picture:
     ld hl, tile_data
     call picture
     ex de, hl
@@ -783,92 +819,8 @@ STRIPES:            equ $11
 
 ; --- Sprites -----------------------------------------------------------------
 
-; The sprites in the ROM only have the white pixels.  Add a black outline.  In SPRITES, each
-; row consists of 2 x 2 bytes: pixels that are covered, and those of them that are black.  The last
-; row of the sprite before counts as a neighbour, too, but that is hard to see.
-make_sprites:
-    ; The data has the left halves of all sprites, and then how the right halves differ from their
-    ; mirror images.  Put them together first, where LIST will be.
-    ld hl, sprite_data
-    ld ix, sprite_data + SPRITE_COUNT * 16
-    ld de, LIST + 2
-_half:
-    ld a, (hl)
-    inc hl
-    ld (de), a
-    inc de
-    ld b, 8
-_bit:
-    rra
-    rl c
-    djnz _bit
-    ld a, (ix + 0)
-    inc ix
-    xor c
-    ld (de), a
-    inc de
-    ld a, d
-    cp (LIST + 2 + SPRITE_COUNT * 32) / 256 + 1
-    jr nz, _half
-    ; The last enemy is twice as wide, so the data has its 1st and 4th column, and then its 2nd and
-    ; 3rd one.
-    ld ix, LIST + 2 + SPRITE_KING0 * 32
-    ld b, 32
-_king:
-    ld c, (ix + 1)
-    ld a, (ix + 64)
-    ld (ix + 1), a
-    ld a, (ix + 65)
-    ld (ix + 64), a
-    ld (ix + 65), c
-    inc ix
-    inc ix
-    djnz _king
-    ld ix, LIST + 2
-    ld de, SPRITES
-    ld bc, SPRITE_COUNT * 16
-_row:
-    push bc
-    ld a, (ix + 0)
-    or (ix - 2)
-    or (ix + 2)
-    ld l, a
-    ld c, a
-    ld a, (ix + 1)
-    or (ix - 1)
-    or (ix + 3)
-    ld h, a
-    ld b, a
-    ; HL = these pixels, and those to the left and to the right of them.
-    add hl, hl
-    ld a, h
-    or b
-    ld h, a
-    ld a, l
-    or c
-    srl b
-    rr c
-    or c
-    ld (de), a
-    inc de
-    xor (ix + 0)
-    ld (de), a
-    inc de
-    ld a, h
-    or b
-    ld (de), a
-    inc de
-    xor (ix + 1)
-    ld (de), a
-    inc de
-    inc ix
-    inc ix
-    pop bc
-    dec bc
-    ld a, b
-    or c
-    jr nz, _row
-    ret
+; The sprites have a black outline.  Each row consists of 2 x 2 bytes: pixels that are covered, and
+; those of them that are black.
 
 ; Draw sprite A on square C.
 draw_on_square:
@@ -887,7 +839,7 @@ sprite_address:
     rr l
     srl h
     rr l
-    ld de, SPRITES
+    ld de, sprite_data
     add hl, de
     ex de, hl
     ret
@@ -1083,10 +1035,25 @@ call_de:
 draw_thing:
     ld a, (ix + T_TYPE)
     dec a
+    jr z, _hero
+    cp THING_KING - 1
+    jr nc, _boss
     cp THING_GUARD - 1
     jr nz, _sprite
-    sub (ix + T_SHIELD)
+    bit 0, (ix + T_SHIELD)
+    jr nz, _sprite
     inc a                           ; The next picture is the one without the shield.
+    jr _sprite
+_boss:
+    ld e, a                         ; Each of them has 4 pictures.
+    ld a, (boss)
+    add a, a
+    add a, a
+    add a, e
+    jr _sprite
+_hero:
+    ld a, (hero_kind)
+    call hero_sprite
 _sprite:
     ld e, a
     ld b, (ix + T_Y)
@@ -1105,6 +1072,13 @@ _sprite:
 _still:
     ld a, e
     jp draw_sprite
+
+; A = picture of hero A.
+hero_sprite:
+    or a
+    ret z
+    add a, SPRITE_HUNTER - 1
+    ret
 
 ; The last part of square C: numbers and signs in front of the things, and flashes.
 finish_square:
@@ -1149,6 +1123,9 @@ _health:
     add a, SPRITE_HEALTH0
     call _overlay
 _sign:
+    bit 1, (ix + T_SHIELD)
+    ld a, SPRITE_SHIELDED
+    call nz, _overlay
     ld a, (ix + T_SLEEP)
     ld b, SPRITE_ASLEEP
     cp ASLEEP
@@ -1222,8 +1199,6 @@ include "monsters.asm"
 include "floor.asm"
 include "menus.asm"
 include "sound.asm"
-include "text.asm"
-include "data.asm"
 
 code_end:
 

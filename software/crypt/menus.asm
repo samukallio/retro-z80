@@ -48,39 +48,74 @@ tool_message:
     ld hl, tools
     rst add_hl_a
     ld a, (hl)
+    or a
+    ret z
     jr item_message
 
 start_message:
+    ld hl, text_shop
+    ld a, (shop)
+    or a
+    jr nz, message
     ld a, (floor)
-    ld hl, text_king
-    cp FLOORS
-    jr z, message
     ld hl, text_first
     dec a
     jr z, message
-    jr clear_message
+    ld hl, text_garden
+    cp 5 - 1
+    jr z, message
+    ld hl, text_depths
+    cp 9 - 1
+    jr z, message
+    inc a
+    and 3
+    jr nz, clear_message
+    ld de, text_bosses
+    ld a, (boss)
+    call find_text
+    ex de, hl
+    jr message
 
 ; Everything in the panel, except for the message.
 draw_panel:
     call draw_hearts
-    ld de, text_floor
     ld bc, 256 * (PANEL_ROW + 13) + 1
+    ld a, (shop)
+    or a
+    ld de, text_merchant
+    jr z, _floor
     call print
-    ld a, (floor)
-    call print_digit
+    jr _below
+_floor:
+    call print_floor
+    ld de, text_blank
+    call print
+_below:
     ld bc, 256 * (PANEL_ROW + 25) + 1
-    ld a, (floor)
-    cp FLOORS
+    ld a, (FIRST + T_TYPE)
+    cp THING_KING
     jr nz, _gold
     ld de, text_health
     call print
     ld a, (FIRST + T_HEALTH)
+    ld d, ' '
+    cp 10
+    jr c, _one
+    ld d, '1'
+    sub 10
+_one:
+    push af
+    dec c
+    ld a, d
+    call print_char
+    pop af
     call print_digit
     jr _tools
 _gold:
     ld de, text_gold
     call print
-    call print_gold
+    ld hl, gold + 1
+    call print_number
 _tools:
     ld a, (weapon)
     ld bc, PANEL_ROW * 256 + ICONS_COLUMN
@@ -153,7 +188,6 @@ _no_charm:
     pop de
     inc c
     inc c
-    inc c
     inc d
     ld a, d
     cp ITEM_KEY
@@ -206,8 +240,20 @@ print_digit:
     add a, '0'
     jp print_char
 
-print_gold:
-    ld hl, gold + 1
+; "FLOOR" and its number, with 1 or 2 digits.
+print_floor:
+    ld de, text_floor
+    call print
+    ld a, (floor)
+    cp 10
+    jr c, print_digit
+    push af
+    ld a, '1'
+    call print_char
+    pop af
+    sub 10
+    jr print_digit
+
 ; Print 4 digits, from the two bytes that end at HL.
 print_number:
     call _byte
@@ -258,7 +304,7 @@ _empty:
 
 ; --- Pause -------------------------------------------------------------------
 ;
-; Two pages: what is on this floor, and what the hero has.
+; Three pages: what is on this floor, what the hero has, and what the signs mean.
 
 pause:
     rst sound
@@ -279,15 +325,28 @@ _look:
     jr nz, _look
     jr _next
 _found:
+    ld a, b                         ; Is there still room?
+    cp 12 * 16
+    jr nc, _next
     push de
-    ld c, 8
-    ld d, 0
     ld a, e
+    cp THING_KING
+    jr nz, _no_boss
+    ld a, (boss)
+    add a, e
+_no_boss:
     dec a
     push af
+    ld a, e
+    dec a
+    cp THING_KING - 1               ; A boss is too large for a picture.
+    jr z, _no_picture
+    ld c, 8
+    ld d, 0
     push bc
     call draw_sprite
     pop bc
+_no_picture:
     pop af
     dec a
     ld de, text_things
@@ -319,6 +378,9 @@ _charm:
     call c, _line
     pop af
     jr nz, _charm
+    call wait_button
+    jr nz, _leave
+    call show_signs
     call wait_button
     jr nz, _leave
     call clear_message
@@ -361,21 +423,76 @@ print_line:
     ld b, a
     ret
 
+; A page that explains the signs.
+show_signs:
+    call clear_page
+    ld hl, sign_pictures
+    ld de, text_signs
+_sign:
+    ld a, (hl)
+    inc hl
+    push hl
+    push de
+    push bc
+    bit 7, a
+    jr nz, _tile
+    ld c, 8
+    ld d, 0
+    call draw_sprite
+    jr _text
+_tile:
+    and $7F
+    ld hl, tile_data
+    call picture
+    push hl
+    ld c, 1
+    call shadow_address
+    pop de
+    call add_picture
+_text:
+    pop bc
+    pop de
+    ld c, 4
+    ld a, b
+    add a, 4
+    ld b, a
+    call print                      ; DE goes on to the next text.
+    ld a, b
+    add a, 12
+    ld b, a
+    pop hl
+    cp 2 + SIGNS * 16
+    jr nz, _sign
+    ret
+SIGNS:              equ 12
+sign_pictures:
+    db $80 + TILE_STRIPES, SPRITE_DAMAGE0, SPRITE_ARROW0, SPRITE_GRAVE, SPRITE_AWAKE, SPRITE_ASLEEP
+    db SPRITE_STUNNED, SPRITE_SHIELDED, SPRITE_HEALTH1, $80 + TILE_SPIKES, $80 + TILE_FIRE, $80 + TILE_PORTAL
+
 ; Wait for a button.  NZ if it is Select.
 wait_button:
-    xor a
-    ld (queued), a
-_frame:
-    call present
-    call random                     ; The time makes the floors different.
-    ld a, (queued)
-    and $F0
-    jr z, _frame
+    call wait_press
     push af
     rst sound
     db SFX_MENU
     pop af
     and 1 << BTN_SELECT
+    ret
+; A = the next button that is pressed: A, B, Start or Select.
+wait_press:
+    ld e, $F0
+; ... or one of those in E.
+wait_for:
+    xor a
+    ld (queued), a
+_frame:
+    push de
+    call present
+    call random                     ; The time makes the floors different.
+    pop de
+    ld a, (queued)
+    and e
+    jr z, _frame
     ret
 
 ; Clear everything above the panel, and B = first row.
@@ -390,13 +507,20 @@ clear_page:
 
 ; --- Title -------------------------------------------------------------------
 
-TITLE_ROW:          equ 22
-PARADE_ROW:         equ 66
-HELP_ROW:           equ 100
-RECORD_ROW:         equ 206
+TITLE_ROW:          equ 14
+PARADE_ROW:         equ 54
+HEROES_ROW:         equ 90
+NAME_ROW:           equ 116
+SPECIAL_ROW:        equ 130
+EQUIPMENT_ROW:      equ 146
+START_HEARTS_ROW:   equ 170
+RECORD_ROW:         equ 190
 
 title:
     ld sp, STACK_TOP
+    ld hl, song_title
+    call go_on_music
+title_page:
     call clear_screen
     ld de, text_title
     ld bc, TITLE_ROW * 256 + 6
@@ -415,61 +539,193 @@ _letter:
     ld c, a
     jr _letter
 _letters_done:
-    ld de, text_help
-    ld bc, HELP_ROW * 256 + 5
-_line:
-    ld a, (de)
-    or a
-    jr z, _lines_done
-    call print
-    ld c, 5
-    ld a, b
-    add a, 15
-    ld b, a
-    jr _line
-_lines_done:
     ld de, text_start
-    ld b, RECORD_ROW + 20
+    ld b, RECORD_ROW + 24
     call print_centred
-    ld bc, RECORD_ROW * 256 + 7
-    ld de, text_record
-    call print
-    ld hl, RECORDS + 1
-    call print_number
+    ld de, text_play
+    ld b, RECORD_ROW + 42
+    call print_centred
     ; Some of the inhabitants.
     ld bc, PARADE_ROW * 256 + 24
-    xor a
+    ld a, SPRITE_RAT
 _monster:
     push af
     push bc
     ld d, 0
     call draw_sprite
-    ld de, 16 * 256 + 2
-    call mark_area
     pop bc
     ld a, c
     add a, 24
     ld c, a
     pop af
     inc a
-    cp 9
+    cp SPRITE_RAT + 9
     jr nz, _monster
-    ld hl, song_title
-    call play_music
+_choice:
+    call draw_heroes
+    ld e, $F3                       ; Also left and right
+    call wait_for
+    bit BTN_A, a
+    jr nz, _start
+    bit BTN_START, a
+    jr nz, _help
+    and 3
+    jr z, _choice
+    dec a                           ; Left is 1, right is 2.
+    add a, a
+    dec a
+    ld hl, hero_kind
+    add a, (hl)
+    and HEROES - 1
+    ld (hl), a
+    rst sound
+    db SFX_MENU
+    jr _choice
+_help:
+    rst sound
+    db SFX_MENU
+    call show_controls
     call wait_button
+    call clear_screen
+    call show_signs
+    call wait_button
+    jp title_page
+_start:
     rst sound
     db SFX_STAIRS
     call clear_screen
     call play_run
-    ; fall through to the end of the run
+    jp run_ends
+
+; How to play.
+show_controls:
+    call clear_screen
+    ld de, text_controls
+    ld bc, 20 * 256 + 2
+_line:
+    ld a, (de)
+    or a
+    ret z
+    call print
+    ld c, 2
+    ld a, b
+    add a, 18
+    ld b, a
+    jr _line
+
+; The heroes, and everything about the one that is chosen.
+draw_heroes:
+    ld bc, HEROES_ROW * 256
+    ld de, 256 * (RECORD_ROW + 8 - HEROES_ROW) + 32
+    call clear_box
+    ld bc, HEROES_ROW * 256 + 56
+    xor a
+_hero:
+    push af
+    push bc
+    call hero_sprite
+    ld d, 0
+    call draw_sprite
+    pop bc
+    pop af
+    ld hl, hero_kind
+    cp (hl)
+    jr nz, _other
+    push af
+    push bc
+    ld a, c
+    rrca
+    rrca
+    rrca
+    ld c, a
+    call invert_icon
+    pop bc
+    pop af
+_other:
+    push af
+    ld a, c
+    add a, 40
+    ld c, a
+    pop af
+    inc a
+    cp HEROES
+    jr nz, _hero
+    ld a, (hero_kind)
+    add a, a
+    ld de, text_heroes
+    call find_text
+    push de
+    ld b, NAME_ROW
+    call print_centred
+    pop de
+    ld a, 1
+    call find_text
+    ld b, SPECIAL_ROW
+    call print_centred
+    call hero_row
+    ld e, (hl)                      ; Hearts
+    inc hl
+    push de
+    ; Weapon, tools and charm.
+    ld bc, EQUIPMENT_ROW * 256 + 9
+    ld e, 4
+_item:
+    ld a, (hl)
+    inc hl
+    push hl
+    push de
+    or a
+    call nz, _icon
+    pop de
+    pop hl
+    dec e
+    jr nz, _item
+    ld a, (hl)
+    ld d, ITEM_CHARMS
+_charm:
+    or a
+    jr z, _charms_done
+    inc d
+    srl a
+    jr nc, _charm
+    push af
+    ld a, d
+    push de
+    call _icon
+    pop de
+    pop af
+    jr _charm
+_charms_done:
+    pop de
+    ld bc, START_HEARTS_ROW * 256 + 9
+_heart:
+    ld a, '&'
+    call print_char
+    dec e
+    jr nz, _heart
+    ld bc, RECORD_ROW * 256 + 7
+    ld de, text_record
+    call print
+    call hero_record
+    inc hl
+    jp print_number
+_icon:
+    call draw_icon
+    inc c
+    inc c
+    inc c
+    ret
 
 run_ends:
-    xor a
-    ld (music_on), a
+    call stop_music
     ld a, (run_over)
+    ld hl, song_death
     cp OVER_WON
-    ld hl, song_title
-    call z, play_music
+    jr c, _song
+    ld hl, song_win
+_song:
+    cp OVER_LEFT
+    call nz, start_song
     ld bc, 66 * 256
     ld de, 80 * 256 + 32
     call clear_box
@@ -484,27 +740,32 @@ run_ends:
 _result:
     ld b, 80
     call print_centred
-    ld bc, 106 * 256 + 7
-    ld de, text_floor
+    ld bc, 104 * 256 + 12
+    call print_floor
+    ld bc, 118 * 256 + 8
+    ld de, text_found
     call print
-    ld a, (floor)
-    call print_digit
-    inc c
-    inc c
-    ld de, text_gold
-    call print
-    call print_gold
-    ; The highest gold counts.
-    ld hl, (RECORDS)
-    ld de, (gold)
+    ld hl, earned + 1
+    call print_number
+    ; The highest gold of each hero counts.
+    call hero_record
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    push hl
+    ld hl, (earned)
     or a
+    ex de, hl
     sbc hl, de
+    pop hl
     jr nc, _no_record
-    ld (RECORDS), de
+    ld (hl), d
+    dec hl
+    ld (hl), e
     call sum_records
     ld (hl), a
     ld de, text_new
-    ld b, 120
+    ld b, 132
     call print_centred
 _no_record:
     ld b, 40                        ; Somebody may still be pressing buttons.
@@ -515,6 +776,13 @@ _pause:
     djnz _pause
     call wait_button
     jp title
+
+; HL = record of the chosen hero.
+hero_record:
+    ld hl, RECORDS
+    ld a, (hero_kind)
+    add a, a
+    jp add_hl_a
 
 clear_screen:
     ld bc, 0
@@ -571,14 +839,23 @@ wide_pixels:
 
 ; --- Record ------------------------------------------------------------------
 ;
-; The gold of the best run (2 bytes, BCD), and a check sum, because the record
-; survives a reset, but not turning off the power.
+; The gold of the best run of every hero (2 bytes each, BCD), a check sum, and a byte that is always
+; the same, because the records survive a reset, but not turning off the power.
+
+RECORDS_SIGN:       equ $C5
 
 check_records:
     call sum_records
     cp (hl)
+    inc l
+    ld a, RECORDS_SIGN
+    jr nz, _bad
+    cp (hl)
     ret z
-    ld b, 3
+_bad:
+    ld (hl), a
+    dec l
+    ld b, HEROES * 2 + 1
     xor a
 _clear:
     ld (hl), a
@@ -590,7 +867,7 @@ _clear:
 sum_records:
     ld hl, RECORDS
     xor a
-    ld b, 2
+    ld b, HEROES * 2
 _add:
     add a, (hl)
     rlca

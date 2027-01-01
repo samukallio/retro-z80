@@ -20,15 +20,19 @@ THING_OGRE:         equ 13
 THING_GHOST:        equ 14
 THING_TOTEM:        equ 15
 THING_NECRO:        equ 16
-THING_BONES:        equ 17
-THING_BARREL:       equ 18          ; From here on, they are not monsters,
-THING_BOMB:         equ 19
-THING_KING:         equ 20          ; except for this one, and its 3 other parts.
+THING_IMP:          equ 17
+THING_PRIEST:       equ 18
+THING_GOLEM:        equ 19
+THING_BONES:        equ 20
+THING_BARREL:       equ 21          ; From here on, they are not monsters,
+THING_CRATE:        equ 22
+THING_BOMB:         equ 23
+THING_KING:         equ 24          ; except for the boss, and its 3 other parts.
 
 ; What they do next.
 INTENT_NONE:        equ 0
 INTENT_MOVE:        equ 1           ; In direction T_DIR.
-INTENT_KING_MOVE:   equ 2
+INTENT_KING_MOVE:   equ 2           ; The same for a boss.
 INTENT_SUMMON:      equ 3           ; On square T_ARG.
 INTENT_ATTACKS:     equ 4           ; From here on, something is hurt.
 INTENT_HIT:         equ 4           ; The next square in direction T_DIR.
@@ -40,11 +44,17 @@ INTENT_CHARGE:      equ 9           ; The same, and it runs there.
 INTENT_CAST:        equ 10          ; Square T_ARG, and its 4 corners.
 INTENT_BLAST:       equ 11          ; Explodes.
 INTENT_RAYS:        equ 12          ; Everything in the 4 directions from T_DIR on.
-INTENT_RING:        equ 13          ; The last enemy: everything next to it,
+INTENT_RING:        equ 13          ; A boss: everything next to it,
 INTENT_RAIN:        equ 14          ; a pattern on the whole floor, made from T_ARG.
+INTENT_FIRE:        equ 15          ; A flame on square T_ARG.
+INTENT_STOMP:       equ 16          ; All 8 squares around it.
+INTENT_DROP:        equ 17          ; A boss lands on 2 x 2 squares from T_ARG on,
+INTENT_BREATH:      equ 18          ; breathes fire in direction T_DIR,
+INTENT_BEAMS:       equ 19          ; or hits everything in all 4 directions.
 
 WAKE_STEPS:         equ 11           ; Monsters wake up at this distance, or closer.
-KING_HEALTH:        equ 9
+FIRE_STEPS:         equ 6            ; The imp comes this close.
+BREATH_SQUARES:     equ 5
 
 ; For every kind of thing: health, kinds of squares that it cannot enter, gold (BCD),
 ; and from which floor on it appears * 16 + how much of the budget of a floor it takes.
@@ -54,21 +64,25 @@ thing_data:
     db 1, SQUARE_WALL, $03, $11
     db 1, SQUARE_PIT, $05, $22
     db 1, SQUARE_PIT, $04, $22
-    db 1, SQUARE_PIT, $01, $F0
+    db 1, SQUARE_PIT, $00, $F0
     db 2, SQUARE_PIT, $06, $32
     db 2, SQUARE_PIT, $07, $32
-    db 2, SQUARE_PIT, $08, $43
+    db 2, SQUARE_PIT, $08, $53
     db 1, SQUARE_PIT, $00, $F0
-    db 1, SQUARE_PIT, $05, $42
-    db 1, SQUARE_PIT, $10, $53
-    db 3, SQUARE_PIT, $12, $54
-    db 1, SQUARE_EDGE, $08, $62
-    db 2, SQUARE_PIT, $10, $63
-    db 2, SQUARE_PIT, $15, $74
+    db 1, SQUARE_PIT, $05, $52
+    db 1, SQUARE_PIT, $10, $63
+    db 3, SQUARE_PIT, $12, $64
+    db 1, SQUARE_EDGE, $08, $72
+    db 2, SQUARE_PIT, $10, $73
+    db 2, SQUARE_PIT, $15, $94
+    db 1, SQUARE_PIT, $07, $53
+    db 2, SQUARE_PIT, $09, $63
+    db 4, SQUARE_PIT, $15, $94
     db 1, SQUARE_PIT, $00, $F0
     db 1, SQUARE_PIT, $00, $F0
     db 1, SQUARE_PIT, $00, $F0
-    db KING_HEALTH, SQUARE_PIT, $00, $F0
+    db 1, SQUARE_PIT, $00, $F0
+    db 9, SQUARE_PIT, $00, $F0
     db 1, SQUARE_PIT, $00, $F0
     db 1, SQUARE_PIT, $00, $F0
     db 1, SQUARE_PIT, $00, $F0
@@ -127,7 +141,8 @@ _quiet:
     call animate
     ld hl, _drop
     rst each_thing
-    jp remove_dead
+    call remove_dead
+    jp burn_grass
 _drop:
     ld a, (ix + T_TYPE)
     cp THING_BOAR                   ; The only one that runs into pits.
@@ -141,6 +156,8 @@ _move:
     jr z, _step
     cp INTENT_KING_MOVE
     jp z, move_king
+    cp INTENT_DROP
+    jp z, drop_boss
     cp INTENT_SUMMON
     jr z, _summon
     inc b
@@ -186,7 +203,16 @@ _summon:
     rst sound
     db SFX_WAKE
     push ix
+    ld a, (boss)
+    cp 1
     ld a, THING_BONES
+    jr nz, _bones
+    ld a, (ix + T_TYPE)
+    cp THING_KING
+    ld a, THING_BONES
+    jr nz, _bones
+    ld a, THING_BLOB                ; From the queen
+_bones:
     call new_thing
     pop ix
     ret
@@ -211,15 +237,29 @@ build_harm:
     ld a, (spike_time)
     cp SPIKE_TURNS - 1
     call z, _spikes
+    ld a, (burning)
+    or a
+    call nz, _fires
     ld hl, _thing
     rst each_thing
     jp add_explosions
+_fires:
+    ld l, 0
+    ld c, 1
+_fire:
+    ld h, FIRE / 256
+    ld a, (hl)
+    dec a
+    call z, add_flame
+    inc l
+    jr nz, _fire
+    ret
 _spikes:
     ld hl, MAP
     ld c, 1
 _square:
     ld a, (hl)
-    dec a                           ; SQUARE_SPIKES
+    cp SQUARE_SPIKES
     jr nz, _no_spikes
     ; The feather protects the hero.
     ld a, (charms)
@@ -253,6 +293,7 @@ _thing:
     ret                             ; L = square, A = direction, C = 1
 _shapes:
     dw _hit, _sweep, _sides, _leap, _shot, _shot, _cast, _blast, _rays, _ring, _rain
+    dw _flames, _stomp, _land, _breath, _beams
 
 _leap:
     rst next_square
@@ -354,7 +395,7 @@ _part:
 _rain:
     ld l, 0
 _drop:
-    ; Not on the last enemy itself: its parts are the first things.
+    ; Not on the king himself: his parts are the first things.
     ld h, OCC / 256
     ld a, (hl)
     sub FIRST & 255
@@ -369,7 +410,128 @@ _dry:
     jr nz, _drop
     ret
 
-; The squares next to the last enemy.
+_flames:
+    ld a, SFX_FIRE
+    call harm_sound
+    ld l, (ix + T_ARG)
+    jp add_flame
+_stomp:
+    ld a, SFX_BOOM
+    call harm_sound
+    ld c, 2
+    push hl
+    call add_around
+    pop hl
+    ld h, HARM / 256
+    dec (hl)                        ; Not itself.
+    dec (hl)
+    ret
+_land:
+    ld l, (ix + T_ARG)
+    ld c, 2
+    call _below
+    inc l
+    call _below
+    ld a, l
+    add a, 15
+    ld l, a
+    call _below
+    inc l
+_below:
+    ; Some of these squares may be below her already.
+    ld h, OCC / 256
+    ld a, (hl)
+    sub FIRST & 255
+    cp 4 * THING_SIZE
+    ret c
+    jp add_harm
+_beams:
+    ; Two rays side by side in every direction.  T_DIR is not needed otherwise.
+    ld b, 4
+_beam:
+    ld (ix + T_DIR), b
+    dec (ix + T_DIR)
+    push bc
+    call king_ahead
+    push de
+    call _beam_ray
+    pop de
+    ld l, e
+    call _beam_ray
+    pop bc
+    djnz _beam
+    ret
+_beam_ray:
+    ld c, 1
+_part_of_ray:
+    rst add_harm
+    ret nc
+    ld a, (ix + T_DIR)
+    rst next_square
+    jr _part_of_ray
+_breath:
+    ; A cone: 2 squares, then 4, and then always 6.
+    ld a, SFX_ROAR
+    call harm_sound
+    call king_ahead
+    ld a, e
+    sub l
+    ld d, a                         ; From one square of a row to the next one
+    ld e, 2                         ; Squares in this row
+    ld b, BREATH_SQUARES
+_row:
+    ; L = first square of the two in front.  The fire ends where both of them are a wall.
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_WALL
+    jr c, _burns
+    ld a, l
+    add a, d
+    push hl
+    ld l, a
+    ld a, (hl)
+    pop hl
+    cp SQUARE_WALL
+    ret nc
+_burns:
+    push hl
+    push bc
+    ld b, e
+    ld a, e                         ; Go back by (squares - 2) / 2.
+    rrca
+    dec a
+    jr z, _first
+    ld c, a
+    ld a, l
+_back:
+    sub d
+    dec c
+    jr nz, _back
+    ld l, a
+_first:
+    ld c, 1
+_across:
+    call add_flame
+    ld a, l
+    add a, d
+    ld l, a
+    djnz _across
+    pop bc
+    pop hl
+    ld a, (ix + T_DIR)
+    push de
+    rst next_square
+    pop de
+    ld a, e
+    cp 6
+    jr z, _wide
+    inc e
+    inc e
+_wide:
+    djnz _row
+    ret
+
+; The squares next to a boss.
 king_ring:
     db -17, -16, -15, -14, -1, 2, 15, 18, 31, 32, 33, 34
 
@@ -471,9 +633,61 @@ _next:
 plan_all:
     rst hero_square
     call flood
-    ld hl, _plan
+    ld hl, plan_thing
+    rst each_thing
+; Everything next to a priest who is awake cannot be hurt, except for other priests.
+protect:
+    ld hl, _protect
     jp each_thing
-_plan:
+_protect:
+    ld a, (ix + T_TYPE)
+    cp THING_PRIEST
+    ret nz
+    ld a, (ix + T_SLEEP)
+    or a
+    ret nz
+    ld l, (ix + T_SQUARE)
+    push ix
+    ld b, 8
+_beside:
+    push hl
+    ld a, b
+    dec a
+    rst next_square
+    call thing_at
+    jr z, _nobody
+    ld a, (ix + T_TYPE)
+    cp THING_PRIEST
+    jr z, _nobody
+    cp THING_BARREL
+    jr nc, _nobody
+    cp THING_HERO
+    jr z, _nobody
+    set 1, (ix + T_SHIELD)
+    push bc
+    call flag_squares
+    pop bc
+_nobody:
+    pop hl
+    djnz _beside
+    pop ix
+    ret
+
+; After a priest has died: protect only what is next to others.
+show_protected:
+    push ix
+    ld hl, _release
+    rst each_thing
+    call protect
+    pop ix
+    ret
+_release:
+    bit 1, (ix + T_SHIELD)
+    ret z
+    res 1, (ix + T_SHIELD)
+    jp flag_squares
+
+plan_thing:
     ld (ix + T_INTENT), INTENT_NONE
     ld (ix + T_SHIELD), 0
     ld a, (ix + T_SLEEP)
@@ -507,7 +721,8 @@ _awake:
 minds:
     dw mind_none, mind_rat, mind_bat, mind_archer, mind_slime, mind_slime, mind_toad, mind_boar
     dw mind_guard, mind_none, mind_fuse, mind_witch, mind_ogre, mind_ghost, mind_totem, mind_necro
-    dw mind_rat, mind_none, mind_bomb, mind_king, mind_none, mind_none, mind_none
+    dw mind_imp, flee, mind_golem, mind_rat, mind_none, mind_none, mind_bomb
+    dw mind_king, mind_none, mind_none, mind_none
 
 ; The rat and the bones walk to the hero, and hit it.
 mind_rat:
@@ -627,6 +842,30 @@ mind_witch:
     rst hero_square
     ld (ix + T_ARG), l
     ld a, INTENT_CAST
+    jp plan
+
+; The imp sets fire to the place of the hero, if it is not too far away.
+mind_imp:
+    call is_tired
+    jr nz, flee
+    ld l, (ix + T_SQUARE)
+    call distance
+    cp FIRE_STEPS + 1
+    jp nc, plan_walk
+    ld (ix + T_PHASE), 1
+    rst hero_square
+    ld (ix + T_ARG), l
+    ld a, INTENT_FIRE
+    jp plan
+
+; The golem does something in every second turn, like the ogre, but hits on all sides.
+mind_golem:
+    call is_second
+    ret nz
+    ld bc, $0800
+    call hero_near
+    jp nc, plan_walk
+    ld a, INTENT_STOMP
     jp plan
 
 ; Go away from the hero, if it is close.
@@ -940,37 +1179,60 @@ _visit:
     inc c
     ret
 
-; --- The last enemy ----------------------------------------------------------
+; --- Bosses ------------------------------------------------------------------
 
-; What it does, one after the other.  While it has less than half of its health, it does not
-; rest.
+; What they do, one after the other.  With less than half of their health, they do not rest.
 KING_TURNS:         equ 8
 king_plans:
     db INTENT_KING_MOVE, INTENT_RING, INTENT_NONE, INTENT_RAIN
-    db INTENT_KING_MOVE, INTENT_RING, INTENT_SUMMON, INTENT_RAIN
+    db INTENT_KING_MOVE, INTENT_BEAMS, INTENT_SUMMON, INTENT_RAIN
+    ; Queen
+    db INTENT_DROP, INTENT_NONE, INTENT_RING, INTENT_DROP
+    db INTENT_NONE, INTENT_SUMMON, INTENT_DROP, INTENT_RING
+    ; Dragon
+    db INTENT_KING_MOVE, INTENT_BREATH, INTENT_NONE, INTENT_KING_MOVE
+    db INTENT_BREATH, INTENT_RING, INTENT_KING_MOVE, INTENT_NONE
+
+boss_health:
+    db 12, 7, 11
 
 mind_king:
     ld a, (ix + T_PHASE)
     inc a
     and KING_TURNS - 1
     ld (ix + T_PHASE), a
+    ld l, a
+    ld a, (boss)
+    add a, a
+    add a, a
+    add a, a
+    add a, l
     ld hl, king_plans
     rst add_hl_a
     ld a, (hl)
     or a
     jr nz, _plan
+    ld a, (boss)
+    ld hl, boss_health
+    rst add_hl_a
     ld a, (ix + T_HEALTH)
-    cp KING_HEALTH / 2 + 1
+    add a, a
+    cp (hl)
     ret nc
     ld a, INTENT_RING
 _plan:
     ld (ix + T_INTENT), a
     cp INTENT_RAIN
-    jr z, _rain
+    jp z, _rain
     cp INTENT_SUMMON
-    jr z, _summon
+    jp z, _summon
+    cp INTENT_DROP
+    jp z, plan_drop
+    cp INTENT_BREATH
+    jr z, _breath
     cp INTENT_KING_MOVE
     ret nz
+_walk:
     ; Go to the hero, first to the same rows, and then to the same columns.
     rst hero_square
     ld b, l
@@ -1017,6 +1279,51 @@ _stay:
 _enter:
     ld a, SQUARE_PIT
     jp is_free
+_breath:
+    ; In the direction in which the hero is farther away.
+    rst hero_square
+    ld a, l
+    and $0F
+    ld b, a
+    ld a, (ix + T_SQUARE)
+    and $0F
+    sub b
+    ld de, 0                        ; D = distance, E = direction: left
+    call _farther
+    ld a, l
+    rrca
+    rrca
+    rrca
+    rrca
+    and $0F
+    ld b, a
+    ld a, (ix + T_SQUARE)
+    rrca
+    rrca
+    rrca
+    rrca
+    and $0F
+    sub b
+    ld c, 2                         ; Up
+    call _compare
+    ld (ix + T_DIR), e
+    ret
+; A = first row or column of the boss, less the one of the hero.
+_farther:
+    ld c, e
+_compare:
+    ret z
+    jr nc, _distance                ; To the left, or up
+    neg
+    dec a                           ; It has 2 of them.
+    ret z
+    inc c
+_distance:
+    cp d
+    ret c
+    ld d, a
+    ld e, c
+    ret
 _rain:
     call random
     or 1                            ; So that there is always a free square beside the others.
@@ -1028,7 +1335,7 @@ _summon:
     ld (ix + T_ARG), l
     ret
 
-; L and E = the two squares in front of the last enemy, in direction T_DIR.
+; L and E = the two squares in front of a boss, in direction T_DIR.
 king_ahead:
     ld a, (ix + T_DIR)
     add a, a
@@ -1047,7 +1354,7 @@ king_ahead:
 _squares:
     db -1, 15, 2, 18, -16, -15, 32, 33
 
-; Move all 4 parts, if there still is room.  They follow each other in THINGS.
+; Move all 4 parts, if there still is room.
 move_king:
     call king_ahead
     ld a, SQUARE_PIT
@@ -1057,10 +1364,16 @@ move_king:
     ld a, SQUARE_PIT
     rst is_free
     ret nz
+    ld l, (ix + T_SQUARE)
     ld a, (ix + T_DIR)
-    ld c, a
+    rst next_square
     rst sound
     db SFX_PUSH
+; The boss goes to square L.
+move_boss:
+    ld a, l
+    sub (ix + T_SQUARE)
+    ld c, a
     push ix
     call _parts                     ; The parts clear the squares of each other,
     pop ix
@@ -1079,11 +1392,82 @@ _again:                             ; so write them again.
 _parts:
     ld b, 4
 _part:
-    ld l, (ix + T_SQUARE)
-    ld a, c
-    rst next_square
+    ld a, (ix + T_SQUARE)
+    add a, c
+    ld l, a
     call move_thing
     ld de, THING_SIZE
     add ix, de
     djnz _part
     ret
+
+; The queen wants to land on the hero: try all 4 places where the hero is below her.  If there is
+; no room, she walks.
+plan_drop:
+    rst hero_square
+    ld b, 4
+    ld de, _places
+_place:
+    ld a, (de)
+    inc de
+    add a, l
+    push hl
+    push bc
+    push de
+    ld l, a
+    ld (ix + T_ARG), a
+    ld c, HERO & 255                ; The hero may be there.
+    call can_land
+    pop de
+    pop bc
+    pop hl
+    ret z
+    djnz _place
+    ld (ix + T_INTENT), INTENT_NONE
+    ret
+_places:
+    db 0, -1, -16, -17
+
+; Z if there is room for a boss on square L and the 3 others, except for the thing C.
+can_land:
+    call _free
+    ret nz
+    inc l
+    call _free
+    ret nz
+    ld a, l
+    add a, 15
+    ld l, a
+    call _free
+    ret nz
+    inc l
+_free:
+    ld h, MAP / 256
+    ld a, (hl)
+    cp SQUARE_PIT
+    jr nc, _no
+    ld h, OCC / 256
+    ld a, (hl)
+    or a
+    ret z
+    cp c
+    ret z
+    sub FIRST & 255                 ; The boss itself is no problem.
+    cp 4 * THING_SIZE
+    jr nc, _no
+    xor a
+    ret
+_no:
+    or 1
+    ret
+
+; She lands where it was shown, if nobody is there any more.
+drop_boss:
+    ld l, (ix + T_ARG)
+    ld c, 0
+    call can_land
+    ret nz
+    rst sound
+    db SFX_BOOM
+    ld l, (ix + T_ARG)
+    jp move_boss

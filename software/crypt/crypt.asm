@@ -345,14 +345,17 @@ show_frame:
 ; Show everything that was drawn, at the start of the next vertical blank, and read the input.
 present:
     call build_list
-    ld a, 1
-    ld (frame_ready), a
     ld hl, blink
     inc (hl)
+    ld a, 1
+    ld (frame_ready), a
 _wait:
     ld a, (frame_ready)
     or a
-    jr nz, _wait
+    jr z, _shown
+    halt
+    jr _wait
+_shown:
     call read_input
     ld hl, queued
     or (hl)

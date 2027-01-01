@@ -1,0 +1,42 @@
+; Songs.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
+
+; Title: a proud dance in three, in D minor.  12 steps per bar.
+@song title 6
+lead D5:4 A4:2 D5 E5 F5 | E5:6 C5:2 A4:4 | A#4:4 G4:2 A#4 C5 D5 | C#5:6 A4:2 E5:4
+lead F5:4 D5:2 F5 G5 A5 | G5:6 E5:2 C5:4 | A#4:2 D5 G5 F5 E5 C#5 | D5:10 .:2
+bass D3:4 A3:2 . A3 . | A2:4 E3:2 . E3 . | G2:4 D3:2 . D3 . | A2:4 E3:2 . E3 .
+bass D3:4 A3:2 . A3 . | C3:4 G3:2 . G3 . | G2:4 D3:2 A2:4 E3:2 | D3:4 A2:2 D3:4 .:2
+chords .:4 D4m:2 . D4m . | .:4 A3m:2 . A3m . | .:4 G3m:2 . G3m . | .:4 A3:2 . A37 .
+chords .:4 D4m:2 . D4m . | .:4 C4:2 . C4 . | .:4 G3m:2 .:4 A37:2 | .:4 D4m:2 D4m:4 .:2
+
+; Match: quiet and tense, so that the blades can be heard.  16 steps per bar.
+@song match 7
+lead .:16 | .:16 | D4:2 F4 A4 F4 G4 E4 C4 E4 | D4:8 . 
+lead .:16 | .:16 | F4:2 A4 C5 A4 A#4 G4 E4 G4 | A4:6 G4:2 F4:4 E4
+bass D2:2 . D2 A2 . D3 A2 . | A#1 . A#1 F2 . A#2 F2 . | D2 . D2 A2 . D3 C3 . | D2 . A2 . D2 . C2 C#2
+bass D2 . D2 A2 . D3 A2 . | G2 . G2 D3 . G3 D3 . | F2 . F2 C3 . F3 C3 . | A2 . E3 . A2 . G2 E2
+chords .:4 D4m:2 . .:4 D4m:2 . | .:4 A#3:2 . .:4 A#3:2 . | .:4 D4m:2 . .:4 C4:2 . | .:4 D4m:2 .:10
+chords .:4 D4m:2 . .:4 D4m:2 . | .:4 G3m:2 . .:4 G3m:2 . | .:4 F3:2 . .:4 C4:2 . | .:4 A3:2 .:4 A37:2 .:4
+
+@song won 5 once
+lead D5:2 F#5 A5 D6:4 A5:2 D6:10
+bass D3:6 A2 D3:10
+chords D4:6 A3 D4:10
+
+@song lost 7 once
+lead F5:3 E5:1 D5:4 A#4 A4:8
+bass D3:4 C3 A#2 A2:8
+chords D4m:4 C4 A#3 A3:8
+
+; The cup: the title in major.
+@song ending 6
+lead D5:4 A4:2 D5 E5 F#5 | G5:6 E5:2 C#5:4 | B4:4 G4:2 B4 C#5 D5 | E5:6 C#5:2 A4:4
+lead F#5:4 D5:2 F#5 G5 A5 | B5:6 G5:2 E5:4 | C#5:2 E5 G5 F#5 E5 C#5 | D5:10 .:2
+bass D3:4 A3:2 . A3 . | A2:4 E3:2 . E3 . | G2:4 D3:2 . D3 . | A2:4 E3:2 . E3 .
+bass D3:4 A3:2 . A3 . | G2:4 D3:2 . D3 . | A2:4 E3:2 . E3 . | D3:4 A2:2 D3:4 .:2
+chords .:4 D4:2 . D4 . | .:4 A3:2 . A3 . | .:4 G3:2 . G3 . | .:4 A3:2 . A37 .
+chords .:4 D4:2 . D4 . | .:4 G3:2 . G3 . | .:4 A3:2 . A37 . | .:4 D4:2 D4:4 .:2

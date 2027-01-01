@@ -1,4 +1,3 @@
 build/
 __pycache__/
 *.sym
-state.dat

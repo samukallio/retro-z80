@@ -1,0 +1,299 @@
+; The kitchens of GALLEY.  tools/gfx.py turns this into data.asm.
+;
+;   text                  up to 3 lines for the card, of 30 characters
+;   time                  seconds
+;   every, patience       seconds between two orders, and until an order is gone
+;   plates                how many there are, 0 = no limit
+;   orders                8 dishes, one of which is picked for each order
+;   one, two              scores for 1, 2 and 3 stars with one and with two players
+;   waves                 a letter for every half second: . L R U D, which starts again at the end
+;
+;   .  floor      #  wall       ~  open hatch in the floor, for throwing things across
+;   =  smooth counter           +  counter with a rim, where nothing slides
+;   B  board      T  tuna table for two cooks      P  pot       F  pan
+;   O  oven       W  bellows    D  plates          R  dirty plates come back
+;   S  sink       H  serving hatch                 X  bin
+;   f c o d t  crate with fish, carrots, onions, dough, tuna       1 2  the cooks start here
+
+@kitchen HARBOUR
+text CUT IT, PUT IT ON A PLATE AND
+text SERVE IT AT THE BELL.
+time 120
+every 14
+patience 70
+plates 0
+orders d_fillet d_fillet d_fillet d_fillet d_carrot d_carrot d_carrot d_carrot
+one 110 190 270
+two 170 300 420
+waves ............
+###############
+###############
+##+f+++++++c+##
+##+.........+##
+##B..1...2..B##
+##+.........+##
+##+..+++++..+##
+##+.........+##
+##D.........H##
+##+.........+##
+##+++++X+++++##
+###############
+@kitchen FIRST_SWELL
+text THINGS SLIDE ON THE SMOOTH
+text COUNTERS, AND INTO THE HATCH.
+text FALLING PLATES BREAK.
+time 120
+every 14
+patience 70
+plates 0
+orders d_fillet d_fillet d_carrot d_salad d_salad d_salad d_fillet d_carrot
+one 90 150 210
+two 150 250 360
+waves ................RRRR............LLLL
+###############
+#B+f+++D+++c+B#
+#.............#
+#.............#
+#..1.======H..#
+#.............#
+#.............#
+#..H======.2..#
+#.............#
+#.............#
+#+++o+++X+++o+#
+###############
+@kitchen THE_LONG_COUNTER
+text TWO ROOMS. REACH OVER THE
+text COUNTER. THE RIM KEEPS
+text THINGS WHERE THEY ARE.
+time 120
+every 14
+patience 80
+plates 0
+orders d_fillet d_fillet d_fillet d_carrot d_carrot d_salad d_salad d_salad
+one 140 250 350
+two 150 260 360
+waves ............RRRR..........LLLL
+###############
+###############
+#f++++B#++D+c+#
+#......=......#
+#......+......#
+#..1...=...2..H
+#......+......#
+#B.....+.....+#
+#......=......H
+#++B+++#+o+X++#
+###############
+###############
+@kitchen HOT_PANS
+text FRY THE FISH, AND TAKE IT OUT
+text BEFORE IT BURNS. WATCH THE
+text WARNING SIGN.
+time 150
+every 14
+patience 80
+plates 0
+orders d_fried d_fried d_fried d_fried d_fried_carrot d_fried_carrot d_fried_carrot d_fillet
+one 100 170 240
+two 180 310 440
+waves ............LLLL........RRRR....RRRR....
+###############
+###############
+#+f++FF+++c+++#
+#.............#
+#B..1......2..H
+#.............#
+#...=======...#
+#.............#
+#D...........B#
+#+++X+++++D+++#
+###############
+###############
+@kitchen THE_SLIDE
+text ONLY THE SEA BRINGS THINGS
+text TO THE OTHER ROOM. PUT THEM
+text ON THE SLIDE, AND WAIT.
+time 150
+every 15
+patience 90
+plates 0
+orders d_fried d_fried d_fried d_fried_carrot d_fried_carrot d_fillet d_fillet d_fried_carrot
+one 140 240 340
+two 150 260 380
+waves ........RRRRRR......LLL....RRRRR........RRRR....LLL
+###############
+###############
+#f++++###++++D#
+#.....###.....#
+#.1...###...2.H
+#.....###.....#
+#...+=======+.#
+#.....###.....#
+#B....###....F#
+#+B+c+###++X+F#
+###############
+###############
+@kitchen OPEN_CARGO
+text NOTHING TO HOLD ON TO. HOLD A
+text AND LET GO TO THROW. WHO HAS
+text FREE HANDS CATCHES IT.
+time 150
+every 14
+patience 80
+plates 0
+orders d_fillet d_fillet d_salad d_salad d_salad d_fried d_fried d_fried
+one 130 220 320
+two 160 270 390
+waves ..............RRRR..........LLLL
+###############
+###############
+#f++++~~~+F+D+#
+#.....~~~.....#
+#.....~~~.....#
+#.1...~~~...2.H
+#.....~~~.....#
+#.....~~~.....#
+#.....~~~.....#
+#B+c+B~~~+oB+X#
+###############
+###############
+@kitchen SOUP_OF_THE_DAY
+text TWO THINGS IN A POT MAKE A
+text SOUP. TAKE IT WITH A PLATE.
+time 150
+every 15
+patience 90
+plates 0
+orders soup_carrot soup_carrot soup_carrot soup_onion soup_onion soup_onion soup_fish soup_fish
+one 130 220 310
+two 180 320 450
+waves ............LLLL......RRRR
+###############
+#c++++B+B++++o#
+#.............#
+#.....1.......#
+#.............#
+#+=====+=====+#
+#.............#
+#.............#
+#.....2.......H
+#.............#
+#P+P+++D+++X+f#
+###############
+@kitchen THE_GREAT_TUNA
+text IT TAKES TWO COOKS TO SAW A
+text TUNA, ONE ON EACH SIDE. IT
+text IS ENOUGH FOR TWO STEAKS.
+time 150
+every 16
+patience 90
+plates 0
+orders d_steak d_steak d_steak d_steak d_steak_onion d_steak_onion d_steak_onion d_steak_onion
+one 220 380 540
+two 270 470 660
+waves ..........RRRR......LLLL......RRRRRR....LL
+###############
+###############
+#t++++#+++F+F+#
+#.....=.......#
+#.....+.......#
+#.1...T.....2.H
+#.....+.......#
+#.....=.......#
+#.....+.......#
+#o+B++#+D+X+++#
+###############
+###############
+@kitchen BELLOWS
+text THE OVENS ONLY GET HOT WHILE
+text SOMEBODY WORKS THE BELLOWS.
+time 150
+every 15
+patience 90
+plates 0
+orders d_bread d_bread d_bread d_fried d_sandwich d_sandwich d_sandwich d_sandwich
+one 150 260 370
+two 180 310 440
+waves ........LLLL......RRRR....LLLL......RRRRRR
+###############
+###############
+#d++O+O+#f+++B#
+#.......+.....#
+#.......=.....#
+#W..1...+...2.#
+#.......=.....H
+#.......+.....#
+#.......=.....#
+#W+++D++#+F+FX#
+###############
+###############
+@kitchen HEAD_SEA
+text NOW THE SHIP ALSO GOES UP AND
+text DOWN. THE SLIDES LEAD FROM
+text ONE ROOM TO THE OTHER.
+time 150
+every 15
+patience 90
+plates 0
+orders d_fried d_fried d_fried soup_carrot soup_carrot soup_carrot d_salad d_salad
+one 110 190 270
+two 160 270 380
+waves ........DDDD....UU......DDDDD....RRR....DDDD...UU
+###############
+#f++B++c++B++o#
+#.............#
+#..+...1...+..#
+#..=.......=..#
+###=#######=###
+###=#######=###
+#..=.......=..#
+#..+...2...+..#
+#.............#
+#P+F+XD+H++F+P#
+###############
+@kitchen WASHING_UP
+text ONLY FOUR PLATES. THEY COME
+text BACK DIRTY. WASH THEM.
+time 150
+every 14
+patience 90
+plates 4
+orders d_fried d_fried d_fried d_fillet d_fillet d_salad d_salad d_salad
+one 90 160 220
+two 130 220 310
+waves ........LLLL....RRRRRR....LLL....RRRR....DDD...UUU
+###############
+###############
+#S+D+B+#f+c+X+#
+#......=......#
+#......+......#
+#..1...=...2..H
+#......+......#
+#......=......R
+#......+......#
+#+B+F+F#++o+++#
+###############
+###############
+@kitchen THE_STORM
+text ALL HANDS!
+time 180
+every 14
+patience 95
+plates 0
+orders d_steak d_steak d_steak_onion d_steak_onion soup_fish soup_fish d_fried d_fillet
+one 160 270 390
+two 230 400 560
+waves ......RRRRRR...LLLLLL....DDDD...RRRR..UUUU....LLLLLL..RRRR
+###############
+#t+o+B~~~F+F+D#
+#.....~~~.....#
+#.....~~~.....H
+#.1...~~~...2.#
+#++...~~~...++#
+#......+......#
+#......T......#
+#......+......#
+#......=......#
+#P+f++B#P+X+++#
+###############

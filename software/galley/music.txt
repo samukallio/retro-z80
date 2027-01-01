@@ -1,0 +1,71 @@
+; Songs.  tools/gfx.py turns this into data.asm.
+;
+;   @song <name> <frames per step> [once]
+;   lead, bass, chords:  <note>:<steps>, '.' = rest.  The steps stay the same until the next
+;   ':'.  All voices need the same number of steps.  Bars are only for the reader.
+
+; Title: a shanty.  12 steps per bar.
+@song title 5
+lead A4:4 D5:2 D5:4 E5:2 | F5:4 E5:2 D5:4 A4:2 | C5:4 C5:2 C5:4 D5:2 | E5:4 C5:2 A4:6
+lead A4:4 D5:2 D5:4 E5:2 | F5:4 G5:2 A5:4 F5:2 | E5:4 C5:2 D5:4 C#5:2 | D5:12
+lead A5:6 F5:4 G5:2 | A5:4 F5:2 D5:6 | G5:6 E5:4 F5:2 | G5:4 E5:2 C5:6
+lead F5:4 E5:2 D5:4 C5:2 | A#4:4 D5:2 F5:4 D5:2 | E5:4 C#5:2 A4:4 C#5:2 | D5:12
+bass D2:6 A1 | D2 A1 | C2 G1 | A1 E2 | D2 A1 | F2 D2 | A1 E2 | D2 A1
+bass D2 A1 | D2 A1 | C2 G1 | C2 G1 | D2 A1 | A#1 F1 | A1 E1 | D2 D2
+chords .:2 D3m D3m . D3m D3m | . D3m D3m . D3m D3m | . C3 C3 . C3 C3 | . A3m A3m . A3m A3m
+chords . D3m D3m . D3m D3m | . F3 F3 . D3m D3m | . A3m A3m . A37 A37 | . D3m D3m . D3m D3m
+chords . D3m D3m . D3m D3m | . D3m D3m . D3m D3m | . C3 C3 . C3 C3 | . C3 C3 . C3 C3
+chords . D3m D3m . D3m D3m | . A#3 A#3 . A#3 A#3 | . A37 A37 . A37 A37 | . D3m D3m . D3m D3m
+
+; In the kitchen.  These are thinner, so that the effects can be heard.  8 steps per bar.
+@song calm 7
+lead G4:2 B4 D5 B4 | C5:3 B4:1 A4:4 | A4:2 C5 E5 C5 | D5:3 C5:1 B4:4
+lead G4:2 B4 D5 G5 | E5:3 D5:1 C5:4 | B4:2 D5 A4 B4 | G4:8
+lead .:8 | E5:2 D5 C5 A4 | .:8 | D5:2 C5 B4 G4
+lead C5:2 . E5 . | D5 . B4 . | A4 B4 C5 F#4 | G4:8
+bass G2:4 D2 | C2 D2 | A1 E2 | D2 G2 | G2 B1 | C2 E2 | D2 D2 | G2 D2
+bass G2 D2 | C2 G2 | D2 A1 | G2 D2 | C2 C2 | G2 B1 | D2 D2 | G2 G1
+chords .:2 G3 . G3 | . C3 . D3 | . A3m . A3m | . D3 . G3 | . G3 . G3 | . C3 . C3 | . D3 . D37 | . G3 . G3
+chords . G3 . G3 | . C3 . C3 | . D3 . D3 | . G3 . G3 | . C3 . C3 | . G3 . G3 | . A3m . D37 | . G3 . G3
+
+; A waltz on the waves.  6 steps per bar.
+@song swell 8
+lead E4:2 A4 C5 | E5:4 D5:2 | C5 B4 A4 | B4:6 | E4:2 G#4 B4 | D5:4 C5:2 | B4 A4 G#4 | A4:6
+lead A4:2 C5 F5 | A5:4 G5:2 | F5 E5 D5 | E5:6 | D5:2 C5 B4 | C5 B4 A4 | G#4 B4 E4 | A4:6
+bass A1:2 . . | A1 . . | F2 . . | E2 . . | E2 . . | G#1 . . | E2 . . | A1 . .
+bass F2 . . | F2 . . | D2 . . | C2 . . | D2 . . | A1 . . | E2 . . | A1 . .
+chords .:2 A3m A3m | . A3m A3m | . F3 F3 | . E3 E3 | . E3 E3 | . E37 E37 | . E3 E3 | . A3m A3m
+chords . F3 F3 | . F3 F3 | . D3m D3m | . C3 C3 | . D3m D3m | . A3m A3m | . E37 E37 | . A3m A3m
+
+@song deep 7
+lead D4:3 F4:1 A4:2 F4 | G4:3 A4:1 F4:4 | E4:3 G4:1 C5:2 G4 | A4:8
+lead D5:3 C5:1 A4:2 F4 | G4:3 F4:1 D4:4 | E4:2 F4 G4 E4 | D4:8
+bass D2:2 D2 A1 A1 | G1 G1 D2 D2 | C2 C2 G1 G1 | F1 F1 A1 A1
+bass D2 D2 A1 A1 | G1 G1 D2 D2 | A1 A1 A1 C#2 | D2 D2 D2 D2
+chords .:2 D3m . D3m | . G3m . D3m | . C3 . C3 | . F3 . A37
+chords . D3m . D3m | . G3m . D3m | . A37 . A37 | . D3m . D3m
+
+@song storm 6
+lead E4:2 G4 B4 E5 | D5 B4 G4 B4 | C5 A4 E4 A4 | B4:4 F#4 | E4:2 G4 B4 E5 | G5 F#5 E5 B4 | C5 B4 A4 F#4 | E4:8
+lead G5:3 F#5:1 E5:4 | F#5:3 E5:1 D5:4 | E5:3 D5:1 C5:4 | B4:8 | G5:3 F#5:1 E5:4 | F#5:3 E5:1 D5:4 | D#5:2 F#5 B4 D#5 | E5:8
+bass E2:2 E2 E2 E2 | G2 G2 D2 D2 | A1 A1 A1 A1 | B1 B1 B1 B1 | E2 E2 E2 E2 | C2 C2 G1 G1 | A1 A1 B1 B1 | E2 E2 E2 E2
+bass E2 E2 E2 E2 | D2 D2 D2 D2 | C2 C2 C2 C2 | B1 B1 B1 B1 | E2 E2 E2 E2 | D2 D2 D2 D2 | B1 B1 B1 B1 | E2 E2 B1 E1
+chords .:2 E3m . E3m | . G3 . G3 | . A3m . A3m | . B3 . B3 | . E3m . E3m | . C3 . G3 | . A3m . B37 | . E3m . E3m
+chords . E3m . E3m | . D3 . D3 | . C3 . C3 | . B3 . B37 | . E3m . E3m | . D3 . D3 | . B37 . B37 | . E3m . E3m
+
+@song win 6 once
+lead D5:2 F#5 A5 F#5:3 G5:1 A5:2 B5 A5:8
+bass D2:4 A1:4 G1:4 A1:2 D2:8
+chords .:2 D3 . D3 . G3 . D3:8
+
+@song lose 8 once
+lead D5:3 C5:1 A4:4 F4:3 E4:1 D4:8
+bass D2:4 A1 A#1 D1:8
+chords .:4 D3m A#3 D3m:8
+
+@song ending 6
+lead D5:4 F#5:2 A5:4 F#5:2 | G5:4 B5:2 A5:6 | B5:4 A5:2 G5:4 E5:2 | F#5:4 D5:2 A4:6
+lead D5:4 F#5:2 A5:4 F#5:2 | G5:4 B5:2 A5:6 | G5:4 F#5:2 E5:4 C#5:2 | D5:12
+bass D2:6 A1 | G1 D2 | G2 A1 | D2 A1 | D2 A1 | G1 D2 | A1 A1 | D2 D2
+chords .:2 D3 D3 . D3 D3 | . G3 G3 . D3 D3 | . G3 G3 . A3 A3 | . D3 D3 . D3 D3
+chords . D3 D3 . D3 D3 | . G3 G3 . D3 D3 | . A37 A37 . A37 A37 | . D3 D3 . D3 D3

@@ -4678,7 +4678,7 @@
 	)
 	(rectangle
 		(start 25.4 190.5)
-		(end 101.6 254)
+		(end 101.6 266.7)
 		(stroke
 			(width 0)
 			(type default)
@@ -4713,6 +4713,17 @@
 			(justify left bottom)
 		)
 		(uuid "27d40773-c0ff-469f-ac69-cf1b3e05bae1")
+	)
+	(text "A15 goes to the highest address pin of the ROM (A14), because\nthe address decoder puts the two halves of a 32K ROM at\n$0000-$3FFF and $8000-$BFFF. A14 is low in both areas, so only\nA15 can tell them apart. An 8K ROM does not use pins 1 and 26."
+		(exclude_from_sim no)
+		(at 30.48 256.54 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "2e5b7c14-93d6-4f0a-8a71-6c1d9be04f25")
 	)
 	(text "ROM"
 		(exclude_from_sim no)

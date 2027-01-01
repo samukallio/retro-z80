@@ -565,12 +565,11 @@ _even:
     rr l
     ld a, l
     ld (list_blocks), a
+    ; The next interrupt shows the frame.  If it comes just before the HALT, this takes one more
+    ; frame, so nothing may be between the two.
     ld a, 1
     ld (frame_ready), a
-_wait:
-    ld a, (frame_ready)
-    or a
-    jr nz, _wait
+    halt
 clear_list:
     ld hl, LIST
     ld (list_pos), hl

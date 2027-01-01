@@ -3,7 +3,8 @@
 ; The upper part of the picture is only changed by these jobs, one in every step.
 
 ; Show a text: DE = address of the position in the VRAM (word) and the height of a pixel (1 or
-; 2), followed by the text, which ends with a 0.  The number of characters is even.
+; 2), followed by the text, which ends with a 0.  The number of characters is even.  The height 0
+; means that it is a picture.
 show_text:
     ld hl, 3
     add hl, de
@@ -157,6 +158,8 @@ hud:
     ld e, (ix + 0)
     ld d, (ix + 1)                  ; Address
     ld a, (ix + 2)
+    or a
+    jr z, _picture
     ld (_height + 1), a
 _pair:
     ld hl, (text_next)
@@ -210,13 +213,8 @@ _same_page:
     jr _pair
     ; HL = picture of the character A.
 _glyph:
-    ld hl, font_index - 32
-    add a, l
+    sub 32
     ld l, a
-    jr nc, _no_carry
-    inc h
-_no_carry:
-    ld l, (hl)
     ld h, 0
     add hl, hl
     add hl, hl
@@ -226,6 +224,51 @@ _no_carry:
     add hl, de
     pop de
     ret
+    ; A picture: its width in words, number of rows, and the data
+_picture:
+    push de
+    exx
+    pop hl
+    exx
+    ld hl, (text_next)
+    ld a, (hl)
+    ld ixl, a
+    inc hl
+    ld a, (hl)
+    ld ixh, a
+    inc hl
+_picture_row:
+    ld b, ixl
+_word:
+    ld a, (hl)
+    inc hl
+    exx
+    ld d, a
+    exx
+    ld a, (hl)
+    inc hl
+    exx
+    ld c, a
+    push hl
+    push bc
+    push de
+    inc hl
+    inc hl
+    exx
+    djnz _word
+    ld a, 32
+    sub ixl
+    sub ixl
+    exx
+    add a, l
+    ld l, a
+    jr nc, _same_page2
+    inc h
+_same_page2:
+    exx
+    dec ixh
+    jr nz, _picture_row
+    jp hud_done
 
 ; Clear 4 rows, or draw a star after the last ones.  A = number + 1.
 clear_rows:
@@ -292,11 +335,21 @@ place_place:    dw VRAM + 20 * 32 + 26
                 db 2
 place_message:  dw VRAM + 60 * 32 + 4
                 db 1
+place_moon:     dw VRAM + 76 * 32 + 26
+                db 0
+place_cup:      dw VRAM + 42 * 32 + 26
+                db 0
+place_logo:     dw VRAM + 18 * 32 + 4
+                db 0
+                dw VRAM + 26 * 32 + 4
+                db 0
+                dw VRAM + 34 * 32 + 4
+                db 0
+                dw VRAM + 42 * 32 + 4
+                db 0
 
 text_heads:     dw VRAM + 10 * 32 + 2
                 db 1, "TIME      SPEED         PLACE ", 0
-text_logo:      dw VRAM + 20 * 32 + 8
-                db 2, "A   P   E   X   ", 0
 text_best:      dw VRAM + 4 * 32 + 10
                 db 1, "BEST  "
 best_digits:    db "    ", 0
@@ -341,8 +394,23 @@ title:
     ld hl, (BEST)
     ld de, best_digits
     call write_number
-    ld de, text_logo
-    call show_text
+    ld hl, logo
+    ld de, place_logo
+    ld b, 4
+_logo:
+    push bc
+    push hl
+    push de
+    call show_text_at
+    pop hl
+    ld de, 3
+    add hl, de
+    ex de, hl
+    pop hl
+    ld bc, 2 + 8 * 24
+    add hl, bc
+    pop bc
+    djnz _logo
     ld de, text_best
     call show_text
     ld de, text_start
@@ -361,6 +429,11 @@ _loop:
     ld a, c
     and LEFT_OR_RIGHT
     jr z, _loop
+    ld b, a
+    ld a, (queue_length)
+    cp QUEUE_SIZE - 2
+    jr nc, _loop                    ; Too fast
+    ld a, b
     rra
     ld hl, stage
     ld a, (hl)
@@ -437,7 +510,7 @@ _count:
     call play_sfx
     ld a, MODE_RACE
     ld (mode), a
-    ld hl, song_race
+    ld hl, (stage_song)
     call start_song
 
 _race:
@@ -500,7 +573,7 @@ _checkpoint:
     jr _race
 
 _time_up:
-    ld hl, song_title
+    ld hl, song_lose
     ld de, text_over
     call show_result
     jp the_end
@@ -603,7 +676,13 @@ show_result:
     call show_text
     ld de, text_time
     call show_text
+    ld a, (place)
+    dec a
+    ld hl, cup
+    ld de, place_cup
+    call z, show_text_at
 _only_points:
+    call show_moon
     ld de, text_points
     call show_text
     ; Is this more than ever before?

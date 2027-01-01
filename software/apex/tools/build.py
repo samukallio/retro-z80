@@ -1,4 +1,6 @@
-"""Build apex.bin, an 8K ROM image for the EEPROM and the emulator.
+"""Build apex.bin, a 32K ROM image.
+
+It runs in the emulator, and on a Rev B board or a Rev A board modified for a 32K ROM.
 
   python tools/build.py [quick]
 
@@ -11,4 +13,4 @@ root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(root, "..", "library", "tools"))
 from rom import build
 
-build(root, "apex", limit=0x3700, quick="quick" in sys.argv)       # CODE_SIZE in loader.asm
+build(root, "apex", limit=0x3000, quick="quick" in sys.argv, upper="upper.asm")        # CODE_SIZE in loader.asm

@@ -33,6 +33,10 @@ main:
 _kept:
     ld hl, $5A17
     ld (seed), hl
+    ld a, $FF                       ; Not one of the pictures
+    ld (player_shown), a
+    ld a, 3
+    ld (sky_x), a
     ld hl, VRAM
     ld de, VRAM + 1
     ld bc, $1FFF
@@ -143,9 +147,13 @@ start_stage:
     ld bc, 10
     ldir
     ld de, seconds
-    ld c, 6
+    ld c, stage_copy_end - seconds
     ldir
     ld (track_next), hl
+    ld hl, (stage_ground)
+    call load_ground
+    ld a, SKY_ROWS                  ; Show the new hills.
+    ld (sky_line), a
     ld hl, (finish)
     srl h
     rr l
@@ -155,7 +163,7 @@ start_stage:
     ld (extra_time), a
     ld hl, stage_variables
     ld de, stage_variables + 1
-    ld c, stage_variables_end - stage_variables - 1
+    ld bc, stage_variables_end - stage_variables - 1
     ld (hl), b
     ldir
     ld hl, 50 * 256 + 1
@@ -178,7 +186,8 @@ _fill:
     ld b, a
     ld c, 6                         ; Block
 _car:
-    ld d, KIND_TRUCK
+    ld a, (truck_kind)
+    ld d, a
     ld e, 32
     ld h, 40
     ld a, b
@@ -210,8 +219,14 @@ _right:
     add ix, de
     djnz _car
     call next_frame
+    call show_moon
     ld de, text_stage
     jp show_text
+
+show_moon:
+    ld hl, (stage_moon)
+    ld de, place_moon
+    jp show_text_at
 
 ; Block E is the line at the start, the checkpoint, or the finish: zero flag.
 is_marker:
@@ -243,11 +258,11 @@ choose_object:
     ld a, KIND_RIGHT + 128
     ret
 _normal:
+    ld a, e
+    and $18
     ld a, (scenery)
-    or a
-    ld a, KIND_POST
-    jr z, _side
-    ld a, KIND_TREE
+    jr nz, _side
+    ld a, (scenery + 1)
 _side:
     bit 2, e
     ret z
@@ -390,7 +405,7 @@ _straight:
 _target:
     ex de, hl
     ld hl, (steering)
-    ld bc, 40
+    ld bc, (grip)
     call move_towards
     ld (steering), hl
     ld de, (player_x)
@@ -522,6 +537,8 @@ show_player:
     rrca
     rrca
     and 3
+    jr z, _shape
+    add a, 2                        ; From the side, or from the front
     jr _shape
 _normal:
     ld a, (steering + 1)
@@ -534,6 +551,17 @@ _normal:
     jp p, _roof
     dec b
 _roof:
+    ; The brake lights
+    ld a, (buttons)
+    and 1 * 32                      ; B
+    jr z, _no_brake
+    ld a, (speed + 1)
+    or a
+    jr z, _no_brake
+    ld a, b
+    add a, 6
+    ld b, a
+_no_brake:
     call off_road
     ld a, b
     jr c, _shape
@@ -551,10 +579,6 @@ _roof:
     call play_sfx
     pop af
 _shape:
-    bit 1, a
-    jr z, _valid
-    res 0, a
-_valid:
     ld hl, player_shown
     cp (hl)
     ret z
@@ -636,8 +660,8 @@ _in_lane:
     call car_distance
     ld c, a
     ld a, (ix + C_KIND)
-    cp KIND_TRUCK
-    jr z, _truck
+    or a                            ; KIND_CAR
+    jr nz, _truck
 
     ; A rival: count those in front.
     push hl
@@ -837,8 +861,8 @@ _absolute:
     ret nc
     ld a, c
     and 127
-    cp KIND_POST
-    jr nz, _large
+    cp KIND_LEFT
+    jr nc, _large
     ; A post only costs some time.
     ld hl, (speed)
     srl h

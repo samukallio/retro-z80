@@ -7,7 +7,8 @@ trucks, and reach the end of each of the five stages before the time is up.
 
 ## Playing
 
-`apex.bin` is a finished 8K ROM image for the EEPROM. The emulator takes it as an argument:
+`apex.bin` is a finished 32K ROM image. It needs a board that can use a 32K ROM: Rev B, or a Rev A
+board that has been modified for it. The emulator takes the image as an argument:
 
 ```
 emulator.exe apex.bin
@@ -33,13 +34,15 @@ At the end of a stage, there are points for the place (60, 45, 35, 28, 22, 16, 1
 every second that is left. The tour goes on with the next stage in any place. When the time is up, it is
 over. The record survives a reset, but not turning off the power.
 
-| Stage | | Time in seconds |
-| --- | --- | --- |
-| 1 | Harbour | 42 + 21 |
-| 2 | Pine Hills | 40 + 20 |
-| 3 | Canyon | 42 + 21 |
-| 4 | High Pass | 44 + 22 |
-| 5 | Last Light | 46 + 23 |
+| Stage | | Time in seconds | Next to the road | |
+| --- | --- | --- | --- | --- |
+| 1 | Harbour | 42 + 21 | Street lamps, containers | Cranes and ships |
+| 2 | Pine Hills | 40 + 20 | Pines, posts | Wooded hills |
+| 3 | Canyon | 43 + 21 | Cacti, rocks | Table mountains |
+| 4 | High Pass | 44 + 22 | Snowy pines, poles | Snow: the car steers more slowly |
+| 5 | Last Light | 46 + 23 | Towers, signs | A city |
+
+Every stage has its own ground, horizon, moon, trucks and song as well.
 
 ## Building
 
@@ -48,23 +51,26 @@ python tools/build.py
 ```
 
 This needs Python 3 with NumPy, and Pasmo, either in the path or in the environment variable `PASMO`.
-The build script compresses the game, and `loader.asm` unpacks it into the RAM. The compressor and the
-loader are in the [library](../library/). Only 2 bytes of the ROM are free, and about 700 bytes of the RAM
-for the program.
+The build script compresses the game into the lower half of the ROM, and `loader.asm` unpacks it into the
+RAM. The compressor and the loader are in the [library](../library/). The upper half can always be read at
+`$8000`, and has the pictures, songs and tracks, and the code that prepares the tables. Nothing there is
+copied: the cars and the horizon are drawn directly from the ROM. About 9900 bytes are free in the lower
+half, 1280 in the upper one, and 3400 bytes of the RAM for the program.
 
 | File | Contents |
 | --- | --- |
-| `apex.asm` | Memory map, interrupt handler, the lists for the VRAM |
+| `memory.asm` | Hardware, memory map and other constants |
+| `apex.asm` | Variables, interrupt handler, the lists for the VRAM |
 | `road.asm` | Calculates and draws the road |
 | `sprites.asm` | Cars, trees and signs, and the hills at the horizon |
 | `game.asm` | Main loop, track, player, other cars |
 | `menus.asm` | Texts, title, tour, results |
 | `sound.asm` | Music, engine and sound effects |
-| `setup.asm` | Makes the tables and expands the pictures. It is overwritten afterwards |
+| `upper.asm` | The upper half of the ROM: makes the tables at the start and the ground of every stage |
 | `music.txt` | Songs as text |
-| `tools/stages.py` | The stages and their tracks |
+| `tools/stages.py` | The stages: tracks, ground, scenery |
 | `tools/art.py` | The pictures |
-| `data.asm`, `pictures.asm` | Generated from the files above and the system font |
+| `data.asm` | Generated from the files above and the system font |
 | `loader.asm` | Unpacks the game after a reset |
 
 ## How the road is drawn
@@ -111,20 +117,20 @@ drives through a stage:
 
 | Stage | Steps per second |
 | --- | --- |
-| 1 | 32 |
-| 2 | 24 |
-| 3 | 29 |
-| 4 | 24 |
+| 1 | 33 |
+| 2 | 25 |
+| 3 | 30 |
+| 4 | 25 |
 | 5 | 28 |
 
-The longest list in these races took 23866 of the 28672 cycles of the vertical blank, and the most that fits
+The longest list in these races took 23112 of the 28672 cycles of the vertical blank, and the most that fits
 into the buffers takes 28288.
 
 ## Tests
 
 `python tools/test.py` runs the game in the headless model of the library, and `python tools/test.py rom` does
 the same with the finished ROM. A bot drives all stages, and other tests press random buttons or set up
-situations by hand. The road is compared with one that is drawn by another program, `tools/model.py`,
+situations by hand, or look for the pictures of every stage on the screen. The road is compared with one that is drawn by another program, `tools/model.py`,
 and the VRAM with its copy. The tests also count accesses to the VRAM while the picture is displayed.
 They begin after the start: the game clears the screen once without waiting, which may be visible for one or
 two frames after a reset.

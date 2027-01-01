@@ -9,14 +9,6 @@
 ; The nearest sprite comes first, and is executed last.
 
 
-; Pictures, see tools/art.py.
-KIND_CAR:           equ 0 * SIZES
-KIND_TRUCK:         equ 1 * SIZES
-KIND_TREE:          equ 2 * SIZES
-KIND_POST:          equ 3 * SIZES
-KIND_LEFT:          equ 4 * SIZES
-KIND_RIGHT:         equ 5 * SIZES
-
 ; Forget all sprites.
 clear_sprites:
     ld hl, boxes
@@ -135,7 +127,7 @@ _size:
     jr _size
 _found:
     ld b, 0
-    ld hl, ART_TABLE
+    ld hl, art_table
     add hl, bc
     add hl, bc
     add hl, bc
@@ -629,9 +621,18 @@ PLAYER_ROWS:        equ 29
 PLAYER_COLUMN:      equ 13
 
 ; Make the last part of the list for sprites: the player's car.  A = 0 for straight on, 1 for a
-; curve to the left, 2 for the right, and bit 7 moves it up by one pixel.  Only needed if this changes.
+; curve to the left, 2 for the right, 3 to 5 for the other sides, 6 to 8 for 0 to 2 with the brake
+; lights, and bit 7 moves it up by one pixel.  Only needed if this changes.
 draw_player:
     ld (player_shown), a
+    ld c, a
+    add a, a
+    ld hl, player_table
+    call add_hl_a
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    ld a, c
     ld (sp_save), sp
     ld sp, LIST_TOP
     ld hl, $C9 * 256                ; NOP, RET
@@ -645,14 +646,6 @@ _row_known:
     ld b, $22
     ld e, $21
     exx
-    ld de, PLAYER_PICTURES
-    srl a                           ; 0 to 2
-    jr z, _shape
-    ld de, PLAYER_PICTURES + PLAYER_ROWS * 6
-    dec a
-    jr z, _shape
-    ld de, PLAYER_PICTURES + PLAYER_ROWS * 12
-_shape:
     ld c, PLAYER_ROWS
 _row:
     ld b, 3
@@ -723,7 +716,7 @@ sky_row:
     ld a, e
     and $E0
     ld e, a
-    ld hl, SKYLINE
+    ld hl, (skyline)
     add hl, de
     ex de, hl                       ; DE' = start of the row.  It is not in two pages.
     exx
@@ -753,6 +746,17 @@ _mask:
     ld b, a                         ; Mask of the bits that come from the next byte
     ld a, e
     ld (_row_low + 1), a
+    exx
+    ; The first pixels belong to the byte before the first column.
+    ld a, c
+    dec a
+    and $1F
+    exx
+    or e
+    ld e, a
+    ld a, (de)
+    ld l, a
+    ld c, (hl)
     exx
     ld b, 33
     jr _enter

@@ -141,7 +141,7 @@ part "Lid" {
     l_audio = text("AUDIO", height: 3 mm, font: bold, at: [-34.6 mm, on_roof(8.6 mm)], align: center)
     l_a = text("PAD A", height: 3 mm, font: bold, at: [-10.16 mm, on_roof(8.6 mm)], align: center)
     l_b = text("PAD B", height: 3 mm, font: bold, at: [24.13 mm, on_roof(8.6 mm)], align: center)
-    l_dc = text("9V DC", height: 3 mm, font: bold, at: [50.8 mm, on_roof(8.6 mm)], align: center)
+    l_dc = text("POWER", height: 3 mm, font: bold, at: [50.8 mm, on_roof(8.6 mm)], align: center)
     l_reset = text("RESET", height: 3 mm, font: bold, at: [cards.reset_at[0], on_roof(cards.reset_at[1] + 8.5 mm)], align: center)
   }
   labels = cut(label_plan, depth: 0.5 mm)
